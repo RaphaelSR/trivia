@@ -10,6 +10,7 @@ export const control = {
     none: 'Nenhuma partida salva no momento',
     createdAt: 'Criada em {{date}} · {{status}}',
     draftLocal: 'As alterações desta partida ficam salvas automaticamente neste navegador.',
+    draftDemo: 'A demonstração não fica salva.',
     configureTitle: 'Configure a partida para começar',
     configureDescription: 'Defina times, participantes, filmes e perguntas antes da primeira rodada. Use o assistente guiado ou monte tudo manualmente.',
   },
@@ -335,6 +336,7 @@ export const control = {
   dashboard: {
     checkpoints: {
       beforeRestore: 'Antes de restaurar uma versão',
+      otherVersion: 'Outra versão desta partida',
       beforeReset: 'Antes de resetar o jogo',
       beforeRosterChange: 'Antes de alterar times e participantes',
       beforeRemoveFilm: 'Antes de remover {{film}}',
@@ -347,6 +349,7 @@ export const control = {
       questionFallback: 'uma pergunta',
     },
     notifications: {
+      versionBackupError: 'Sem espaço neste navegador para guardar a outra versão. Nada foi trocado.',
       snapshotFailure: 'Não consegui gravar pontos de restauração na nuvem.',
       snapshotFailureDescription: 'A partida continua salva normalmente, mas o histórico pode não receber novas versões até a conexão voltar.',
       versionRestored: 'Versão restaurada.',
@@ -361,7 +364,6 @@ export const control = {
       questionDrawn: 'Pergunta sorteada!',
       libraryUnlocked: 'Biblioteca desbloqueada.',
       turnAdvanced: 'Turno avançado.',
-      mainViewRestored: 'Visão principal reativada.',
       noActiveParticipant: 'Nenhum participante está ativo agora. Abrindo o placar completo.',
       filmAdded: 'Filme adicionado.',
       filmRemoved: 'Filme removido da biblioteca.',
@@ -395,10 +397,6 @@ export const control = {
     dialogs: {
       randomQuestionTitle: 'Sortear pergunta',
       randomQuestionDescription: 'Uma pergunta disponível será selecionada no board e ficará pronta para a rodada.',
-      loadTitle: 'Carregar partida salva',
-      loadDescription: 'A partida atual contém {{items}}. Ao carregar outra partida, esses dados serão substituídos. Esta ação não pode ser desfeita.',
-      answeredQuestion_one: '{{count}} pergunta respondida',
-      answeredQuestion_other: '{{count}} perguntas respondidas',
       reorganizeTitle: 'Reorganizar próximos turnos',
       reorganizeDescription: 'O turno atual e o histórico já jogado serão preservados. Somente os próximos turnos serão reorganizados com o elenco atual e a alternância equilibrada entre os times.',
       addFilmTitle: 'Adicionar filme',
@@ -421,6 +419,7 @@ export const control = {
       nextTurn: 'Próximo turno',
       nextTurnDescription: 'Avança para o próximo participante da sequência.',
       mimica: 'Mímica',
+      randomQuestionDescription: 'Escolher uma carta ao acaso',
       mimicaDescription: 'Abre a pontuação da rodada de mímica.',
       scoreboard: 'Placar',
       scoreboardDescription: 'Mostra o ranking e os detalhes de cada participante.',

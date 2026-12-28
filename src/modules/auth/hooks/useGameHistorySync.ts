@@ -6,7 +6,8 @@
  *
  * Proteções contra duplo-salvamento:
  *  - Ref `savedSessionIdRef` memoriza o sessionId já persistido nesta montagem.
- *  - Só dispara na transição não-terminado → terminado (via flag prevFinished).
+ *  - Só dispara na transição não-terminado → terminado (via flag prevFinished)
+ *    ou para retomar, após um reload, uma partida cujo salvamento falhou.
  *
  * Falhas de rede são capturadas silenciosamente (console.warn).
  * Modo demo: no-op completo.
@@ -18,6 +19,7 @@ import { toast } from 'sonner'
 import type { User } from '@supabase/supabase-js'
 import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { saveNormalizedGame } from '../services/normalized-history.service'
+import { clearHistoryPending, isHistoryPending, markHistoryPending } from '../services/pending-history.service'
 import { isValidEmail } from '@/shared/utils/email'
 import { isGameFinished } from '../../game/domain/board.utils'
 import type { TriviaSession } from '../../trivia/types'
@@ -66,7 +68,9 @@ export function useGameHistorySync({
     // retryPendingRef reabre a janela após uma falha de rede — sem ele, a
     // transição só acontece uma vez e a falha queimava a única tentativa.
     const justFinished = finished && prevFinishedRef.current === false
-    const shouldRetry = finished && retryPendingRef.current
+    // Também retoma o que falhou antes de um reload; a RPC não duplica partidas.
+    const failedBeforeReload = prevFinishedRef.current === null && isHistoryPending(session.id, user.id)
+    const shouldRetry = finished && (retryPendingRef.current || failedBeforeReload)
 
     // Atualiza o ref para a próxima render
     prevFinishedRef.current = finished
@@ -80,6 +84,7 @@ export function useGameHistorySync({
     // abaixo para o próximo evento tentar de novo (antes, uma falha de rede
     // queimava a única tentativa em silêncio).
     savedSessionIdRef.current = session.id
+    markHistoryPending(session.id, user.id)
 
     // Monta mapa clientId → e-mail para participantes que têm e-mail preenchido
     const emailsByClientId: Record<string, string> = {}
@@ -93,7 +98,10 @@ export function useGameHistorySync({
       source: 'live',
       ...(Object.keys(emailsByClientId).length > 0 ? { emailsByClientId } : {}),
     }).then((gameId) => {
-      if (gameId) return
+      if (gameId) {
+        clearHistoryPending(session.id)
+        return
+      }
       // null = RPC falhou (rede/RLS). Libera para nova tentativa e avisa —
       // o host precisa saber que o histórico da partida não subiu.
       savedSessionIdRef.current = null

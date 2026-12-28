@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Button } from './Button'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from '@/shared/i18n'
 
@@ -29,17 +29,30 @@ type ModalProps = {
   dismissible?: boolean
 }
 
+/** Janelas abertas, da primeira à última. Esc fecha só a que está por cima. */
+const openModals: string[] = []
+
 export function Modal({ isOpen, title, description, children, onClose, size = 'md', dismissible = true }: ModalProps) {
   const { t } = useTranslation('common')
+  const stackId = useId()
+
+  useEffect(() => {
+    if (!isOpen) return
+    openModals.push(stackId)
+    return () => {
+      openModals.splice(openModals.indexOf(stackId), 1)
+    }
+  }, [isOpen, stackId])
+
   // Esc fecha — padrão de teclado esperado em qualquer modal.
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && dismissible) onClose()
+      if (event.key === 'Escape' && dismissible && openModals.at(-1) === stackId) onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [dismissible, isOpen, onClose])
+  }, [dismissible, isOpen, onClose, stackId])
 
   if (!isOpen) return null
 

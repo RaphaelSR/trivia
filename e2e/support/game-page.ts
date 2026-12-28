@@ -102,14 +102,21 @@ export class GamePage {
   }
 
   async continueSavedGame() {
-    // Erro conhecido (etapa 2): numa partida finalizada, a tela de fim cobre a
-    // escolha. Remover este desvio quando for corrigido.
-    const ending = this.page.getByRole('heading', { name: /Trivia finalizado/ })
-    if (await ending.isVisible()) {
-      await this.page.getByRole('button', { name: 'Fechar', exact: true }).last().click()
-    }
     await this.page.getByRole('button', { name: 'Continuar esta partida' }).first().click()
     await this.page.getByRole('heading', { name: 'Como você quer começar?' }).waitFor({ state: 'hidden' })
+  }
+
+  async exit() {
+    await this.page.getByRole('button', { name: 'Sair da partida' }).click()
+  }
+
+  async openInitialSetup() {
+    await this.page.getByRole('button', { name: /^Configuração inicial/ }).click()
+  }
+
+  async drawRandomCard() {
+    await this.page.getByRole('button', { name: /^Sortear pergunta/ }).click()
+    await this.page.getByRole('button', { name: /^(Confirmar|Sortear)/ }).last().click()
   }
 
   /** Assistente completo: só os times são preenchidos. */

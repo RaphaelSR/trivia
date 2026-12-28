@@ -20,7 +20,7 @@ jest.mock('@/shared/services/supabase.client', () => ({
   isSupabaseConfigured: jest.fn().mockReturnValue(true),
 }))
 
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { useGameHistorySync } from '@/modules/auth/hooks/useGameHistorySync'
 import { saveNormalizedGame } from '@/modules/auth/services/normalized-history.service'
 import { isSupabaseConfigured } from '@/shared/services/supabase.client'
@@ -74,6 +74,7 @@ const fakeUser = { id: 'user-1', email: 'a@b.com', user_metadata: {} } as unknow
 // ------------------------------------------------------------------------
 
 beforeEach(() => {
+  localStorage.clear()
   jest.clearAllMocks()
   mockIsSupabaseConfigured.mockReturnValue(true)
   mockSaveNormalizedGame.mockResolvedValue(null)
@@ -310,6 +311,47 @@ describe('useGameHistorySync — no-op quando supabase não está configurado', 
       }),
     )
 
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+  })
+})
+
+describe('useGameHistorySync — falha antes de um reload', () => {
+  async function finishGame(savedId: string | null) {
+    mockSaveNormalizedGame.mockResolvedValue(savedId)
+    const playing = makeSession({
+      board: [{ id: 'col-1', filmId: 'f1', film: 'Film 1', tiles: [makeTile('available')] }],
+    })
+    const view = renderHook(
+      ({ session }) => useGameHistorySync({ session, gameMode: 'offline', user: fakeUser }),
+      { initialProps: { session: playing } },
+    )
+    await act(async () => view.rerender({ session: makeSession() }))
+    view.unmount()
+    mockSaveNormalizedGame.mockClear()
+  }
+
+  const reopen = (user: User) => act(async () => {
+    renderHook(() => useGameHistorySync({ session: makeSession(), gameMode: 'offline', user }))
+  })
+
+  it('tenta de novo ao reabrir a partida e para depois de conseguir', async () => {
+    await finishGame(null)
+    mockSaveNormalizedGame.mockResolvedValue('game-1')
+    await reopen(fakeUser)
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
+    await reopen(fakeUser)
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
+  })
+
+  it('não envia a partida para outra conta', async () => {
+    await finishGame(null)
+    await reopen({ ...fakeUser, id: 'user-2' })
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+  })
+
+  it('não reenvia o que já foi salvo', async () => {
+    await finishGame('game-1')
+    await reopen(fakeUser)
     expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
   })
 })

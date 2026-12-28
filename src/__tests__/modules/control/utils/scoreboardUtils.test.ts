@@ -1,4 +1,5 @@
 import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
+import { buildScoreEntries } from '@/modules/game/domain/score-entries'
 import type { MimicaScore, TriviaColumn, TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 
 const teams: TriviaTeam[] = [
@@ -63,6 +64,8 @@ const mimicaScores: MimicaScore[] = [
   },
 ]
 
+const entries = buildScoreEntries({ board, participants, mimicaScores, eventLog: [] })
+
 describe('scoreboardUtils', () => {
   it('orders teams by score and assigns positions', () => {
     expect(buildTeamScoreboard(teams).map((entry) => [entry.team.id, entry.position, entry.points])).toEqual([
@@ -73,7 +76,7 @@ describe('scoreboardUtils', () => {
   })
 
   it('combines trivia and mimica points per participant', () => {
-    expect(buildParticipantScoreBreakdown(teams[0], participants, board, mimicaScores)).toEqual([
+    expect(buildParticipantScoreBreakdown(teams[0], participants, entries)).toEqual([
       {
         participant: participants[0],
         points: 12,
@@ -89,6 +92,6 @@ describe('scoreboardUtils', () => {
       members: ['missing', 'p1'],
     }
 
-    expect(buildParticipantScoreBreakdown(teamWithMissingMember, participants, board, mimicaScores)).toHaveLength(1)
+    expect(buildParticipantScoreBreakdown(teamWithMissingMember, participants, entries)).toHaveLength(1)
   })
 })

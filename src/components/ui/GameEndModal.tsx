@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 import { Trophy, ChevronDown, Medal } from "lucide-react";
-import type { TriviaTeam, TriviaParticipant, TriviaColumn } from "../../modules/trivia/types";
+import type { TriviaTeam, TriviaParticipant } from "../../modules/trivia/types";
+import type { ScoreEntry } from "../../modules/game/domain/score-entries";
 import { useTranslation } from "@/shared/i18n";
 
 interface GameEndModalProps {
@@ -10,7 +11,7 @@ interface GameEndModalProps {
   onClose: () => void;
   teams: TriviaTeam[];
   participants: TriviaParticipant[];
-  board?: TriviaColumn[];
+  entries: ScoreEntry[];
   onShowMimica?: () => void;
 }
 
@@ -19,7 +20,7 @@ export function GameEndModal({
   onClose,
   teams,
   participants,
-  board = [],
+  entries,
   onShowMimica,
 }: GameEndModalProps) {
   const { t } = useTranslation(['game', 'common']);
@@ -33,18 +34,11 @@ export function GameEndModal({
 
   const participantScores = useMemo(() => {
     const scores: Record<string, number> = {};
-    
-    board.forEach((column) => {
-      column.tiles.forEach((tile) => {
-        if (tile.answeredBy?.participantId) {
-          const participantId = tile.answeredBy.participantId;
-          scores[participantId] = (scores[participantId] || 0) + (tile.answeredBy.pointsAwarded || 0);
-        }
-      });
-    });
-    
+    for (const { participantId, points } of entries) {
+      if (participantId) scores[participantId] = (scores[participantId] || 0) + points;
+    }
     return scores;
-  }, [board]);
+  }, [entries]);
 
   const toggleTeam = (teamId: string) => {
     setExpandedTeams((prev) => ({

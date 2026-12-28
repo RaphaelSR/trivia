@@ -13,5 +13,9 @@ export const STORAGE_KEYS = {
   onlineSessionHistory: 'trivia-online-session-history',
   pinByMode: (mode: GameMode) => `trivia-pin-${mode}`,
   sessionById: (sessionId: string) => `trivia-session-${sessionId}`,
+  /** Partidas finalizadas que ainda não entraram no histórico da conta. */
+  pendingHistory: 'trivia-pending-history',
+  /** Cópia de um registro que não pôde ser lido, guardada para recuperação. */
+  unreadableRecord: (key: string) => `trivia-unreadable-${key}`,
   onlineSessionById: (sessionId: string) => `trivia-online-session-${sessionId}`,
 } as const

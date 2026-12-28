@@ -4,10 +4,7 @@ import type { TriviaSession, TriviaTeam, TriviaParticipant, TriviaColumn } from 
 import { createEmptySession } from '@/modules/trivia/utils/createEmptySession'
 
 const mockUpdateTeamsAndParticipants = jest.fn()
-const mockRemoveQuestionTile = jest.fn()
-const mockRemoveFilmColumn = jest.fn()
 const mockSetTheme = jest.fn()
-const mockSaveCustomPin = jest.fn()
 const mockSetGameEndNotified = jest.fn()
 const mockLoadSession = jest.fn()
 const mockRestoreSession = jest.fn()
@@ -127,10 +124,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -154,10 +149,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -181,10 +174,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -209,10 +200,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -247,10 +236,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -278,10 +265,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -312,10 +297,8 @@ describe('useSessionManagement', () => {
           mockParticipants,
           [],
           mockUpdateTeamsAndParticipants,
-          mockRemoveQuestionTile,
-          mockRemoveFilmColumn,
+          mockSession,
           mockSetTheme,
-          mockSaveCustomPin,
           mockLoadSession,
           mockRestoreSession,
           mockSetGameEndNotified
@@ -339,10 +322,8 @@ describe('useSessionManagement', () => {
         mockParticipants,
         mockBoard,
         mockUpdateTeamsAndParticipants,
-        mockRemoveQuestionTile,
-        mockRemoveFilmColumn,
+        mockSession,
         mockSetTheme,
-        mockSaveCustomPin,
         mockLoadSession,
         mockRestoreSession,
         mockSetGameEndNotified

@@ -40,16 +40,17 @@ export function listCheckpoints(sessionId: string): SessionCheckpoint[] {
 /**
  * Guarda `sessionBefore` (o estado ANTES da jogada descrita em `label`).
  * Mantém no máximo MAX_CHECKPOINTS, mais recente primeiro, e poda buffers de
- * outras sessões — só a partida ativa merece ocupar a quota.
+ * outras sessões — só a partida ativa merece ocupar a quota. Devolve false se o
+ * navegador não tiver espaço.
  */
-export function saveCheckpoint(sessionBefore: TriviaSession, label: string): void {
+export function saveCheckpoint(sessionBefore: TriviaSession, label: string): boolean {
   const existing = listCheckpoints(sessionBefore.id)
 
   // Dedup: ações destrutivas criam checkpoint explícito E podem disparar o
   // detector automático com o MESMO estado — guardar duas fotos idênticas só
   // gasta buffer e confunde a lista.
   if (existing[0] && JSON.stringify(existing[0].session) === JSON.stringify(sessionBefore)) {
-    return
+    return true
   }
 
   const entry: SessionCheckpoint = {
@@ -59,8 +60,9 @@ export function saveCheckpoint(sessionBefore: TriviaSession, label: string): voi
     session: sessionBefore,
   }
   const next = [entry, ...existing].slice(0, MAX_CHECKPOINTS)
-  storageService.setJson(storageKey(sessionBefore.id), next)
+  if (!storageService.setJson(storageKey(sessionBefore.id), next)) return false
   pruneOtherSessions(sessionBefore.id)
+  return true
 }
 
 export function clearCheckpoints(sessionId: string): void {

@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react'
 import { Calendar, Film, UsersRound } from 'lucide-react'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import type { TriviaParticipant, TriviaTeam, TriviaColumn, MimicaScore } from '@/modules/trivia/types'
+import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import { useTranslation } from '@/shared/i18n'
 
 type ScoreDetailViewProps = {
@@ -10,10 +11,7 @@ type ScoreDetailViewProps = {
   onClose: () => void
   participant: TriviaParticipant
   team: TriviaTeam
-  board: TriviaColumn[]
-  mimicaScores: MimicaScore[]
-  allParticipants: TriviaParticipant[]
-  allTeams: TriviaTeam[]
+  entries: ScoreEntry[]
 }
 
 type TabType = 'summary' | 'trivia' | 'mimica'
@@ -26,37 +24,27 @@ export function ScoreDetailView({
   onClose,
   participant,
   team,
-  board,
-  mimicaScores,
-  allTeams,
+  entries,
 }: ScoreDetailViewProps) {
   const { t, i18n } = useTranslation(['game', 'common'])
   const [activeTab, setActiveTab] = useState<TabType>('summary')
   const [sortBy, setSortBy] = useState<'date' | 'points' | 'turn'>('date')
 
   const triviaScores = useMemo(() => {
-    return board
-      .flatMap((column) =>
-        column.tiles
-          .filter((tile) => tile.answeredBy?.participantId === participant.id)
-          .map((tile) => ({
-            id: tile.id,
-            film: column.film,
-            question: tile.question,
-            answer: tile.answer,
-            points: tile.answeredBy?.pointsAwarded || 0,
-            timestamp: tile.answeredBy?.timestamp || '',
-            turnNumber: tile.answeredBy?.turnNumber,
-            roundNumber: tile.answeredBy?.roundNumber,
-            source: 'trivia' as const,
-          }))
-      )
-      .filter((score) => score.points > 0)
-  }, [board, participant.id])
+    return entries.flatMap((entry) => (
+      entry.kind === 'trivia' && entry.participantId === participant.id && entry.points > 0
+        ? [{ ...entry, film: entry.film ?? '', question: entry.question ?? '', answer: entry.answer ?? '' }]
+        : []
+    ))
+  }, [entries, participant.id])
 
   const participantMimicaScores = useMemo(() => {
-    return mimicaScores.filter((score) => score.participantId === participant.id)
-  }, [mimicaScores, participant.id])
+    return entries.flatMap((entry) => (
+      entry.kind === 'mimica' && entry.participantId === participant.id
+        ? [{ ...entry, pointsAwarded: entry.points, mode: entry.mode ?? ('full-current' as const) }]
+        : []
+    ))
+  }, [entries, participant.id])
 
   const totalTriviaPoints = useMemo(() => {
     return triviaScores.reduce((sum, score) => sum + score.points, 0)
@@ -286,19 +274,16 @@ export function ScoreDetailView({
                       case 'points':
                         return b.pointsAwarded - a.pointsAwarded
                       case 'turn':
-                        if (a.roundNumber !== b.roundNumber) {
-                          return a.roundNumber - b.roundNumber
+                        if ((a.roundNumber ?? 0) !== (b.roundNumber ?? 0)) {
+                          return (a.roundNumber ?? 0) - (b.roundNumber ?? 0)
                         }
-                        return a.turnNumber - b.turnNumber
+                        return (a.turnNumber ?? 0) - (b.turnNumber ?? 0)
                       case 'date':
                       default:
                         return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
                     }
                   })
                   .map((score) => {
-                    const targetTeam = score.targetTeamId
-                      ? allTeams.find((t) => t.id === score.targetTeamId)
-                      : null
                     const modeLabel =
                       score.mode === 'full-current'
                         ? t('scoreDetail.modes.full', { ns: 'game' })
@@ -322,14 +307,9 @@ export function ScoreDetailView({
                                 {t('scoreDetail.mimica', { ns: 'game' })}
                               </span>
                               <span className="text-xs font-medium text-[var(--color-muted)]">{modeLabel}</span>
-                              {targetTeam && (
-                                <span className="text-xs font-medium text-[var(--color-muted)]">
-                                  → {targetTeam.name}
-                                </span>
-                              )}
                             </div>
                             <p className="text-sm font-medium text-[var(--color-text)]">
-                              {t('scoreDetail.roundTurn', { ns: 'game', round: score.roundNumber, turn: score.turnNumber })}
+                              {t('scoreDetail.roundTurn', { ns: 'game', round: score.roundNumber ?? 1, turn: score.turnNumber ?? 1 })}
                             </p>
                           </div>
                           <div className="text-right ml-4">

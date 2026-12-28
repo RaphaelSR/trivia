@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import { TriviaSessionProvider } from '../../modules/trivia/providers/TriviaSessionProvider'
+import { ErrorBoundary } from '../../shared/components/ErrorBoundary'
 import { ThemeModeProvider } from './ThemeModeProvider'
 
 type AppProvidersProps = {
@@ -18,7 +19,9 @@ export function AppProviders({ children }: AppProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <ThemeModeProvider>
         <BrowserRouter basename={basename}>
-          <TriviaSessionProvider>{children}</TriviaSessionProvider>
+          <ErrorBoundary>
+            <TriviaSessionProvider>{children}</TriviaSessionProvider>
+          </ErrorBoundary>
         </BrowserRouter>
       </ThemeModeProvider>
     </QueryClientProvider>

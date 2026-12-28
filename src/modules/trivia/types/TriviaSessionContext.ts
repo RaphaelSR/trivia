@@ -1,3 +1,4 @@
+import type { TileAward } from '../../game/application/useScoreOperations'
 import type {
   TriviaParticipant,
   TriviaQuestionTile,
@@ -36,13 +37,8 @@ export type TriviaSessionContextValue = {
     participants: TriviaParticipant[],
     turnSequence?: string[]
   ) => void;
-  awardPoints: (
-    tileId: string,
-    teamId: string,
-    participantId: string,
-    pointsAwarded: number,
-    source?: 'trivia' | 'mimica'
-  ) => void;
+  /** Pontua uma carta para um ou mais times numa única jogada. */
+  awardTile: (tileId: string, awards: TileAward[], actorId: string | null) => void;
   voidQuestion: (
     tileId: string,
     participantId: string,

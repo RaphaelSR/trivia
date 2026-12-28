@@ -203,6 +203,27 @@ describe('buildNormalizedGamePayload', () => {
     expect(payload.game.ended_at).toBe(TS_MIMICA)
   })
 
+  it('erro com pontos para outros times → um recebedor por time, sem creditar quem errou', () => {
+    const session = makeSession({ mimicaScores: [] })
+    const tile = session.board[0].tiles[0]
+    const award = { type: 'trivia-award' as const, source: 'trivia' as const, tileId: tile.id, timestamp: TS_EARLY }
+    tile.answeredBy = { teamId: 'team-b', pointsAwarded: 5, timestamp: TS_EARLY }
+    const payload = buildNormalizedGamePayload({
+      ...session,
+      eventLog: [
+        { ...award, id: 'e1', teamId: 'team-b', pointsAwarded: 5, actorId: 'part-1' },
+        // Formato antigo: o crédito trazia quem errou.
+        { ...award, id: 'e2', teamId: 'team-c', pointsAwarded: 5, participantId: 'part-1' },
+      ],
+    }, { source: 'live', nowIso: NOW_ISO })
+    const event = payload.events.find((item) => item.question_client === tile.id)!
+    expect(event.actor_client).toBe('part-1')
+    expect(event.recipients).toEqual([
+      { team_client: 'team-b', participant_client: undefined, points: 5 },
+      { team_client: 'team-c', participant_client: undefined, points: 5 },
+    ])
+  })
+
   it('winner_client = time de maior score (Time A: 100 > Time B: 80)', () => {
     const payload = buildNormalizedGamePayload(makeSession(), { source: 'live', nowIso: NOW_ISO })
     expect(payload.winner_client).toBe('team-a')

@@ -17,6 +17,10 @@
 - Para o mesmo ID, um `eventLog` que contém integralmente o outro é a versão mais avançada. Históricos divergentes exigem escolha humana; timestamp é contexto, não autorização para descartar progresso.
 - O seletor de entrada informa origem, atualização, perguntas respondidas, placar, times e última ação legível. Sessões locais e remotas arquivadas continuam disponíveis para retomada.
 - Se a listagem da nuvem falhar, o jogo local permanece intacto e a interface oferece nova tentativa. A falha não autoriza sobrescrever a nuvem nem oculta a incerteza.
+- Uma partida é salva assim que tiver qualquer conteúdo, mesmo sem times. Jogadas são gravadas na hora; as demais mudanças, em até 1 segundo ou ao sair da página.
+- Ao escolher entre versões diferentes da mesma partida, a versão preterida vira ponto de retorno em `Versões`. Se não houver espaço para guardá-la, a troca é cancelada.
+- Trocar de partida salva antes a que está aberta. `Sair da partida` salva e volta ao início.
+- Um registro local ilegível é copiado para uma chave de recuperação antes de qualquer nova gravação. Listas ausentes são completadas sem descartar o restante.
 
 ## Board
 - O board é formado por colunas de filmes.
@@ -44,6 +48,7 @@
 - Alterar times ou participantes durante o trivia preserva o turno atual e tudo que já foi jogado; somente a ordem futura é reconciliada.
 - Um participante adicionado durante o trivia entra na primeira posição futura justa do seu time. Se não houver perguntas suficientes até essa posição, ele não recebe turno retroativo.
 - A ação manual de reorganizar turnos nunca reescreve o passado da sessão.
+- Adicionar ou remover filmes e perguntas durante o trivia também preserva o turno atual e os já jogados; só os turnos futuros são encurtados ou completados.
 - Salvar uma alteração de times ou participantes durante uma partida ativa cria antes um checkpoint local `Antes de alterar times e participantes`, exceto em `Demo`.
 - Esse checkpoint guarda o elenco e a ordem anteriores; a sessão atualizada continua seguindo o autosave local e, com login, a sincronização online normal.
 
@@ -57,6 +62,8 @@
 ## Pontuacao de trivia
 - Perguntas podem receber valor cheio, parcial ou nulo conforme a distribuição aplicada pelo controle.
 - Ao pontuar uma tile de trivia, ela passa para `answered` e registra quem respondeu, quantos pontos recebeu e quando.
+- Pontos dados a outro time pertencem ao time inteiro, nunca a quem errou. O registro guarda quem jogou em `actorId`, separado de quem recebeu.
+- Uma jogada pode ter vários recebedores. O `eventLog` é a fonte do detalhamento; `answeredBy` atende às partidas antigas sem esse registro.
 
 ## Pontuacao de mimica
 - Modos válidos:
@@ -66,6 +73,11 @@
   - `everyone`
   - `void`
 - A pontuação de mímica gera um registro próprio em `mimicaScores`.
+- No placar individual, a mímica conta para quem a fez somente quando os pontos foram para o time dessa pessoa.
+
+## Reset
+- Zerar a pontuação limpa juntos o placar dos times, a mímica e o registro de jogadas. As cartas respondidas continuam respondidas.
+- Remover times remove também participantes, turnos e pontuação.
 
 ## Ordem da mimica
 - A mímica usa os mesmos times, participantes e regra de alternância balanceada do trivia.
@@ -103,6 +115,7 @@
 - O mesmo token continua válido no histórico normalizado após o fim da partida.
 - Links antigos `/claim?token=` e `/claim?game=` permanecem compatíveis.
 - Finalizar novamente a mesma partida sincronizada deve devolver o mesmo jogo normalizado, sem duplicar histórico.
+- Se o envio ao histórico falhar, ele é tentado de novo quando a mesma conta reabrir a partida neste navegador.
 - Avatar é opcional, pertence à conta e não renomeia o participante dentro de uma partida.
 - Antes do upload, a pessoa pode reposicionar e aproximar a imagem. O arquivo final é WebP 512×512, busca ficar em até 350 KB e nunca ultrapassa 1 MB; a imagem fica no Storage, não em base64 dentro do banco.
 - A origem aceita JPEG, PNG ou WebP de até 5 MB; antes do upload, o navegador aplica o recorte escolhido, redimensiona para `512x512` e gera WebP de até 1 MB.
@@ -140,6 +153,7 @@
 - O assistente da partida completa abre automaticamente na primeira vez, mas pode ser cancelado sem bloquear o painel.
 - O tema inicial selecionado é `light`; a Biblioteca deve preservar a escolha feita no assistente.
 - Após visto, o sistema pode sugerir o assistente novamente sem forçar a abertura.
+- O assistente só cria times quando não há nenhum. Com times cadastrados, `Configuração inicial` abre a edição deles.
 
 ## Idioma
 - Textos de interface, acessibilidade, confirmação, toast e erro operacional pertencem aos catálogos i18n.

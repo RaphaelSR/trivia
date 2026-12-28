@@ -24,6 +24,12 @@ export const common = {
     selectNone: 'Não selecionar nenhum',
     skip: 'Pular',
   },
+  crash: {
+    title: 'Algo deu errado',
+    description: 'As jogadas salvas continuam neste navegador. Recarregue a página para voltar ao jogo.',
+    reload: 'Recarregar',
+    home: 'Ir para o início',
+  },
   account: {
     label: 'Conta',
     myAccount: 'Minha conta',

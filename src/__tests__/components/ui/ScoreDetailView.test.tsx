@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ScoreDetailView } from '@/components/ui/ScoreDetailView'
+import { buildScoreEntries } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam, TriviaColumn, MimicaScore } from '@/modules/trivia/types'
 
 const mockParticipant: TriviaParticipant = {
@@ -86,8 +87,9 @@ const mockMimicaScores: MimicaScore[] = [
   },
 ]
 
-const mockAllParticipants: TriviaParticipant[] = [mockParticipant]
-const mockAllTeams: TriviaTeam[] = [mockTeam]
+const entriesOf = (board: TriviaColumn[], mimicaScores: MimicaScore[]) => (
+  buildScoreEntries({ board, mimicaScores, participants: [mockParticipant], eventLog: [] })
+)
 
 describe('ScoreDetailView', () => {
   const mockOnClose = jest.fn()
@@ -103,10 +105,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -121,10 +120,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -143,10 +139,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -165,10 +158,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -188,10 +178,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -209,10 +196,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -229,10 +213,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, mockMimicaScores)}
       />
     )
 
@@ -249,10 +230,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={emptyBoard}
-        mimicaScores={[]}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(emptyBoard, [])}
       />
     )
 
@@ -269,10 +247,7 @@ describe('ScoreDetailView', () => {
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={mockBoard}
-        mimicaScores={[]}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
+        entries={entriesOf(mockBoard, [])}
       />
     )
 
@@ -282,7 +257,7 @@ describe('ScoreDetailView', () => {
     expect(screen.getByText(/Nenhuma mímica acertada ainda/i)).toBeInTheDocument()
   })
 
-  it('deve mostrar targetTeam no modo steal', () => {
+  it('não credita à pessoa os pontos de mímica que foram para outro time', () => {
     const stealMimicaScores: MimicaScore[] = [
       {
         id: 'mimica-steal',
@@ -297,31 +272,17 @@ describe('ScoreDetailView', () => {
       },
     ]
 
-    const mockTeam2: TriviaTeam = {
-      id: 'team-2',
-      name: 'Time 2',
-      color: '#fff',
-      order: 1,
-      members: [],
-      score: 0,
-    }
-
     render(
       <ScoreDetailView
         isOpen={true}
         onClose={mockOnClose}
         participant={mockParticipant}
         team={mockTeam}
-        board={[]}
-        mimicaScores={stealMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={[...mockAllTeams, mockTeam2]}
+        entries={entriesOf([], stealMimicaScores)}
       />
     )
 
-    const mimicaTab = screen.getByText(/Mímica \(1\)/i)
-    fireEvent.click(mimicaTab)
-
-    expect(screen.getByText(/→ Time 2/i)).toBeInTheDocument()
+    expect(screen.getByText(/Time 1 · 0 pontos totais/i)).toBeInTheDocument()
+    expect(screen.getByText(/Mímica \(0\)/i)).toBeInTheDocument()
   })
 })

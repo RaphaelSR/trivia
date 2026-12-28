@@ -12,7 +12,7 @@ import {
   Theater,
   Volume2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { FilmRoulette } from '@/components/ui/FilmRoulette'
@@ -75,7 +75,7 @@ import {
 import { useTabGuard } from '@/modules/game/application/useTabGuard'
 import { ConflictResolutionModal } from '@/components/ui/ConflictResolutionModal'
 import { VersionHistoryModal } from '@/components/ui/VersionHistoryModal'
-import { describeMove, listCheckpoints, saveCheckpoint, type SessionCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
+import { listCheckpoints, saveCheckpoint, type SessionCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { listSessionSnapshots, type SessionSnapshot } from '@/modules/game/infrastructure/session-snapshot.service'
 import { SoundSettingsPanel } from '@/components/ui/SoundSettingsModal'
 import { playSound } from '@/shared/services/audio.service'
@@ -92,6 +92,8 @@ import {
 } from '@/modules/game/domain/historical-game-copy'
 import { createSessionRepository } from '@/modules/game/infrastructure/repository.factory'
 import { createSessionForMode } from '@/modules/game/domain/session'
+import { buildScoreEntries } from '@/modules/game/domain/score-entries'
+import { useSessionAutosave } from '../hooks/useSessionAutosave'
 import { hasMeaningfulSessionData } from '@/modules/game/domain/session-start'
 import { useSessionStartup, type SessionStartCandidate } from '@/modules/game/application/useSessionStartup'
 import { SessionStartModal } from '../components/SessionStartModal'
@@ -117,7 +119,7 @@ export function ControlDashboard() {
     replaceColumnTiles,
     removeQuestionTile,
     updateTeamsAndParticipants,
-    awardPoints,
+    awardTile,
     voidQuestion,
     awardMimicaPoints,
     updateSessionInfo,
@@ -274,10 +276,8 @@ export function ControlDashboard() {
     (teams, participants, turnSequence?: string[]) => {
       updateTeamsAndParticipants(teams, participants, turnSequence)
     },
-    removeQuestionTile,
-    removeFilmColumn,
+    session,
     setTheme,
-    saveCustomPin,
     loadSession,
     restoreSession,
     setGameEndNotified
@@ -308,6 +308,7 @@ export function ControlDashboard() {
     return buildTeamScoreboard(orderedTeams)
   }, [orderedTeams])
 
+  const scoreEntries = useMemo(() => buildScoreEntries(session), [session])
   const answeredCards = useMemo(() => countAnsweredTiles(session.board), [session.board])
   const totalCards = useMemo(() => countTotalTiles(session.board), [session.board])
   const sessionStatus = getSessionStatus()
@@ -361,62 +362,12 @@ export function ControlDashboard() {
     }
   }, [gameMode, orderedTeams.length, sessionStartup.status, showOnboardingSuggestion, setShowOnboardingSuggestion])
 
-  // Salva sessão automaticamente quando há mudanças (modo offline e online; demo fica fora).
-  // Jogadas (carta respondida / placar) salvam NA HORA — fechar a aba logo após
-  // um lance não pode perdê-lo; o debounce de 1s fica para edições cosméticas.
-  const lastSavedProgressRef = useRef<string | null>(null)
-  // Estado da renderização anterior — é ele que vira checkpoint quando uma
-  // jogada acontece ("voltar para antes de responder X").
-  const prevSessionRef = useRef<TriviaSession | null>(null)
-  useEffect(() => {
-    if (sessionStartup.status === 'resolved' && (gameMode === 'offline' || gameMode === 'online') && orderedTeams.length > 0) {
-      const progressSignature = `${countAnsweredTiles(session.board)}:${session.teams.reduce((sum, team) => sum + team.score, 0)}`
-      const significantChange =
-        lastSavedProgressRef.current !== null && progressSignature !== lastSavedProgressRef.current
-      lastSavedProgressRef.current = progressSignature
-
-      if (significantChange) {
-        // Checkpoint local do estado ANTERIOR, rotulado pela jogada que
-        // acabou de acontecer (primeiro evento novo do log append-only).
-        const prev = prevSessionRef.current
-        if (prev && prev.id === session.id) {
-          const prevLogLength = prev.eventLog?.length ?? 0
-          const newLogLength = session.eventLog?.length ?? 0
-          let label: string = t('dashboard.checkpoints.beforeRestore')
-          if (newLogLength >= prevLogLength) {
-            const move = describeMove(session.eventLog?.[prevLogLength])
-            const questionFallback = t('dashboard.checkpoints.questionFallback')
-            if (move.type === 'score-adjustment') {
-              label = t('dashboard.checkpoints.scoreAdjustment')
-            } else if (move.type === 'mimica') {
-              label = t('dashboard.checkpoints.mimica', {
-                points: t('common:entities.pointsShort', { count: move.points }),
-              })
-            } else if (move.type === 'trivia-void') {
-              label = t('dashboard.checkpoints.voidQuestion', { film: move.film ?? questionFallback })
-            } else {
-              label = t('dashboard.checkpoints.answerQuestion', {
-                film: move.film ?? questionFallback,
-                points: t('common:entities.pointsShort', { count: move.points }),
-              })
-            }
-          }
-          // Checkpoint nasce sem cartas 'active' (estado de modal aberto).
-          saveCheckpoint(releaseActiveTiles(prev), label)
-        }
-        prevSessionRef.current = session
-        saveSession(session, session.title)
-        return
-      }
-
-      prevSessionRef.current = session
-      const timer = setTimeout(() => {
-        saveSession(session, session.title);
-      }, 1000); // Debounce de 1 segundo
-
-      return () => clearTimeout(timer);
-    }
-  }, [session, gameMode, orderedTeams.length, saveSession, sessionStartup.status, t])
+  useSessionAutosave({
+    session,
+    enabled: gameMode !== 'demo' && sessionStartup.status === 'resolved',
+    currentRecord: currentSession,
+    saveSession,
+  })
 
   // Backup na nuvem em background para o jogo local-first.
   // Quando o usuário está logado e o Supabase está configurado:
@@ -489,7 +440,18 @@ export function ControlDashboard() {
     return () => { cancelled = true }
   }, [versionsOpen, session.id])
 
+  // A versão que não foi escolhida vira ponto de retorno em Versões. Se nem
+  // isso couber no navegador, a troca é cancelada.
+  const keepOtherVersions = useCallback((versions: TriviaSession[]): boolean => {
+    const kept = versions.every((version) => (
+      saveCheckpoint(releaseActiveTiles(version), t('dashboard.checkpoints.otherVersion'))
+    ))
+    if (!kept) toast.error(t('dashboard.notifications.versionBackupError'), { duration: 10000 })
+    return kept
+  }, [t])
+
   const handleRestoreVersion = (snap: SessionSnapshot) => {
+    if (!keepOtherVersions([session])) return
     restoreSession(snap.session)
     saveSession(snap.session, snap.session.title)
     setVersionsOpen(false)
@@ -497,6 +459,8 @@ export function ControlDashboard() {
   }
 
   const handleRestoreCheckpoint = (checkpoint: SessionCheckpoint) => {
+    // Desfazer precisa funcionar mesmo sem espaço para mais um ponto de retorno.
+    saveCheckpoint(releaseActiveTiles(session), t('dashboard.checkpoints.beforeRestore'))
     restoreSession(checkpoint.session)
     saveSession(checkpoint.session, checkpoint.session.title)
     setVersionsOpen(false)
@@ -508,6 +472,10 @@ export function ControlDashboard() {
     const conflict = sessionConflict
     setSessionConflict(null)
     if (!conflict) return
+    if (!keepOtherVersions([conflict.localSession, conflict.cloudSession])) {
+      setSessionConflict(conflict)
+      return
+    }
     if (which === 'cloud') {
       restoreSession(conflict.cloudSession)
       saveSession(conflict.cloudSession, conflict.cloudSession.title)
@@ -554,7 +522,8 @@ export function ControlDashboard() {
 
   // Mostra modal de fim de jogo quando todas as perguntas forem respondidas
   useEffect(() => {
-    if (isGameFinished && !gameEndModalOpen && !gameEndNotified) {
+    // Espera a escolha da partida: o fim de jogo não pode cobrir essa tela.
+    if (sessionStartup.status === 'resolved' && isGameFinished && !gameEndModalOpen && !gameEndNotified) {
       // Aguarda 1 segundo antes de mostrar o modal
       const timer = setTimeout(() => {
         setGameEndModalOpen(true);
@@ -563,7 +532,7 @@ export function ControlDashboard() {
 
       return () => clearTimeout(timer);
     }
-  }, [isGameFinished, gameEndModalOpen, gameEndNotified, setGameEndModalOpen, setGameEndNotified])
+  }, [isGameFinished, gameEndModalOpen, gameEndNotified, sessionStartup.status, setGameEndModalOpen, setGameEndNotified])
 
 
   const handleSelectTile = (tile: TriviaQuestionTile, column: TriviaColumn) => {
@@ -633,6 +602,13 @@ export function ControlDashboard() {
   }
 
   const handleStartOnboarding = () => {
+    // O assistente cria os times do zero. Com times prontos, refazê-lo
+    // apagaria o placar; o caminho certo é editar os times existentes.
+    if (orderedTeams.length > 0) {
+      setShowOnboardingSuggestion(false)
+      handleOpenTeams()
+      return
+    }
     setActivePanel('sessions')
     setOfflineOnboardingOpen(true)
     setShowOnboardingSuggestion(false)
@@ -792,6 +768,12 @@ export function ControlDashboard() {
         return
       }
 
+      const otherVersions = sessionStartup.candidates
+        .filter(({ key, record }) => key !== candidate.key && record.session.id === candidate.record.session.id)
+        .map(({ record }) => record.session)
+        .filter((version) => JSON.stringify(version) !== JSON.stringify(candidate.record.session))
+      if (!keepOtherVersions(otherVersions)) return
+
       const activated = activateSessionRecord(candidate.record)
       if (!activated) return
       restoreSession(activated.session)
@@ -809,6 +791,7 @@ export function ControlDashboard() {
     }
   }, [
     activateSessionRecord,
+    keepOtherVersions,
     restoreSession,
     sessionStartup,
     sessionStartupBusy,
@@ -830,43 +813,9 @@ export function ControlDashboard() {
       return
     }
 
-    const hasCurrentData = 
-      session.board.length > 0 || 
-      orderedTeams.length > 0 || 
-      participants.length > 0 ||
-      session.board.some(column => column.tiles.some(tile => tile.state === 'answered')) ||
-      orderedTeams.some(team => (team.score || 0) > 0)
-
-    if (hasCurrentData) {
-      const filmsCount = session.board.length
-      const questionsCount = countTotalTiles(session.board)
-      const answeredCount = countAnsweredTiles(session.board)
-      const teamsCount = orderedTeams.length
-      const totalScore = orderedTeams.reduce((acc, team) => acc + (team.score || 0), 0)
-
-      const itemsToLose: string[] = []
-      if (filmsCount > 0) itemsToLose.push(t('common:entities.film', { count: filmsCount }))
-      if (questionsCount > 0) itemsToLose.push(t('common:entities.question', { count: questionsCount }))
-      if (answeredCount > 0) itemsToLose.push(t('dashboard.dialogs.answeredQuestion', { count: answeredCount }))
-      if (teamsCount > 0) itemsToLose.push(t('common:entities.team', { count: teamsCount }))
-      if (totalScore > 0) itemsToLose.push(t('common:entities.point', { count: totalScore }))
-      const formattedItems = new Intl.ListFormat(i18n.resolvedLanguage, {
-        style: 'long',
-        type: 'conjunction',
-      }).format(itemsToLose)
-
-      setConfirmActionConfig({
-        title: t('dashboard.dialogs.loadTitle'),
-        description: t('dashboard.dialogs.loadDescription', { items: formattedItems }),
-        onConfirm: () => {
-          sessionManagement.loadSessionById(sessionId)
-        },
-        variant: 'warning',
-      })
-      setConfirmActionOpen(true)
-    } else {
-      sessionManagement.loadSessionById(sessionId)
-    }
+    // A partida aberta fica guardada antes da troca.
+    if (gameMode !== 'demo' && hasMeaningfulSessionData(session) && !saveSession(session, session.title)) return
+    sessionManagement.loadSessionById(sessionId)
   }
 
   const handleResetGame: typeof sessionManagement.resetGame = (...args) => {
@@ -1077,6 +1026,16 @@ export function ControlDashboard() {
           }}
         />
         <SidebarNavItem
+          icon={<Dice5 size={18} />}
+          title={t('dashboard.quickActions.randomQuestion')}
+          description={t('dashboard.sidebar.randomQuestionDescription')}
+          disabled={totalCards === answeredCards}
+          onClick={() => {
+            handleRandomQuestion()
+            handleCloseMobileSidebar()
+          }}
+        />
+        <SidebarNavItem
           icon={<Theater size={18} />}
           title={t('dashboard.sidebar.mimica')}
           description={t('dashboard.sidebar.mimicaDescription')}
@@ -1246,10 +1205,7 @@ export function ControlDashboard() {
               : sessionStartup.retry
             : undefined}
           onOpenSessions={handleOpenSessions}
-          onExit={() => {
-            setActivePanel('board')
-            toast.info(t('dashboard.notifications.mainViewRestored'))
-          }}
+          onExit={() => navigate('/')}
           onToggleSidebar={() => setMobileSidebarOpen(true)}
           onOpenAccount={isSupabaseConfigured() ? () => setAccountOpen(true) : undefined}
           accountName={user ? accountDisplayName : undefined}
@@ -1298,7 +1254,7 @@ export function ControlDashboard() {
                     date: new Date(currentSession?.metadata.createdAt ?? session.scheduledAt).toLocaleDateString(i18n.resolvedLanguage),
                     status: syncEnabled ? t('sync.cloud') : t('sync.local'),
                   })
-                : t('session.draftLocal')}
+                : gameMode === 'demo' ? t('session.draftDemo') : t('session.draftLocal')}
             </p>
           </div>
         </ControlSidebar>
@@ -1503,30 +1459,20 @@ export function ControlDashboard() {
                     teams: t('common:entities.team', { count: teamsAffected }),
                   }),
                   onConfirm: () => {
-                    let message = ''
-
-                    distributions.forEach((distribution) => {
-                      const team = orderedTeams.find(t => t.id === distribution.teamId)
-                      const participant = distribution.participantId
-                        ? participants.find(p => p.id === distribution.participantId)
-                        : null
-
-                      awardPoints(
-                        selectedTile.tile.id,
-                        distribution.teamId,
-                        distribution.participantId || activeParticipant.id,
-                        distribution.points
-                      )
-
-                      const recipient = participant ? `${participant.name} (${team?.name})` : team?.name ?? t('dashboard.question.teamFallback')
-                      message += `${t('dashboard.notifications.pointsAwarded', {
+                    awardTile(selectedTile.tile.id, distributions, activeParticipant.id)
+                    const message = distributions.map((distribution) => {
+                      const team = orderedTeams.find((item) => item.id === distribution.teamId)
+                      const participant = participants.find((item) => item.id === distribution.participantId)
+                      return t('dashboard.notifications.pointsAwarded', {
                         points: t('common:entities.point', { count: distribution.points }),
-                        recipient,
-                      })}\n`
-                    })
+                        recipient: participant
+                          ? `${participant.name} (${team?.name})`
+                          : team?.name ?? t('dashboard.question.teamFallback'),
+                      })
+                    }).join('\n')
 
                     playSound('correct')
-                    toast.success(message.trim())
+                    toast.success(message)
                     advanceTurn()
                     setSelectedIds(null)
                     setShowAnswer(false)
@@ -1557,8 +1503,7 @@ export function ControlDashboard() {
             const participantScores = buildParticipantScoreBreakdown(
               team,
               participants,
-              session.board,
-              session.mimicaScores,
+              scoreEntries,
             )
             
             return (
@@ -2062,7 +2007,7 @@ export function ControlDashboard() {
         }}
         teams={orderedTeams}
         participants={participants}
-        board={session.board}
+        entries={scoreEntries}
         onShowMimica={() => {
           setActivePanel('board')
           setMimicaModalOpen(true)
@@ -2079,10 +2024,7 @@ export function ControlDashboard() {
           }}
           participant={participants.find((p) => p.id === selectedParticipantId)!}
           team={orderedTeams.find((t) => t.id === participants.find((p) => p.id === selectedParticipantId)?.teamId) || orderedTeams[0]}
-          board={session.board}
-          mimicaScores={session.mimicaScores || []}
-          allParticipants={participants}
-          allTeams={orderedTeams}
+          entries={scoreEntries}
         />
       )}
 
