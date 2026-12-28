@@ -1,0 +1,511 @@
+{
+  "description": "Formato v1.1.x com eventLog, e-mail, ids de carta duplicados e carta presa em active.",
+  "mode": "offline",
+  "storage": {
+    "trivia-active-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Noite de julho",
+        "createdAt": "2026-07-08T23:30:00.000Z",
+        "lastModified": "2026-07-08T23:30:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Noite de julho",
+        "scheduledAt": "2026-07-08T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 10
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 0
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1",
+            "email": "ana@example.test"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-dup",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-dup?",
+                "answer": "Resposta m-dup",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-07-08T23:30:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-dup",
+                "film": "Matrix",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta m-dup?",
+                "answer": "Resposta m-dup"
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "active",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-bia",
+        "activeTurnIndex": 2,
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [],
+        "eventLog": [
+          {
+            "id": "evt-1",
+            "type": "trivia-award",
+            "timestamp": "2026-07-08T23:30:00.000Z",
+            "source": "trivia",
+            "tileId": "m-dup",
+            "film": "Matrix",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 0,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-2",
+            "type": "trivia-void",
+            "timestamp": "2026-07-08T23:30:00.000Z",
+            "source": "trivia",
+            "tileId": "c-10",
+            "film": "Cidade de Deus",
+            "basePoints": 10,
+            "pointsAwarded": 0,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 1,
+            "roundNumber": 1
+          }
+        ]
+      }
+    },
+    "trivia-session-empty-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Noite de julho",
+        "createdAt": "2026-07-08T23:30:00.000Z",
+        "lastModified": "2026-07-08T23:30:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Noite de julho",
+        "scheduledAt": "2026-07-08T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 10
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 0
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1",
+            "email": "ana@example.test"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-dup",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-dup?",
+                "answer": "Resposta m-dup",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-07-08T23:30:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-dup",
+                "film": "Matrix",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta m-dup?",
+                "answer": "Resposta m-dup"
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "active",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-bia",
+        "activeTurnIndex": 2,
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [],
+        "eventLog": [
+          {
+            "id": "evt-1",
+            "type": "trivia-award",
+            "timestamp": "2026-07-08T23:30:00.000Z",
+            "source": "trivia",
+            "tileId": "m-dup",
+            "film": "Matrix",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 0,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-2",
+            "type": "trivia-void",
+            "timestamp": "2026-07-08T23:30:00.000Z",
+            "source": "trivia",
+            "tileId": "c-10",
+            "film": "Cidade de Deus",
+            "basePoints": 10,
+            "pointsAwarded": 0,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 1,
+            "roundNumber": 1
+          }
+        ]
+      }
+    },
+    "trivia-session-history": [
+      {
+        "id": "empty-session",
+        "name": "Noite de julho",
+        "createdAt": "2026-07-08T23:30:00.000Z",
+        "lastModified": "2026-07-08T23:30:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      }
+    ],
+    "trivia-checkpoints-empty-session": [
+      {
+        "id": "ckpt-1",
+        "createdAt": "2026-07-08T23:30:00.000Z",
+        "label": "Antes de responder Matrix (10 pts)",
+        "session": {
+          "id": "empty-session",
+          "title": "Noite de julho",
+          "scheduledAt": "2026-07-08T21:00:00.000Z",
+          "theme": {
+            "id": "default-dark",
+            "name": "Tema Escuro",
+            "palette": {
+              "background": "var(--color-background)",
+              "primary": "#818cf8",
+              "secondary": "#38bdf8",
+              "accent": "#22c55e",
+              "surface": "#0f172a"
+            }
+          },
+          "teams": [
+            {
+              "id": "t-1",
+              "name": "Pipoca",
+              "color": "#6366f1",
+              "order": 0,
+              "members": [
+                "p-ana",
+                "p-bia"
+              ],
+              "score": 0
+            },
+            {
+              "id": "t-2",
+              "name": "Guaraná",
+              "color": "#22c55e",
+              "order": 1,
+              "members": [
+                "p-caio"
+              ],
+              "score": 0
+            }
+          ],
+          "participants": [
+            {
+              "id": "p-ana",
+              "name": "Ana",
+              "role": "player",
+              "teamId": "t-1",
+              "email": "ana@example.test"
+            },
+            {
+              "id": "p-bia",
+              "name": "Bia",
+              "role": "player",
+              "teamId": "t-1"
+            },
+            {
+              "id": "p-caio",
+              "name": "Caio",
+              "role": "player",
+              "teamId": "t-2"
+            }
+          ],
+          "board": [
+            {
+              "id": "c-1",
+              "filmId": "f-1",
+              "film": "Matrix",
+              "tiles": [
+                {
+                  "id": "m-dup",
+                  "film": "Matrix",
+                  "points": 10,
+                  "state": "available",
+                  "question": "Pergunta m-dup?",
+                  "answer": "Resposta m-dup"
+                },
+                {
+                  "id": "m-dup",
+                  "film": "Matrix",
+                  "points": 20,
+                  "state": "available",
+                  "question": "Pergunta m-dup?",
+                  "answer": "Resposta m-dup"
+                }
+              ]
+            },
+            {
+              "id": "c-2",
+              "filmId": "f-2",
+              "film": "Cidade de Deus",
+              "theme": {
+                "primary": "#f00",
+                "accent": "#0f0",
+                "background": "#fff",
+                "text": "#111"
+              },
+              "tiles": [
+                {
+                  "id": "c-10",
+                  "film": "Cidade de Deus",
+                  "points": 10,
+                  "state": "available",
+                  "question": "Pergunta c-10?",
+                  "answer": "Resposta c-10"
+                },
+                {
+                  "id": "c-20",
+                  "film": "Cidade de Deus",
+                  "points": 20,
+                  "state": "available",
+                  "question": "Pergunta c-20?",
+                  "answer": "Resposta c-20"
+                }
+              ]
+            }
+          ],
+          "activeTeamId": "t-1",
+          "activeParticipantId": "p-ana",
+          "activeTurnIndex": 0,
+          "turnSequence": [
+            "p-ana",
+            "p-caio",
+            "p-bia",
+            "p-caio"
+          ],
+          "mimicaScores": [],
+          "eventLog": []
+        }
+      }
+    ],
+    "trivia-sound-settings": {
+      "enabled": false
+    }
+  },
+  "expected": {
+    "title": "Noite de julho",
+    "scores": {
+      "Pipoca": 10,
+      "Guaraná": 0
+    },
+    "answered": 2,
+    "total": 4,
+    "activePlayer": "Bia",
+    "turnIndex": 2,
+    "events": 2
+  }
+}

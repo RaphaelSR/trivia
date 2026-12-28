@@ -1,0 +1,517 @@
+{
+  "description": "Formato atual: partida finalizada com mímica pontuada depois da última carta.",
+  "mode": "offline",
+  "storage": {
+    "trivia-active-session": {
+      "metadata": {
+        "id": "3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10",
+        "name": "Final de outubro",
+        "createdAt": "2026-10-20T23:45:00.000Z",
+        "lastModified": "2026-10-20T23:45:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10",
+        "title": "Final de outubro",
+        "scheduledAt": "2026-10-20T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 80
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 30
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-ana",
+        "activeTurnIndex": 0,
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [
+          {
+            "id": "mimica-9",
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "pointsAwarded": 50,
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "turnNumber": 1,
+            "roundNumber": 1,
+            "mode": "full-current"
+          }
+        ],
+        "eventLog": [
+          {
+            "id": "evt-1",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "m-10",
+            "film": "Matrix",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 0,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-2",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "m-20",
+            "film": "Matrix",
+            "basePoints": 20,
+            "pointsAwarded": 20,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 1,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-3",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "c-20",
+            "film": "Cidade de Deus",
+            "basePoints": 20,
+            "pointsAwarded": 20,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 2,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-4",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "c-10",
+            "film": "Cidade de Deus",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 3,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-5",
+            "type": "mimica-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "mimica",
+            "pointsAwarded": 50,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 1,
+            "roundNumber": 1
+          }
+        ]
+      }
+    },
+    "trivia-session-3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10": {
+      "metadata": {
+        "id": "3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10",
+        "name": "Final de outubro",
+        "createdAt": "2026-10-20T23:45:00.000Z",
+        "lastModified": "2026-10-20T23:45:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10",
+        "title": "Final de outubro",
+        "scheduledAt": "2026-10-20T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 80
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 30
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-10-20T23:45:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-ana",
+        "activeTurnIndex": 0,
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [
+          {
+            "id": "mimica-9",
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "pointsAwarded": 50,
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "turnNumber": 1,
+            "roundNumber": 1,
+            "mode": "full-current"
+          }
+        ],
+        "eventLog": [
+          {
+            "id": "evt-1",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "m-10",
+            "film": "Matrix",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 0,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-2",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "m-20",
+            "film": "Matrix",
+            "basePoints": 20,
+            "pointsAwarded": 20,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 1,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-3",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "c-20",
+            "film": "Cidade de Deus",
+            "basePoints": 20,
+            "pointsAwarded": 20,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 2,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-4",
+            "type": "trivia-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "trivia",
+            "tileId": "c-10",
+            "film": "Cidade de Deus",
+            "basePoints": 10,
+            "pointsAwarded": 10,
+            "participantId": "p-caio",
+            "teamId": "t-2",
+            "turnNumber": 3,
+            "roundNumber": 1
+          },
+          {
+            "id": "evt-5",
+            "type": "mimica-award",
+            "timestamp": "2026-10-20T23:45:00.000Z",
+            "source": "mimica",
+            "pointsAwarded": 50,
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "turnNumber": 1,
+            "roundNumber": 1
+          }
+        ]
+      }
+    },
+    "trivia-session-history": [
+      {
+        "id": "3f2b8c1e-7a4d-4a55-9d0e-2f6c1b7a9e10",
+        "name": "Final de outubro",
+        "createdAt": "2026-10-20T23:45:00.000Z",
+        "lastModified": "2026-10-20T23:45:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      }
+    ]
+  },
+  "expected": {
+    "title": "Final de outubro",
+    "scores": {
+      "Pipoca": 80,
+      "Guaraná": 30
+    },
+    "answered": 4,
+    "total": 4,
+    "activePlayer": "Ana",
+    "turnIndex": 0,
+    "mimica": 1,
+    "events": 5
+  }
+}

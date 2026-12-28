@@ -1,0 +1,349 @@
+{
+  "description": "Formato da v1.0.0: mímica registrada, sem activeTurnIndex nem eventLog.",
+  "mode": "offline",
+  "storage": {
+    "trivia-active-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Sessão de abril",
+        "createdAt": "2026-04-10T23:00:00.000Z",
+        "lastModified": "2026-04-10T23:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Sessão de abril",
+        "scheduledAt": "2026-04-10T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 35
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 20
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-04-10T23:00:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-04-10T23:00:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-bia",
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [
+          {
+            "id": "mimica-1",
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "pointsAwarded": 25,
+            "timestamp": "2026-04-10T23:00:00.000Z",
+            "turnNumber": 1,
+            "roundNumber": 1,
+            "mode": "half-current"
+          }
+        ]
+      }
+    },
+    "trivia-session-empty-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Sessão de abril",
+        "createdAt": "2026-04-10T23:00:00.000Z",
+        "lastModified": "2026-04-10T23:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Sessão de abril",
+        "scheduledAt": "2026-04-10T21:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [
+          {
+            "id": "t-1",
+            "name": "Pipoca",
+            "color": "#6366f1",
+            "order": 0,
+            "members": [
+              "p-ana",
+              "p-bia"
+            ],
+            "score": 35
+          },
+          {
+            "id": "t-2",
+            "name": "Guaraná",
+            "color": "#22c55e",
+            "order": 1,
+            "members": [
+              "p-caio"
+            ],
+            "score": 20
+          }
+        ],
+        "participants": [
+          {
+            "id": "p-ana",
+            "name": "Ana",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-bia",
+            "name": "Bia",
+            "role": "player",
+            "teamId": "t-1"
+          },
+          {
+            "id": "p-caio",
+            "name": "Caio",
+            "role": "player",
+            "teamId": "t-2"
+          }
+        ],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "answered",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10",
+                "answeredBy": {
+                  "participantId": "p-ana",
+                  "teamId": "t-1",
+                  "pointsAwarded": 10,
+                  "timestamp": "2026-04-10T23:00:00.000Z",
+                  "source": "trivia"
+                }
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "answered",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20",
+                "answeredBy": {
+                  "participantId": "p-caio",
+                  "teamId": "t-2",
+                  "pointsAwarded": 20,
+                  "timestamp": "2026-04-10T23:00:00.000Z",
+                  "source": "trivia"
+                }
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              },
+              {
+                "id": "c-20",
+                "film": "Cidade de Deus",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta c-20?",
+                "answer": "Resposta c-20"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "t-1",
+        "activeParticipantId": "p-bia",
+        "turnSequence": [
+          "p-ana",
+          "p-caio",
+          "p-bia",
+          "p-caio"
+        ],
+        "mimicaScores": [
+          {
+            "id": "mimica-1",
+            "participantId": "p-ana",
+            "teamId": "t-1",
+            "pointsAwarded": 25,
+            "timestamp": "2026-04-10T23:00:00.000Z",
+            "turnNumber": 1,
+            "roundNumber": 1,
+            "mode": "half-current"
+          }
+        ]
+      }
+    },
+    "trivia-session-history": [
+      {
+        "id": "empty-session",
+        "name": "Sessão de abril",
+        "createdAt": "2026-04-10T23:00:00.000Z",
+        "lastModified": "2026-04-10T23:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      }
+    ],
+    "trivia-onboarding-seen": "true"
+  },
+  "expected": {
+    "title": "Sessão de abril",
+    "scores": {
+      "Pipoca": 35,
+      "Guaraná": 20
+    },
+    "answered": 2,
+    "total": 4,
+    "activePlayer": "Bia",
+    "turnIndex": 2,
+    "mimica": 1
+  }
+}
