@@ -490,7 +490,11 @@ export async function claimParticipation(
     const { data, error } = await client.rpc('claim_participant', { p_token: token })
     if (error) {
       console.warn('[claimParticipation] Falha:', error)
-      return { gameId: null, error: i18n.t('auth:services.history.invalidUsedLink') }
+      const alreadyInGame = error.message?.includes('ALREADY_CLAIMED_IN_GAME')
+      return {
+        gameId: null,
+        error: i18n.t(alreadyInGame ? 'auth:services.history.alreadyClaimed' : 'auth:services.history.invalidUsedLink'),
+      }
     }
     if (!data) {
       return { gameId: null, error: i18n.t('auth:services.history.invalidUsedLink') }

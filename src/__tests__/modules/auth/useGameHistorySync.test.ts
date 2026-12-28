@@ -21,7 +21,7 @@ jest.mock('@/shared/services/supabase.client', () => ({
 }))
 
 import { act, renderHook } from '@testing-library/react'
-import { useGameHistorySync } from '@/modules/auth/hooks/useGameHistorySync'
+import { HISTORY_SAVE_DELAY_MS, useGameHistorySync } from '@/modules/auth/hooks/useGameHistorySync'
 import { saveNormalizedGame } from '@/modules/auth/services/normalized-history.service'
 import { isSupabaseConfigured } from '@/shared/services/supabase.client'
 import type { TriviaSession } from '@/modules/trivia/types'
@@ -73,7 +73,12 @@ const fakeUser = { id: 'user-1', email: 'a@b.com', user_metadata: {} } as unknow
 
 // ------------------------------------------------------------------------
 
+const wait = (ms = HISTORY_SAVE_DELAY_MS) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+
+afterEach(() => jest.useRealTimers())
+
 beforeEach(() => {
+  jest.useFakeTimers()
   localStorage.clear()
   jest.clearAllMocks()
   mockIsSupabaseConfigured.mockReturnValue(true)
@@ -81,7 +86,7 @@ beforeEach(() => {
 })
 
 describe('useGameHistorySync — salva no fim do jogo (modo online, logado)', () => {
-  it('chama saveNormalizedGame exatamente 1 vez na transição para terminado', () => {
+  it('chama saveNormalizedGame exatamente 1 vez na transição para terminado', async () => {
     const inProgressSession = makeSession({
       board: [
         {
@@ -102,6 +107,8 @@ describe('useGameHistorySync — salva no fim do jogo (modo online, logado)', ()
     expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
 
     rerender({ session: finishedSession })
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+    await wait()
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
     expect(mockSaveNormalizedGame).toHaveBeenCalledWith(
@@ -147,7 +154,8 @@ describe('useGameHistorySync — salva no fim do jogo (modo online, logado)', ()
     expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
   })
 
-  it('não salva novamente se re-renderizar com a mesma sessão terminada (anti-duplo-salvamento)', () => {
+  it('não salva novamente se re-renderizar com a mesma sessão terminada (anti-duplo-salvamento)', async () => {
+    mockSaveNormalizedGame.mockResolvedValue('game-1')
     const inProgressSession = makeSession({
       board: [
         {
@@ -170,6 +178,9 @@ describe('useGameHistorySync — salva no fim do jogo (modo online, logado)', ()
     // Re-renders subsequentes com a mesma sessão terminada
     rerender({ session: { ...finishedSession } })
     rerender({ session: { ...finishedSession } })
+    await wait()
+    rerender({ session: { ...finishedSession } })
+    await wait()
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
   })
@@ -215,7 +226,7 @@ describe('useGameHistorySync — no-op para modo demo (nunca salva)', () => {
 })
 
 describe('useGameHistorySync — salva no modo offline quando logado', () => {
-  it('salva na transição para terminado no modo offline+logado', () => {
+  it('salva na transição para terminado no modo offline+logado', async () => {
     const inProgressSession = makeSession({
       board: [
         {
@@ -236,6 +247,8 @@ describe('useGameHistorySync — salva no modo offline quando logado', () => {
     expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
 
     rerender({ session: finishedSession })
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+    await wait()
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
     expect(mockSaveNormalizedGame).toHaveBeenCalledWith(
@@ -326,13 +339,15 @@ describe('useGameHistorySync — falha antes de um reload', () => {
       { initialProps: { session: playing } },
     )
     await act(async () => view.rerender({ session: makeSession() }))
+    await wait()
     view.unmount()
     mockSaveNormalizedGame.mockClear()
   }
 
-  const reopen = (user: User) => act(async () => {
+  const reopen = async (user: User) => {
     renderHook(() => useGameHistorySync({ session: makeSession(), gameMode: 'offline', user }))
-  })
+    await wait(0)
+  }
 
   it('tenta de novo ao reabrir a partida e para depois de conseguir', async () => {
     await finishGame(null)
@@ -353,5 +368,61 @@ describe('useGameHistorySync — falha antes de um reload', () => {
     await finishGame('game-1')
     await reopen(fakeUser)
     expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+  })
+})
+
+describe('useGameHistorySync — depois da última carta', () => {
+  const playing = makeSession({
+    board: [{ id: 'col-1', filmId: 'f1', film: 'Film 1', tiles: [makeTile('available')] }],
+  })
+  const mimica = { participantId: 'Alice' } as unknown as NonNullable<TriviaSession['mimicaScores']>[number]
+
+  function play() {
+    mockSaveNormalizedGame.mockResolvedValue('game-1')
+    return renderHook(
+      ({ session }) => useGameHistorySync({ session, gameMode: 'offline', user: fakeUser }),
+      { initialProps: { session: playing } },
+    )
+  }
+
+  it('desfazer a tempo não grava o placar errado', async () => {
+    const { rerender } = play()
+    rerender({ session: makeSession() })
+    await wait(HISTORY_SAVE_DELAY_MS - 1)
+    rerender({ session: playing })
+    await wait()
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+
+    const corrected = makeSession({ title: 'Corrigida' })
+    rerender({ session: corrected })
+    await wait()
+    expect(mockSaveNormalizedGame.mock.calls.map(([session]) => session)).toEqual([corrected])
+  })
+
+  it('envia de novo com a mímica jogada depois do fim', async () => {
+    const { rerender } = play()
+    rerender({ session: makeSession() })
+    await wait()
+    const withMimica = makeSession({ mimicaScores: [mimica] })
+    rerender({ session: withMimica })
+    await wait()
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(2)
+    expect(mockSaveNormalizedGame).toHaveBeenLastCalledWith(withMimica, expect.anything())
+  })
+
+  it('começar outra partida envia a anterior na hora', () => {
+    const { rerender } = play()
+    const first = makeSession()
+    rerender({ session: first })
+    rerender({ session: { ...playing, id: 'sess-2' } })
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
+    expect(mockSaveNormalizedGame).toHaveBeenCalledWith(first, expect.anything())
+  })
+
+  it('sair do jogo envia na hora', () => {
+    const { rerender, unmount } = play()
+    rerender({ session: makeSession() })
+    unmount()
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
   })
 })

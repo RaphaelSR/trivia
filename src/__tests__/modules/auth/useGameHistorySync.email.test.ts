@@ -77,7 +77,7 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
       participants: [{ id: 'p1', name: 'Alice', role: 'player', teamId: 'team-a', email: 'alice@example.com' }],
     })
 
-    const { rerender } = renderHook(
+    const { rerender, unmount } = renderHook(
       ({ session }) => useGameHistorySync({ session, gameMode: 'online', user: fakeUser }),
       { initialProps: { session: inProgress } },
     )
@@ -85,6 +85,8 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
     await act(async () => {
       rerender({ session: finished })
     })
+    // Sair do jogo envia sem esperar o prazo.
+    await act(async () => unmount())
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
     expect(mockSaveNormalizedGame).toHaveBeenCalledWith(
@@ -117,7 +119,7 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
       ],
     })
 
-    const { rerender } = renderHook(
+    const { rerender, unmount } = renderHook(
       ({ session }) => useGameHistorySync({ session, gameMode: 'online', user: fakeUser }),
       { initialProps: { session: inProgress } },
     )
@@ -125,6 +127,8 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
     await act(async () => {
       rerender({ session: finished })
     })
+    // Sair do jogo envia sem esperar o prazo.
+    await act(async () => unmount())
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledWith(
       finished,
@@ -144,7 +148,7 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
     })
     const finished = makeSession()
 
-    const { rerender } = renderHook(
+    const { rerender, unmount } = renderHook(
       ({ session }) => useGameHistorySync({ session, gameMode: 'online', user: fakeUser }),
       { initialProps: { session: inProgress } },
     )
@@ -152,6 +156,8 @@ describe('useGameHistorySync — emailsByClientId via opts', () => {
     await act(async () => {
       rerender({ session: finished })
     })
+    // Sair do jogo envia sem esperar o prazo.
+    await act(async () => unmount())
 
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
     const callOpts = mockSaveNormalizedGame.mock.calls[0][1] as Record<string, unknown>
