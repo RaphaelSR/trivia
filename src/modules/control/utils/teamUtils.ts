@@ -59,15 +59,9 @@ export function createParticipantId(): string {
 export function createNewTeamDraft(index: number): TeamDraft {
   return {
     id: createTeamId(),
-    name: i18n.t('control:teams.defaults.newTeam', { number: index + 1 }),
-    color: 'var(--color-primary)',
-    members: [
-      {
-        id: createParticipantId(),
-        name: i18n.t('control:teams.defaults.participant'),
-        role: 'player',
-      },
-    ],
+    name: i18n.t('control:teams.defaults.team', { number: index + 1 }),
+    color: DRAW_TEAM_COLORS[index % DRAW_TEAM_COLORS.length],
+    members: [],
   }
 }
 
@@ -143,6 +137,19 @@ export function addParticipantDraft(teamDrafts: TeamDraft[], teamId: string): Te
         }
       : team
   )
+}
+
+/** Adiciona vários participantes pelo nome */
+export function addNamedParticipants(teamDrafts: TeamDraft[], teamId: string, names: string[]): TeamDraft[] {
+  return teamDrafts.map((team) => team.id === teamId
+    ? {
+        ...team,
+        members: [
+          ...team.members,
+          ...names.map((name) => ({ id: createParticipantId(), name, role: 'player' as const })),
+        ],
+      }
+    : team)
 }
 
 /**

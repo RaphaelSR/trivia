@@ -13,21 +13,22 @@ describe('SoundSettingsPanel', () => {
     const user = userEvent.setup()
     render(<SoundSettingsPanel currentTheme="starfighter-battle" />)
 
-    expect(screen.getByRole('radio', { name: /Desligado/i })).toHaveAttribute('aria-checked', 'true')
-    await user.click(screen.getByRole('radio', { name: /Somente tema/i }))
+    expect(screen.getByRole('radio', { name: 'Desligados' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByText('Escolher cada som'))
+    await user.click(screen.getByRole('radio', { name: 'Só do tema' }))
     expect(getSoundSettings().mode).toBe('theme')
-    expect(screen.getByRole('switch', { name: /Cronômetro/i })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Tempo acabando' })).toBeDisabled()
 
-    await user.click(screen.getByRole('radio', { name: /Todos os sons/i }))
+    await user.click(screen.getByRole('radio', { name: 'Todos' }))
     expect(getSoundSettings().mode).toBe('all')
-    expect(screen.getByRole('switch', { name: /Cronômetro/i })).toBeEnabled()
+    expect(screen.getByRole('switch', { name: 'Tempo acabando' })).toBeEnabled()
   })
 
   it('persiste a preferência de cenário estático separada do áudio', async () => {
     const user = userEvent.setup()
     render(<SoundSettingsPanel currentTheme="moonlit-liner" />)
 
-    await user.click(screen.getByRole('radio', { name: 'Estático' }))
+    await user.click(screen.getByRole('radio', { name: 'Parado' }))
     expect(getSoundSettings().visualEffects).toBe('still')
     expect(getSoundSettings().mode).toBe('off')
   })
@@ -36,20 +37,20 @@ describe('SoundSettingsPanel', () => {
     const user = userEvent.setup()
     render(<SoundSettingsPanel currentTheme="shadow-dojo" />)
 
-    const off = screen.getByRole('radio', { name: /Desligado/i })
+    const off = screen.getByRole('radio', { name: 'Desligados' })
     off.focus()
     await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('radio', { name: /Somente tema/i })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: 'Só do tema' })).toHaveFocus()
     expect(getSoundSettings().mode).toBe('theme')
 
     await user.keyboard('{End}')
-    expect(screen.getByRole('radio', { name: /Todos os sons/i })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: 'Todos' })).toHaveFocus()
     expect(getSoundSettings().mode).toBe('all')
 
     const full = screen.getByRole('radio', { name: 'Vivo' })
     full.focus()
     await user.keyboard('{ArrowLeft}')
-    expect(screen.getByRole('radio', { name: 'Estático' })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: 'Parado' })).toHaveFocus()
     expect(getSoundSettings().visualEffects).toBe('still')
 
     await user.keyboard('{Home}')

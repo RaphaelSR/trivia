@@ -21,7 +21,7 @@ export function useSessionInitialization(gameMode: GameMode, demoConfig?: DemoSe
       : t('sessionCreation.defaultTitle', { date: new Date().toLocaleDateString(locale) })
     const fallbackSession = createSessionForMode(gameMode, demoConfig, {
       title,
-      themeName: t('onboarding.themes.dark.name'),
+      themeName: t('themes.names.dark'),
       demoPlayer: (number) => t('sessionCreation.demoPlayer', { number }),
     })
     return activeRecord?.session

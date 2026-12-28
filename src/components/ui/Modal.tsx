@@ -1,21 +1,18 @@
 import { X } from 'lucide-react'
-import { createPortal } from 'react-dom'
-import { Button } from './Button'
-import { useEffect, useId } from 'react'
+import clsx from 'clsx'
+import { useId } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from '@/shared/i18n'
-
-if (typeof document !== 'undefined' && !document.getElementById('trivia-portal')) {
-  const portalRoot = document.createElement('div')
-  portalRoot.id = 'trivia-portal'
-  document.body.appendChild(portalRoot)
-}
+import { Button } from './Button'
+import { portalRoot } from './portal-root'
+import { useDialogBehavior } from './useDialogBehavior'
 
 const sizeClasses = {
-  sm: 'max-w-sm',
-  md: 'max-w-xl',
-  lg: 'max-w-3xl',
-  xl: 'max-w-5xl',
+  sm: 'sm:max-w-md',
+  md: 'sm:max-w-xl',
+  lg: 'sm:max-w-3xl',
+  xl: 'sm:max-w-5xl',
 }
 
 type ModalProps = {
@@ -25,65 +22,86 @@ type ModalProps = {
   children: ReactNode
   onClose: () => void
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  /** center: janela (folha no celular). side: painel lateral. full: tela inteira. */
+  placement?: 'center' | 'side' | 'full'
+  /** Ações sempre visíveis no rodapé. */
+  footer?: ReactNode
+  /** Conteúdo extra ao lado do título. */
+  headerExtra?: ReactNode
   /** Impede fechar por X/Escape quando uma decisão explícita é obrigatória. */
   dismissible?: boolean
 }
 
-/** Janelas abertas, da primeira à última. Esc fecha só a que está por cima. */
-const openModals: string[] = []
-
-export function Modal({ isOpen, title, description, children, onClose, size = 'md', dismissible = true }: ModalProps) {
+export function Modal({
+  isOpen,
+  title,
+  description,
+  children,
+  onClose,
+  size = 'md',
+  placement = 'center',
+  footer,
+  headerExtra,
+  dismissible = true,
+}: ModalProps) {
   const { t } = useTranslation('common')
-  const stackId = useId()
-
-  useEffect(() => {
-    if (!isOpen) return
-    openModals.push(stackId)
-    return () => {
-      openModals.splice(openModals.indexOf(stackId), 1)
-    }
-  }, [isOpen, stackId])
-
-  // Esc fecha — padrão de teclado esperado em qualquer modal.
-  useEffect(() => {
-    if (!isOpen) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && dismissible && openModals.at(-1) === stackId) onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [dismissible, isOpen, onClose, stackId])
+  const titleId = useId()
+  const descriptionId = useId()
+  const panelRef = useDialogBehavior({ isOpen, onClose, dismissible })
 
   if (!isOpen) return null
 
-  const content = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div className={`card-surface flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl ${sizeClasses[size]}`}>
-        <div className="flex shrink-0 items-start justify-between px-5 pt-5">
-          <div className="min-w-0 flex-1 pr-3">
-            <h2 className="text-lg font-semibold text-[var(--color-text)]">{title}</h2>
-            {description ? <p className="mt-0.5 text-xs text-[var(--color-muted)]">{description}</p> : null}
+  return createPortal(
+    <div
+      className={clsx(
+        'enter-fade fixed inset-0 z-50 flex',
+        placement === 'full' ? 'bg-ground' : 'bg-[rgba(2,6,23,0.62)]',
+        placement === 'center' && 'items-end justify-center sm:items-center sm:p-6',
+        placement === 'side' && 'items-end justify-end sm:items-stretch',
+      )}
+      onMouseDown={(event) => {
+        if (dismissible && event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={clsx(
+          'flex w-full flex-col overflow-hidden bg-panel text-ink outline-none',
+          placement === 'center' && [
+            'enter-rise max-h-[92dvh] rounded-t-3xl sm:max-h-[88dvh] sm:rounded-3xl sm:shadow-2xl',
+            sizeClasses[size],
+          ],
+          placement === 'side' && 'enter-rise max-h-[88dvh] rounded-t-3xl sm:enter-side sm:max-h-none sm:w-[26rem] sm:rounded-none',
+          placement === 'full' && 'enter-rise h-dvh bg-ground',
+        )}
+      >
+        <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 sm:px-6 sm:pt-5">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-xl font-bold leading-tight sm:text-2xl">{title}</h2>
+            {description ? <p id={descriptionId} className="mt-1 text-sm text-soft">{description}</p> : null}
           </div>
+          {headerExtra}
           {dismissible ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('actions.close')}
-              onClick={onClose}
-              className="-mr-1 -mt-1 h-11 w-11 shrink-0"
-            >
-              <X size={16} />
+            <Button variant="ghost" size="icon" aria-label={t('actions.close')} onClick={onClose} className="-mr-2">
+              <X size={22} />
             </Button>
           ) : null}
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+          {children}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-4">{children}</div>
+        {footer ? (
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+            {footer}
+          </footer>
+        ) : null}
       </div>
-    </div>
+    </div>,
+    portalRoot(),
   )
-
-  const portalRoot = document.getElementById('trivia-portal')
-  if (!portalRoot) {
-    return content
-  }
-  return createPortal(content, portalRoot)
 }

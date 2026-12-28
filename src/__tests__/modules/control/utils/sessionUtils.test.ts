@@ -192,7 +192,7 @@ describe('sessionUtils', () => {
       ]
 
       const result = convertDraftsToParticipants(teamDrafts)
-      expect(result[0].name).toBe('Participante')
+      expect(result[0].name).toBe('Jogador')
     })
   })
 })

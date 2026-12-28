@@ -11,17 +11,15 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
   test(`partida antiga continua do mesmo ponto: ${file}`, async ({ game, page }) => {
     await game.seedStorage(fixture.storage)
     await game.openGame(fixture.mode)
-    await expect(page.getByRole('heading', { name: 'Como você quer começar?' })).toBeVisible()
-
-    // Nada pode ser gravado antes de a pessoa escolher.
-    const expectedStorage = Object.fromEntries(Object.entries(fixture.storage)
-      .filter(([key]) => /session|checkpoint|pin/.test(key))
-      .map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]))
-    await page.waitForTimeout(1_300) // maior que o debounce do salvamento
-    expect(await game.gameStorage()).toEqual(expectedStorage)
-
-    await game.continueSavedGame()
     const { expected } = fixture
+    if (Object.keys(expected.scores).length === 0) {
+      // Só com perguntas: falta criar os times, e nada do quadro se perde.
+      await expect(game.startButton()).toBeDisabled()
+      await game.setupTeams([{ name: 'A', players: ['Ana'] }, { name: 'B', players: ['Bia'] }])
+      await game.startButton().click()
+      await expect(game.availableCards()).toHaveCount(expected.total - expected.answered)
+      return
+    }
     await expect(game.answeredCards()).toHaveCount(expected.answered)
     await expect(game.availableCards()).toHaveCount(expected.total - expected.answered)
     for (const [team, score] of Object.entries(expected.scores)) {
@@ -32,8 +30,12 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
     // E sobrevive a uma recarga.
     await page.waitForTimeout(1_300)
     await page.reload()
-    await game.continueSavedGame()
     await expect(game.answeredCards()).toHaveCount(expected.answered)
+    for (const key of Object.keys(fixture.storage).filter((name) => /session|checkpoint|pin/.test(name))) {
+      // O ID fixo antigo ganha um próprio ao abrir (regra da conta).
+      if (key.endsWith('session-empty-session')) continue
+      expect(Object.keys(await game.gameStorage())).toContain(key)
+    }
     const record = await game.activeRecord(fixture.mode)
     expect(record?.session.title).toBe(expected.title)
     expect(Object.fromEntries(record!.session.teams.map(({ name, score }) => [name, score]))).toEqual(expected.scores)

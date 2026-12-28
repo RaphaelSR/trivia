@@ -1,68 +1,90 @@
 import type { CSSProperties } from 'react'
-import type { TriviaColumn, TriviaQuestionTile } from '../../modules/trivia/types'
-import { TriviaCard } from './TriviaCard'
+import { Button } from './Button'
+import type { TriviaColumn, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
+import { readableOn } from '@/shared/theme/color'
+import { filmColor } from '@/shared/theme/interface-tokens'
 import { useTranslation } from '@/shared/i18n'
 
 type TriviaBoardProps = {
   columns: TriviaColumn[]
-  onSelectTile?: (tile: TriviaQuestionTile, column: TriviaColumn) => void
-  selectedTileId?: string | null
+  teams?: TriviaTeam[]
+  onSelectTile: (tile: TriviaQuestionTile, column: TriviaColumn) => void
+  onAddQuestions?: () => void
 }
 
-export function TriviaBoard({ columns, onSelectTile, selectedTileId = null }: TriviaBoardProps) {
-  const { t } = useTranslation('game')
-  const columnCount = columns.length || 1
-  const gridStyle: CSSProperties = {
-    gridTemplateColumns: `repeat(${columnCount}, minmax(200px, 1fr))`,
+/** O quadro ocupa a tela: uma coluna por filme no computador, uma faixa no celular. */
+export function TriviaBoard({ columns, teams = [], onSelectTile, onAddQuestions }: TriviaBoardProps) {
+  const { t } = useTranslation('play')
+  const rows = Math.max(1, ...columns.map((column) => column.tiles.length))
+
+  if (!columns.length) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+        <p className="text-lg text-soft">{t('board.noFilms')}</p>
+        {onAddQuestions ? <Button onClick={onAddQuestions}>{t('board.addQuestions')}</Button> : null}
+      </div>
+    )
   }
 
   return (
-    <div className="overflow-x-auto pb-2">
-      <div className="grid gap-6" style={gridStyle}>
-        {columns.map((column) => {
-          const theme = column.theme
-          const style = theme
-            ? {
-                '--film-primary': theme.primary,
-                '--film-accent': theme.accent,
-                '--film-bg': theme.background,
-                '--film-text': theme.text,
-              }
-            : undefined
-          const columnStyle = style as CSSProperties | undefined
-
-          const sortedTiles = [...column.tiles].sort((a, b) => a.points - b.points)
-
-          return (
-            <div key={column.id} className="board-column" style={columnStyle}>
-              <div className="mb-1 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold uppercase tracking-[0.25em] text-[var(--film-primary)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
-                    {column.film}
-                  </p>
-                  <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--film-text)]/60">
-                    {t('board.cards', { count: sortedTiles.length })}
-                  </p>
-                </div>
-                <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--film-text)]/70">
-                  {sortedTiles.filter((tile) => tile.state === 'answered').length}/{sortedTiles.length}
-                </span>
-              </div>
-              <div className="grid gap-2">
-                {sortedTiles.map((tile) => (
-                  <TriviaCard
-                    key={tile.id}
-                    tile={tile}
-                    theme={column.theme}
-                    isSelected={selectedTileId === tile.id}
-                    onSelect={(selectedTile) => onSelectTile?.(selectedTile, column)}
-                  />
-                ))}
-              </div>
+    <div className="board" style={{ '--films': columns.length || 1, '--rows': rows } as CSSProperties}>
+      {columns.map((column, index) => {
+        const film = filmColor(column.theme?.primary, index)
+        return (
+          <section
+            key={column.id}
+            aria-label={column.film}
+            className="board-column"
+            style={{ '--film': film, '--film-ink': readableOn(film) } as CSSProperties}
+          >
+            <h2 className="board-film" title={column.film}><span>{column.film}</span></h2>
+            <div className="board-cards">
+              {[...column.tiles].sort((a, b) => a.points - b.points).map((tile) => (
+                <BoardCard
+                  key={tile.id}
+                  tile={tile}
+                  film={column.film}
+                  winner={teams.find(({ id }) => tile.answeredBy?.pointsAwarded && id === tile.answeredBy.teamId)}
+                  onSelect={() => onSelectTile(tile, column)}
+                />
+              ))}
+              {column.tiles.length === 0 ? <p className="p-2 text-sm text-soft">{t('board.empty')}</p> : null}
             </div>
-          )
-        })}
-      </div>
+          </section>
+        )
+      })}
     </div>
+  )
+}
+
+type BoardCardProps = {
+  tile: TriviaQuestionTile
+  film: string
+  winner?: TriviaTeam
+  onSelect: () => void
+}
+
+function BoardCard({ tile, film, winner, onSelect }: BoardCardProps) {
+  const { t } = useTranslation('play')
+  const { points, state } = tile
+  const label = state !== 'answered'
+    ? t('board.card', { film, points })
+    : winner
+      ? t('board.answeredBy', { film, points, team: winner.name })
+      : t('board.answered', { film, points })
+
+  return (
+    <button
+      type="button"
+      className="board-card"
+      data-state={state === 'available' ? 'default' : state}
+      aria-label={label}
+      title={winner?.name}
+      disabled={state !== 'available'}
+      onClick={onSelect}
+    >
+      {points}
+      {winner ? <span className="board-card__winner" style={{ backgroundColor: winner.color }} /> : null}
+    </button>
   )
 }

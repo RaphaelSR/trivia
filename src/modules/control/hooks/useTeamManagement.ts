@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { toast } from 'sonner'
 import type { TriviaTeam, TriviaParticipant, TriviaColumn } from '@/modules/trivia/types'
 import type { TeamDraft } from '../types/control.types'
@@ -9,6 +9,9 @@ import {
   updateTeamDraft,
   moveTeamDraft,
   addParticipantDraft,
+  addNamedParticipants,
+  createNewTeamDraft,
+  hasRosterChanges,
   removeParticipantDraft,
   updateParticipantDraft,
   moveParticipantDraft,
@@ -19,12 +22,30 @@ import {
   convertDraftsToParticipants,
   generateTurnSequence,
 } from '../utils/sessionUtils'
-import { useTranslation } from '@/shared/i18n'
+import { i18n, useTranslation } from '@/shared/i18n'
+
+function toDrafts(teams: TriviaTeam[], participants: TriviaParticipant[]): TeamDraft[] {
+  return teams.map((team) => ({
+    id: team.id,
+    name: team.name,
+    color: team.color,
+    members: team.members.map((memberId) => {
+      const participant = participants.find((p) => p.id === memberId)
+      return {
+        id: participant?.id ?? memberId,
+        name: participant?.name ?? i18n.t('control:teams.defaults.participant'),
+        role: participant?.role ?? 'player',
+        ...(participant?.email ? { email: participant.email } : {}),
+      }
+    }),
+  }))
+}
 
 /**
  * Hook para gerenciar times e participantes
  */
 export function useTeamManagement(
+  sessionId: string,
   teams: TriviaTeam[],
   participants: TriviaParticipant[],
   board: Array<{ tiles: Array<unknown> }>,
@@ -34,28 +55,30 @@ export function useTeamManagement(
     turnSequence?: string[]
   ) => void
 ) {
-  const { t } = useTranslation('control')
-  const [teamDrafts, setTeamDrafts] = useState<TeamDraft[]>([])
+  const { t } = useTranslation(['control', 'play'])
+  const [draftState, setDraftState] = useState(() => ({ sessionId, drafts: toDrafts(teams, participants) }))
+  // Guardar o rascunho não pode refazê-lo: a pessoa ainda está digitando.
+  const ownSaveRef = useRef<{ teams: TriviaTeam[]; participants: TriviaParticipant[] } | null>(null)
+
+  // O rascunho é desta partida: ao trocar, o antigo nunca chega à tela.
+  const current = draftState.sessionId === sessionId
+    ? draftState
+    : { sessionId, drafts: toDrafts(teams, participants) }
+  if (current !== draftState) setDraftState(current)
+  const teamDrafts = current.drafts
+
+  const setTeamDrafts = useCallback((next: TeamDraft[] | ((drafts: TeamDraft[]) => TeamDraft[])) => {
+    setDraftState((state) => ({
+      ...state,
+      drafts: typeof next === 'function' ? next(state.drafts) : next,
+    }))
+  }, [])
 
   useEffect(() => {
-    if (teams.length > 0) {
-      const drafts: TeamDraft[] = teams.map((team) => ({
-        id: team.id,
-        name: team.name,
-        color: team.color,
-        members: team.members.map((memberId) => {
-          const participant = participants.find((p) => p.id === memberId)
-          return {
-            id: participant?.id ?? memberId,
-            name: participant?.name ?? t('teams.defaults.participant'),
-            role: participant?.role ?? 'player',
-            ...(participant?.email ? { email: participant.email } : {}),
-          }
-        }),
-      }))
-      setTeamDrafts(drafts)
-    }
-  }, [participants, t, teams])
+    const ownSave = ownSaveRef.current
+    if (ownSave && !hasRosterChanges(ownSave.teams, ownSave.participants, teams, participants)) return
+    if (teams.length > 0) setTeamDrafts(toDrafts(teams, participants))
+  }, [participants, setTeamDrafts, teams])
 
   const canSave = useMemo(() => canSaveTeams(teamDrafts), [teamDrafts])
   const previewTeams = useMemo(() => convertDraftsToTeams(teamDrafts, teams), [teamDrafts, teams])
@@ -71,9 +94,12 @@ export function useTeamManagement(
   }
 
   const removeTeam = (teamId: string) => {
-    if (window.confirm(t('teams.confirmations.removeTeam'))) {
-      setTeamDrafts((prev) => removeTeamDraft(prev, teamId))
-      toast.success(t('teams.notifications.removed'))
+    const previous = teamDrafts
+    setTeamDrafts(removeTeamDraft(teamDrafts, teamId))
+    if (previous.find(({ id }) => id === teamId)?.members.length) {
+      toast(t('teams.notifications.removed'), {
+        action: { label: t('play:actions.undo'), onClick: () => setTeamDrafts(previous) },
+      })
     }
   }
 
@@ -87,6 +113,10 @@ export function useTeamManagement(
 
   const addParticipant = (teamId: string) => {
     setTeamDrafts((prev) => addParticipantDraft(prev, teamId))
+  }
+
+  const addPlayers = (teamId: string, names: string[]) => {
+    setTeamDrafts((prev) => addNamedParticipants(prev, teamId, names))
   }
 
   const removeParticipant = (teamId: string, participantId: string) => {
@@ -105,14 +135,26 @@ export function useTeamManagement(
     setTeamDrafts((prev) => moveParticipantDraft(prev, teamId, participantId, direction))
   }
 
-  const saveTeams = () => {
+  /** Começa a preparação com dois times para preencher. */
+  const startWithTwoTeams = useCallback(() => {
+    setTeamDrafts((prev) => prev.length ? prev : [createNewTeamDraft(0), createNewTeamDraft(1)])
+  }, [setTeamDrafts])
+
+  /** Descarta o rascunho e volta aos times da partida. */
+  const reset = useCallback(() => {
+    ownSaveRef.current = null
+    setTeamDrafts([])
+  }, [setTeamDrafts])
+
+  const saveTeams = ({ silent = false } = {}) => {
     const newTeams = convertDraftsToTeams(teamDrafts, teams)
     const newParticipants = convertDraftsToParticipants(teamDrafts)
     const sortedTeams = [...newTeams].sort((a, b) => a.order - b.order)
     const newTurnSequence = generateTurnSequence(sortedTeams, board as TriviaColumn[])
 
+    ownSaveRef.current = silent ? { teams: newTeams, participants: newParticipants } : null
     updateTeamsAndParticipants(newTeams, newParticipants, newTurnSequence)
-    toast.success(t('teams.notifications.saved'))
+    if (!silent) toast.success(t('teams.notifications.saved'))
   }
 
   const replaceTeamDrafts = (drafts: TeamDraft[]) => {
@@ -127,9 +169,12 @@ export function useTeamManagement(
     updateTeam,
     moveTeam,
     addParticipant,
+    addPlayers,
     removeParticipant,
     updateParticipant,
     moveParticipant,
+    startWithTwoTeams,
+    reset,
     saveTeams,
     replaceTeamDrafts,
     previewTeams,

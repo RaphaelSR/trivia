@@ -108,7 +108,7 @@ it('falha de sync oferece retry sem buscar token', async () => {
     />,
   )
 
-  expect(await screen.findByText(/partida ainda não sincronizou/i)).toBeInTheDocument()
+  expect(await screen.findByText(/ainda não chegou à sua conta/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /tentar novamente/i })).toBeInTheDocument()
   expect(mockGetInvite).not.toHaveBeenCalled()
 })
@@ -125,7 +125,7 @@ it('desvincula somente depois de confirmação e atualiza a lista', async () => 
   )
 
   fireEvent.click(await screen.findByRole('button', { name: 'Desvincular A1' }))
-  expect(screen.getByText(/ficará registrado/i)).toBeInTheDocument()
+  expect(screen.getByText(/fica registrada/i)).toBeInTheDocument()
   expect(mockRevoke).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('button', { name: 'Desvincular' }))

@@ -105,7 +105,7 @@ describe('AuthPanel', () => {
     // Submete o formulário via querySelector pelo type
     const form = document.querySelector('form')!
     fireEvent.submit(form)
-    expect(await screen.findByText(/endereço de e-mail válido/i)).toBeInTheDocument()
+    expect(await screen.findByText(/confira o e-mail/i)).toBeInTheDocument()
   })
 
   it('exibe erro de validação para senha curta', async () => {
@@ -217,9 +217,9 @@ describe('AuthPanel — estado pós-cadastro (confirmação pendente)', () => {
 
   it('mostra mensagem com o email após signup bem-sucedido', async () => {
     await goToConfirmationPending('teste@exemplo.com')
-    expect(screen.getByText(/link de confirmação para/i)).toBeInTheDocument()
+    expect(screen.getByText(/enviamos um link para/i)).toBeInTheDocument()
     expect(screen.getByText(/teste@exemplo\.com/)).toBeInTheDocument()
-    expect(screen.getByText(/clique no link para entrar/i)).toBeInTheDocument()
+    expect(screen.getByText(/abra o link para entrar/i)).toBeInTheDocument()
   })
 
   it('exibe botão "Reenviar e-mail" no estado pós-cadastro', async () => {
@@ -229,7 +229,7 @@ describe('AuthPanel — estado pós-cadastro (confirmação pendente)', () => {
 
   it('explica que o e-mail retorna ao mesmo convite no contexto de claim', async () => {
     await goToConfirmationPending('convite@exemplo.com', 'claim')
-    expect(screen.getByText(/voltará automaticamente para este mesmo convite/i)).toBeInTheDocument()
+    expect(screen.getByText(/volta para este convite/i)).toBeInTheDocument()
   })
 
   it('chama resend com o email ao clicar em Reenviar', async () => {
@@ -312,7 +312,7 @@ describe('AuthPanel — estado pós-cadastro (confirmação pendente)', () => {
     await act(async () => { fireEvent.submit(document.querySelector('form')!) })
 
     // Confirma que está no estado pendente
-    expect(screen.getByText(/link de confirmação/i)).toBeInTheDocument()
+    expect(screen.getByText(/enviamos um link para/i)).toBeInTheDocument()
 
     // Simula chegada da sessão (usuário confirmou o e-mail)
     mockUseAuth.mockReturnValue({
@@ -323,7 +323,7 @@ describe('AuthPanel — estado pós-cadastro (confirmação pendente)', () => {
 
     // Deve mostrar o painel logado, não o de confirmação
     expect(screen.getByText('Teste')).toBeInTheDocument()
-    expect(screen.queryByText(/link de confirmação/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/enviamos um link para/i)).not.toBeInTheDocument()
   })
 })
 
@@ -353,10 +353,10 @@ describe('AuthPanel — esqueci minha senha', () => {
     expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument()
   })
 
-  it('"Voltar para entrar" retorna ao formulário de login', () => {
+  it('"Voltar" retorna ao formulário de login', () => {
     render(<AuthPanel onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }))
-    fireEvent.click(screen.getByRole('button', { name: /Voltar para entrar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
 
     expect(screen.queryByText('Redefinir senha')).not.toBeInTheDocument()
     // aba 'Entrar' + botão de submit 'Entrar' → o formulário de login voltou
@@ -367,10 +367,10 @@ describe('AuthPanel — esqueci minha senha', () => {
     render(<AuthPanel onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Enviar link de redefinição' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }))
     })
 
-    expect(screen.getByText('Informe um endereço de e-mail válido.')).toBeInTheDocument()
+    expect(screen.getByText('Confira o e-mail.')).toBeInTheDocument()
     expect(defaultAuthState.requestReset).not.toHaveBeenCalled()
   })
 
@@ -381,12 +381,12 @@ describe('AuthPanel — esqueci minha senha', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Enviar link de redefinição' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }))
     })
 
     expect(defaultAuthState.requestReset).toHaveBeenCalledWith('rrocha@teste.com')
     expect(screen.getByText(/Link enviado para/)).toBeInTheDocument()
-    const resendButton = screen.getByRole('button', { name: /reenviar em \d+s/ })
+    const resendButton = screen.getByRole('button', { name: /reenviar em \d+s/i })
     expect(resendButton).toBeDisabled()
   })
 
@@ -401,11 +401,11 @@ describe('AuthPanel — esqueci minha senha', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Enviar link de redefinição' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }))
     })
 
     expect(screen.getByText(/Muitos e-mails em pouco tempo/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Enviar link de redefinição' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Enviar link' })).toBeEnabled()
   })
 })
 

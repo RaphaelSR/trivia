@@ -94,7 +94,7 @@ describe('editar cartas com o jogo em andamento', () => {
 })
 
 describe('reset', () => {
-  const none: SessionResetOptions = { points: false, questions: false, films: false, teams: false, participants: false }
+  const none: SessionResetOptions = { cards: false, points: false, questions: false, films: false, teams: false, participants: false }
 
   it('zerar pontos limpa placar, mímica e registro de jogadas juntos', () => {
     const session = makeSession({
@@ -106,6 +106,17 @@ describe('reset', () => {
     expect(next.eventLog).toEqual([])
     expect(next.board[0].tiles.map(({ state }) => state)).toEqual(session.board[0].tiles.map(({ state }) => state))
     expect(next.activeParticipantId).toBe('caio')
+  })
+
+  it('jogar de novo reabre as cartas e recomeça a ordem com as mesmas perguntas', () => {
+    const session = makeSession()
+    const next = resetSession(session, { ...none, cards: true })
+    const content = (item: typeof session) => item.board[0].tiles.map(({ id, question, answer }) => ({ id, question, answer }))
+    expect(next.board[0].tiles.every(({ state, answeredBy }) => state === 'available' && !answeredBy)).toBe(true)
+    expect(content(next)).toEqual(content(session))
+    expect(next.teams.map(({ score }) => score)).toEqual([0, 0, 0])
+    expect(next).toMatchObject({ eventLog: [], activeTurnIndex: 0 })
+    expect(next.turnSequence).toHaveLength(4)
   })
 
   it('remover times não deixa participante nem turno sobrando', () => {

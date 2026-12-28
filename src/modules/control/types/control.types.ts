@@ -1,6 +1,4 @@
 import type { TriviaParticipant } from '../../trivia/types'
-import type { FlexibleScoreValue } from '../../game/domain/scoring'
-import type { ThemeMode } from '@/shared/types/game'
 
 export type ParticipantDraft = {
   id: string
@@ -17,66 +15,39 @@ export type TeamDraft = {
   members: ParticipantDraft[]
 }
 
-export type FlexibleScoringMode = 'quick' | 'advanced' | 'custom'
-
 export type PointDistribution = {
   teamId: string
+  /** Ausente quando os pontos vão para o time inteiro. */
   participantId?: string
   points: number
-  percentage?: number
-  valueKind?: FlexibleScoreValue['kind']
-  suggested?: boolean
 }
 
-export type QuickScoringTarget =
-  | 'current-team'
-  | 'other-team'
-  | 'all-teams'
-  | 'manual'
-  | 'none'
-
-export type QuickScoringDistributionTemplate = {
-  teamId?: string
-  participantId?: string
-  target?: 'current-team' | 'team'
-  value?: FlexibleScoreValue
-}
-
-export type QuickScoringOption = {
-  id: string
-  title: string
-  subtitle: string
-  multiplier: number
-  target: QuickScoringTarget
-  scoringValue?: FlexibleScoreValue
-  distributions?: QuickScoringDistributionTemplate[]
-}
+/** Janela aberta no painel. Só uma por vez. */
+export type DialogId =
+  | 'menu'
+  | 'teams'
+  | 'order'
+  | 'library'
+  | 'import'
+  | 'pin'
+  | 'roulette'
+  | 'scoreboard'
+  | 'sessions'
+  | 'versions'
+  | 'reset'
+  | 'themes'
+  | 'sounds'
+  | 'account'
+  | 'help'
+  | 'mimica'
+  | 'end'
 
 export type ResetGameOptions = {
+  cards: boolean
   teams: boolean
   participants: boolean
   questions: boolean
   themes: boolean
   points: boolean
   films: boolean
-}
-
-export type OnboardingConfig = {
-  theme: ThemeMode
-  pin: string
-  sessionTitle: string
-  sessionDate: string
-  customFilms: Array<{
-    name: string
-    year?: number
-    genre?: string
-    streaming?: string
-    link?: string
-    notes?: string
-  }>
-  teams: Array<{
-    name: string
-    color: string
-    members: string[]
-  }>
 }

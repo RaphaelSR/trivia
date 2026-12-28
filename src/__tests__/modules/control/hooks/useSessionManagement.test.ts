@@ -332,6 +332,7 @@ describe('useSessionManagement', () => {
 
     act(() => {
       result.current.resetGame({
+        cards: false,
         teams: false,
         participants: false,
         questions: false,

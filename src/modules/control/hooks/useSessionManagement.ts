@@ -36,8 +36,6 @@ export function useSessionManagement(
     try {
       const loadedSession = loadSession(sessionId)
       if (loadedSession) {
-        toast.info(t('dashboard.notifications.loadingSession', { title: loadedSession.title }))
-        
         restoreSession(loadedSession)
 
         const filmsCount = loadedSession.board?.length || 0
@@ -72,11 +70,12 @@ export function useSessionManagement(
     try {
       const next = resetSession(session, options)
       if (next !== session) restoreSession(next)
-      if (options.questions || options.films) setGameEndNotified(false)
+      if (options.cards || options.questions || options.films) setGameEndNotified(false)
       if (options.films) storageService.remove(STORAGE_KEYS.customFilms)
       if (options.themes) setTheme(getDefaultThemeMode())
 
       const resetItems: string[] = []
+      if (options.cards) resetItems.push(tGame('reset.options.cards.title'))
       if (options.points) resetItems.push(tGame('reset.options.points.title'))
       if (options.questions) resetItems.push(tGame('reset.options.questions.title'))
       if (options.films) resetItems.push(tGame('reset.options.films.title'))
@@ -102,7 +101,6 @@ export function useSessionManagement(
     const newTurnSequence = buildTurnSequence(sortedTeams, totalQuestions)
 
     updateTeamsAndParticipants(teams, participants, newTurnSequence)
-    toast.success(t('dashboard.notifications.turnsRegenerated'))
   }
 
   return {

@@ -64,11 +64,11 @@ it('abre o ajuste, processa o recorte escolhido e atualiza o preview', async () 
     },
     error: null,
   })
-  render(<ProfileAvatarEditor name="Ana" variant="claim" />)
+  render(<ProfileAvatarEditor name="Ana" />)
 
   await screen.findByRole('button', { name: /adicionar foto/i })
   const file = new File(['image'], 'nome-original.png', { type: 'image/png' })
-  fireEvent.change(screen.getByLabelText('Selecionar avatar'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('Escolher foto'), { target: { files: [file] } })
   expect(screen.getByRole('dialog', { name: 'Ajustar foto' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar recorte' }))
 
@@ -98,7 +98,7 @@ it('mantem o avatar visivel quando upload falha e permite remover', async () => 
   render(<ProfileAvatarEditor name="Ana" />)
 
   await screen.findByRole('img', { name: 'Avatar de Ana' })
-  fireEvent.change(screen.getByLabelText('Selecionar avatar'), {
+  fireEvent.change(screen.getByLabelText('Escolher foto'), {
     target: { files: [new File(['image'], 'new.png', { type: 'image/png' })] },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar recorte' }))
@@ -121,7 +121,7 @@ it('rejeita arquivo invalido antes de abrir o recorte', async () => {
 
   await screen.findByRole('button', { name: /adicionar foto/i })
   const file = new File(['gif'], 'avatar.gif', { type: 'image/gif' })
-  fireEvent.change(screen.getByLabelText('Selecionar avatar'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('Escolher foto'), { target: { files: [file] } })
 
   expect(screen.queryByRole('dialog', { name: 'Ajustar foto' })).not.toBeInTheDocument()
   expect(screen.getByText('Use uma imagem válida.')).toBeInTheDocument()

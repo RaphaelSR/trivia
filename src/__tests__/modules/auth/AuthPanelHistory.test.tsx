@@ -6,7 +6,7 @@
  *  2. Exibe lista com 2 partidas (título, data, vencedor, placar)
  *  3. Exibe mensagem de vazio quando não há partidas
  *  4. Exibe erro discreto quando listNormalizedGames rejeita
- *  5. Exibe badge 'importado' quando source === 'import'
+ *  5. Indica 'Importada' quando source === 'import'
  */
 
 jest.mock('@/modules/auth/hooks/useAuth', () => ({
@@ -137,7 +137,7 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
     expect(screen.getByText('Copa Trivia 2')).toBeInTheDocument()
 
     // Vencedor da partida 1
-    expect(screen.getByText('Time A')).toBeInTheDocument()
+    expect(screen.getByText('Vitória de Time A')).toBeInTheDocument()
 
     // Empate na partida 2
     expect(screen.getByText('Empate')).toBeInTheDocument()
@@ -146,14 +146,14 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
     expect(screen.getByText(/Time A 120 × Time B 90/i)).toBeInTheDocument()
   })
 
-  it('exibe "Nenhuma partida registrada ainda" quando histórico está vazio', async () => {
+  it('exibe "Nenhuma partida encerrada ainda" quando histórico está vazio', async () => {
     mockListNormalizedGames.mockResolvedValue([])
 
     await act(async () => {
       render(<AuthPanel onClose={jest.fn()} />)
     })
 
-    expect(screen.getByText(/nenhuma partida registrada ainda/i)).toBeInTheDocument()
+    expect(screen.getByText(/nenhuma partida encerrada ainda/i)).toBeInTheDocument()
   })
 
   it('exibe mensagem de erro discreta quando listNormalizedGames rejeita', async () => {
@@ -163,10 +163,10 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
       render(<AuthPanel onClose={jest.fn()} />)
     })
 
-    expect(screen.getByText(/não foi possível carregar o histórico/i)).toBeInTheDocument()
+    expect(screen.getByText(/não foi possível carregar as partidas/i)).toBeInTheDocument()
   })
 
-  it('exibe badge "importado" quando source === "import"', async () => {
+  it('indica "Importada" quando source === "import"', async () => {
     const importedEntry = makeEntry({ id: 'e-import', source: 'import', title: 'Jogo Importado' })
     mockListNormalizedGames.mockResolvedValue([importedEntry])
 
@@ -174,7 +174,7 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
       render(<AuthPanel onClose={jest.fn()} />)
     })
 
-    expect(screen.getByText('importado')).toBeInTheDocument()
+    expect(screen.getByText('Importada')).toBeInTheDocument()
   })
 
   it('clicar numa partida abre o GameDetailView', async () => {
@@ -186,7 +186,7 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
     })
 
     // Clica no botão de detalhes da partida
-    const btn = screen.getByRole('button', { name: /ver detalhes de copa trivia 1/i })
+    const btn = screen.getByRole('button', { name: 'Abrir Copa Trivia 1' })
     fireEvent.click(btn)
 
     // GameDetailView é renderizado (mock)
@@ -204,7 +204,7 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
     })
 
     // Abre o detalhe
-    fireEvent.click(screen.getByRole('button', { name: /ver detalhes de copa trivia 1/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Copa Trivia 1' }))
     expect(screen.getByText('GameDetailView')).toBeInTheDocument()
 
     // Clica em voltar
@@ -224,7 +224,7 @@ describe('AuthPanel — seção Minhas partidas (logado)', () => {
       render(<AuthPanel onClose={jest.fn()} onOpenHistoricalCopy={onOpenHistoricalCopy} />)
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalhes de copa trivia 1/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Copa Trivia 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Abrir cópia mock' }))
     expect(onOpenHistoricalCopy).toHaveBeenCalledWith({ id: 'copy' })
   })

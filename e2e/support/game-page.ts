@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { SessionRecord } from '../../src/modules/game/infrastructure/session.repository'
 
-export type Outcome = 'Acertou' | 'Parcial' | 'Errou' | 'Sem pontos'
+export type Outcome = 'Acertou' | 'Parcial' | 'Errou' | 'Anular'
 
 /**
  * Único lugar que conhece os textos e botões da interface. Quando uma tela
@@ -61,33 +61,28 @@ export class GamePage {
   }
 
   async score(team: string): Promise<number> {
-    const row = this.page.locator('div').filter({ hasText: new RegExp(`^\\d+º${team}\\d+$`) }).last()
-    const text = await row.innerText()
-    return Number(text.trim().split('\n').at(-1))
+    return Number(await this.page.locator(`[data-team="${team}"] [data-testid="score-value"]`).innerText())
   }
 
-  /** Nome de quem está jogando, pelas iniciais do primeiro avatar da faixa. */
-  async activePlayer(): Promise<string> {
-    const label = await this.page.getByRole('img', { name: /^Iniciais de/ }).first().getAttribute('aria-label')
-    return label!.replace('Iniciais de ', '')
+  activePlayer(): Promise<string> {
+    return this.page.getByTestId('active-player').innerText()
   }
 
   async openCard(index = 0): Promise<number> {
     const card = this.availableCards().nth(index)
-    const points = Number(await card.locator('span').first().innerText())
+    const points = Number(await card.innerText())
     await card.click()
+    await this.page.getByTestId('question-text').waitFor()
     return points
   }
 
-  async revealQuestionAndAnswer() {
-    await this.page.getByRole('button', { name: 'Revelar pergunta' }).click()
-    await this.page.getByRole('button', { name: 'Revelar resposta' }).click()
+  async revealAnswer() {
+    await this.page.getByRole('button', { name: 'Mostrar resposta' }).click()
+    await this.page.getByTestId('answer-text').waitFor()
   }
 
   async applyOutcome(outcome: Outcome) {
     await this.page.getByRole('button', { name: new RegExp(`^${outcome}`) }).click()
-    await this.page.getByRole('button', { name: outcome === 'Sem pontos' ? 'Anular pergunta' : 'Aplicar pontuação' }).click()
-    await this.page.getByRole('button', { name: 'Confirmar', exact: true }).click()
   }
 
   async answerCard(outcome: Outcome = 'Acertou'): Promise<number> {
@@ -101,44 +96,40 @@ export class GamePage {
     return points
   }
 
-  async continueSavedGame() {
-    await this.page.getByRole('button', { name: 'Continuar esta partida' }).first().click()
-    await this.page.getByRole('heading', { name: 'Como você quer começar?' }).waitFor({ state: 'hidden' })
-  }
-
-  async exit() {
-    await this.page.getByRole('button', { name: 'Sair da partida' }).click()
-  }
-
-  async openInitialSetup() {
-    await this.page.getByRole('button', { name: /^Configuração inicial/ }).click()
+  async undo() {
+    await this.page.getByRole('navigation').getByRole('button', { name: 'Desfazer' }).click()
   }
 
   async drawRandomCard() {
-    await this.page.getByRole('button', { name: /^Sortear pergunta/ }).click()
-    await this.page.getByRole('button', { name: /^(Confirmar|Sortear)/ }).last().click()
+    await this.page.getByRole('button', { name: 'Sortear pergunta' }).click()
   }
 
-  /** Assistente completo: só os times são preenchidos. */
+  async openMenu(item: string) {
+    await this.page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await this.page.getByRole('button', { name: item, exact: true }).click()
+  }
+
+  async exit() {
+    await this.openMenu('Sair da partida')
+  }
+
+  startButton() {
+    return this.page.getByRole('button', { name: 'Começar partida' })
+  }
+
+  /** Preenche os dois times que a preparação já traz abertos. */
   async setupTeams(teams: Array<{ name: string; players: string[] }>) {
-    const next = this.page.getByRole('button', { name: 'Continuar', exact: true })
-    for (let step = 1; step <= 3; step += 1) await next.click()
     for (const [index, team] of teams.entries()) {
-      await this.page.getByRole('button', { name: 'Adicionar time' }).click()
-      await this.page.getByPlaceholder('Nome do time').nth(index).fill(team.name)
+      await this.page.getByLabel(`Nome do time ${index + 1}`).fill(team.name)
+      const input = this.page.getByPlaceholder('Nome do jogador e Enter').nth(index)
       for (const player of team.players) {
-        const input = this.page.getByPlaceholder('Nome do participante').nth(index)
         await input.fill(player)
         await input.press('Enter')
       }
     }
-    await next.click()
-    await this.page.getByRole('button', { name: 'Finalizar' }).click()
   }
 
-  async importLibrary(file: string) {
-    await this.page.getByRole('button', { name: 'Importar', exact: true }).click()
-    await this.page.locator('input[type="file"]').setInputFiles(file)
-    await this.page.getByRole('button', { name: 'Importar filmes' }).click()
+  async importQuestions(file: string) {
+    await this.page.getByTestId('questions-file').setInputFiles(file)
   }
 }

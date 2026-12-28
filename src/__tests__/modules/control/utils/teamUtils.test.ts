@@ -41,24 +41,22 @@ describe('teamUtils', () => {
   describe('createNewTeamDraft', () => {
     it('deve criar draft de time com valores padrão', () => {
       const draft = createNewTeamDraft(0)
-      expect(draft.name).toBe('Novo time 1')
-      expect(draft.color).toBe('var(--color-primary)')
-      expect(draft.members).toHaveLength(1)
-      expect(draft.members[0].name).toBe('Participante')
-      expect(draft.members[0].role).toBe('player')
+      expect(draft.name).toBe('Time 1')
+      expect(draft.color).toMatch(/^#/)
+      expect(draft.members).toEqual([])
       expect(draft.id).toMatch(/^team-/)
     })
 
     it('deve usar índice correto no nome', () => {
       const draft = createNewTeamDraft(5)
-      expect(draft.name).toBe('Novo time 6')
+      expect(draft.name).toBe('Time 6')
     })
   })
 
   describe('createNewParticipantDraft', () => {
     it('deve criar draft de participante com valores padrão', () => {
       const draft = createNewParticipantDraft()
-      expect(draft.name).toBe('Participante')
+      expect(draft.name).toBe('Jogador')
       expect(draft.role).toBe('player')
       expect(draft.id).toMatch(/^participant-/)
     })
@@ -69,7 +67,7 @@ describe('teamUtils', () => {
       const drafts: TeamDraft[] = []
       const result = addTeamDraft(drafts)
       expect(result).toHaveLength(1)
-      expect(result[0].name).toBe('Novo time 1')
+      expect(result[0].name).toBe('Time 1')
     })
 
     it('deve adicionar time mantendo os existentes', () => {
@@ -79,7 +77,7 @@ describe('teamUtils', () => {
       const result = addTeamDraft(drafts)
       expect(result).toHaveLength(2)
       expect(result[0].name).toBe('Time 1')
-      expect(result[1].name).toBe('Novo time 2')
+      expect(result[1].name).toBe('Time 2')
     })
   })
 
@@ -189,7 +187,7 @@ describe('teamUtils', () => {
       ]
       const result = addParticipantDraft(drafts, 'team-1')
       expect(result[0].members).toHaveLength(2)
-      expect(result[0].members[1].name).toBe('Participante')
+      expect(result[0].members[1].name).toBe('Jogador')
       expect(result[0].members[1].role).toBe('player')
     })
 

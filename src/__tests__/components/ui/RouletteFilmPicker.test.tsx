@@ -13,21 +13,20 @@ describe('RouletteFilmPicker', () => {
 
     fireEvent.change(screen.getByLabelText('Filme'), { target: { value: 'Filme digitado' } })
     fireEvent.change(screen.getByLabelText('Ano'), { target: { value: '2024' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar filme' }))
 
     expect(onFilmsChange).toHaveBeenCalledWith([
       expect.objectContaining({
         name: 'Filme digitado',
         year: 2024,
         addedBy: 'Ana',
-        selected: true,
       }),
     ])
   })
 
-  it('explica que a lista não usa a sessão atual', () => {
+  it('explica que a lista não entra na partida', () => {
     render(<RouletteFilmPicker films={[]} participants={participants} onFilmsChange={jest.fn()} />)
 
-    expect(screen.getByText(/não usa os filmes da Biblioteca nem da partida atual/i)).toBeInTheDocument()
+    expect(screen.getByText(/não entram no quadro/i)).toBeInTheDocument()
   })
 })

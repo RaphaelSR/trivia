@@ -15,7 +15,7 @@ for (const parameter of ['session', 'game', 'token']) {
   test(`link de convite ?${parameter}= abre a tela de convite`, async ({ page }) => {
     await page.goto(`/claim?${parameter}=${token}`)
     await expect(page).toHaveURL(new RegExp(`/claim\\?${parameter}=`))
-    await expect(page.getByRole('link', { name: 'Abrir demo' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Nova partida' })).toHaveCount(0)
     await expect(page.locator('#root')).not.toBeEmpty()
   })
 }

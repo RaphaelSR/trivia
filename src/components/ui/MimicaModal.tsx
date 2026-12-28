@@ -1,478 +1,245 @@
-import { HelpCircle, Minus, Plus, UsersRound } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import { Button } from './Button'
-import { Modal } from './Modal'
-import { Timer } from './Timer'
-import { Tooltip } from './Tooltip'
-import type { TriviaParticipant, TriviaTeam } from '../../modules/trivia/types'
-import { ParticipantAvatar } from '../../shared/components/ParticipantAvatar'
-import type { ParticipantIdentity } from '../../modules/auth/services/profile-avatar.service'
+import { Ban, Check, ListOrdered, Minus, Percent, Plus, Users, type LucideIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { ParticipantIdentity } from '@/modules/auth/services/profile-avatar.service'
+import { QuestionTimer } from '@/modules/control/components/QuestionTimer'
+import { TurnOrderList } from '@/modules/control/components/TurnOrderList'
 import {
   buildMimicaTurnSequence,
   getMimicaStartIndex,
   type MimicaOrderMode,
   type MimicaStartMode,
-} from '../../modules/game/domain/mimica-turn-order'
+} from '@/modules/game/domain/mimica-turn-order'
+import type { MimicaScore, TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
 import { useTranslation } from '@/shared/i18n'
+import { readableOn } from '@/shared/theme/color'
+import type { MimicaScoringMode } from '@/shared/types/game'
+import { Button } from './Button'
+import { Modal } from './Modal'
 
 type MimicaModalProps = {
   isOpen: boolean
   onClose: () => void
   teams: TriviaTeam[]
   participants: TriviaParticipant[]
+  /** Mímicas já pontuadas: a vez continua depois da última. */
+  mimicaScores?: MimicaScore[]
   triviaActiveParticipantId: string | null
   triviaActiveTurnIndex: number
   participantIdentities?: Record<string, ParticipantIdentity>
   onScore: (
     participantId: string,
-    mode: ScoringMode,
+    mode: MimicaScoringMode,
     targetTeamId: string | undefined,
     points: number,
     turnNumber: number,
-    roundNumber: number
+    roundNumber: number,
   ) => void
 }
 
-type ScoringMode = 'full-current' | 'half-current' | 'steal' | 'everyone' | 'void'
+/** Um segundo toque logo depois de pontuar é engano: a vez já é de outra pessoa. */
+const DOUBLE_TAP_MS = 700
+const DEFAULT_POINTS = 50
+const DEFAULT_SECONDS = 60
 
-const TIMER_PRESETS = [30, 45, 60, 90, 120]
+function turnAfter(last: MimicaScore, sequence: string[]) {
+  const recorded = (last.turnNumber - 1) % sequence.length
+  const played = sequence[recorded] === last.participantId ? recorded : sequence.indexOf(last.participantId)
+  return played + 1 < sequence.length
+    ? { index: played + 1, round: last.roundNumber }
+    : { index: 0, round: last.roundNumber + 1 }
+}
 
-/**
- * Modal para modo mímica com lista de participantes alternada
- */
 export function MimicaModal({
   isOpen,
   onClose,
   teams,
   participants,
+  mimicaScores = [],
   triviaActiveParticipantId,
   triviaActiveTurnIndex,
   participantIdentities = {},
   onScore,
 }: MimicaModalProps) {
-  const { t } = useTranslation(['game', 'common'])
-  const [scoringMode, setScoringMode] = useState<ScoringMode | null>(null)
-  const [selectedTeam, setSelectedTeam] = useState<string | null>(null)
-  const [mimicaPoints, setMimicaPoints] = useState(50)
-  const [orderMode, setOrderMode] = useState<MimicaOrderMode>('alternate')
-  const [startMode, setStartMode] = useState<MimicaStartMode>('continue')
-  const [mimicaSequence, setMimicaSequence] = useState<string[]>([])
-  const [currentParticipantIndex, setCurrentParticipantIndex] = useState(0)
-  const [roundNumber, setRoundNumber] = useState(1)
-  const [timerSeconds, setTimerSeconds] = useState(60)
-  const [timerResetKey, setTimerResetKey] = useState(0)
+  const { t } = useTranslation(['game', 'play'])
+  const [points, setPoints] = useState(DEFAULT_POINTS)
+  const [seconds, setSeconds] = useState(DEFAULT_SECONDS)
+  const [orderOpen, setOrderOpen] = useState(false)
+  const lockedUntil = useRef(0)
 
-  const rosterSignature = useMemo(
-    () => JSON.stringify({
-      teams: teams.map(team => ({ id: team.id, order: team.order, members: team.members })),
-      participants: participants.map(participant => ({ id: participant.id, teamId: participant.teamId })),
-    }),
-    [teams, participants]
-  )
-  const rosterRef = useRef({ signature: '', teams, participants })
-  if (rosterRef.current.signature !== rosterSignature) {
-    rosterRef.current = { signature: rosterSignature, teams, participants }
+  const roster = JSON.stringify([
+    teams.map(({ id, order, members }) => [id, order, members]),
+    participants.map(({ id }) => id),
+  ])
+  const arrange = (mode: MimicaOrderMode) => ({
+    mode,
+    roster,
+    sequence: buildMimicaTurnSequence(teams, participants, mode),
+  })
+  const [savedOrder, setOrder] = useState(() => arrange('alternate'))
+  let order = savedOrder
+  if (order.roster !== roster) {
+    order = arrange(order.mode)
+    setOrder(order)
   }
+  const { mode: orderMode, sequence } = order
 
-  useEffect(() => {
-    if (isOpen) {
-      const roster = rosterRef.current
-      setMimicaSequence(buildMimicaTurnSequence(roster.teams, roster.participants, orderMode))
-    }
-  }, [isOpen, orderMode, rosterSignature])
-
-  useEffect(() => {
-    if (!isOpen || !mimicaSequence.length) return
-    setRoundNumber(1)
-    setCurrentParticipantIndex(
-      getMimicaStartIndex(
-        mimicaSequence,
-        startMode,
-        triviaActiveParticipantId,
-        triviaActiveTurnIndex
-      )
-    )
-  }, [isOpen, mimicaSequence, startMode, triviaActiveParticipantId, triviaActiveTurnIndex])
-
-  const alternateParticipants = useMemo(() => {
-    return mimicaSequence
-      .map(id => participants.find(p => p.id === id))
-      .filter((p): p is TriviaParticipant => p !== undefined)
-  }, [mimicaSequence, participants])
-
-  const activeParticipant = alternateParticipants[currentParticipantIndex] ?? null
-
-  const turnNumber = useMemo(() => {
-    return (roundNumber - 1) * alternateParticipants.length + currentParticipantIndex + 1
-  }, [roundNumber, currentParticipantIndex, alternateParticipants.length])
-
-  const nextParticipant = useMemo(() => {
-    const nextIndex = (currentParticipantIndex + 1) % alternateParticipants.length
-    return alternateParticipants[nextIndex]
-  }, [currentParticipantIndex, alternateParticipants])
-
-  const activeTeam = useMemo(() => {
-    if (!activeParticipant) return null
-    return teams.find(team => team.id === activeParticipant.teamId) ?? null
-  }, [activeParticipant, teams])
-
-  const stealTargets = useMemo(
-    () => teams.filter(team => team.id !== activeTeam?.id),
-    [teams, activeTeam]
-  )
-
-  const handleClose = () => {
-    setScoringMode(null)
-    setSelectedTeam(null)
-    onClose()
-  }
-
-  const handleScore = (mode: ScoringMode, targetTeamId?: string) => {
-    let points = mimicaPoints
-    switch (mode) {
-      case 'full-current':
-        points = mimicaPoints
-        break
-      case 'half-current':
-        points = Math.round(mimicaPoints / 2)
-        break
-      case 'steal':
-        points = mimicaPoints
-        break
-      case 'everyone':
-        points = Math.round(mimicaPoints / teams.length)
-        break
-      case 'void':
-        points = 0
-        break
-    }
-
-    if (!activeParticipant) return
-    onScore(activeParticipant.id, mode, targetTeamId, points, turnNumber, roundNumber)
-    setScoringMode(null)
-    setSelectedTeam(null)
-    setTimerResetKey(k => k + 1)
-
-    setTimeout(() => {
-      if (currentParticipantIndex < alternateParticipants.length - 1) {
-        setCurrentParticipantIndex(index => index + 1)
-        if (nextParticipant) {
-          toast.success(t('mimica.nextTurn', { ns: 'game', name: nextParticipant.name }))
-        }
-      } else {
-        setRoundNumber(prev => prev + 1)
-        setCurrentParticipantIndex(0)
-        if (alternateParticipants[0]) {
-          toast.success(t('mimica.newRound', { ns: 'game', round: roundNumber + 1, name: alternateParticipants[0].name }))
-        }
+  // O ponto de partida vale até a próxima mímica pontuada. Daí em diante a vez
+  // vem do registro, então fechar, recarregar ou desfazer não perde o lugar.
+  const last = mimicaScores.at(-1)
+  const [start, setStart] = useState<{ mode: MimicaStartMode; after?: string }>({ mode: 'continue' })
+  const { index, round } = last && last.id !== start.after && sequence.length
+    ? turnAfter(last, sequence)
+    : {
+        index: getMimicaStartIndex(sequence, start.mode, triviaActiveParticipantId, triviaActiveTurnIndex),
+        round: 1,
       }
-    }, 500)
+  const turnNumber = (round - 1) * sequence.length + index + 1
+
+  const find = (id: string | undefined) => participants.find((participant) => participant.id === id)
+  const active = find(sequence[index])
+  const next = find(sequence[(index + 1) % sequence.length])
+  const activeTeam = teams.find(({ id }) => id === active?.teamId)
+  const others = teams.filter(({ id }) => id !== activeTeam?.id)
+  const half = Math.round(points / 2)
+  const each = Math.round(points / teams.length)
+
+  const score = (mode: MimicaScoringMode, value: number, targetTeamId?: string) => {
+    const now = Date.now()
+    if (!active || now < lockedUntil.current) return
+    lockedUntil.current = now + DOUBLE_TAP_MS
+    onScore(active.id, mode, targetTeamId, value, turnNumber, round)
   }
 
-  const scoringOptions: Array<{ id: ScoringMode; label: string; pts: number }> = [
-    { id: 'full-current', label: '100%', pts: mimicaPoints },
-    { id: 'half-current', label: '50%', pts: Math.round(mimicaPoints / 2) },
-    { id: 'steal', label: t('mimica.options.steal', { ns: 'game' }), pts: mimicaPoints },
-    { id: 'everyone', label: t('mimica.options.everyone', { ns: 'game' }), pts: Math.round(mimicaPoints / teams.length) },
-    { id: 'void', label: t('mimica.options.void', { ns: 'game' }), pts: 0 },
+  const outcomes: Array<{ mode: MimicaScoringMode; icon: LucideIcon; label: string; hint: string; value: number; tone: string }> = [
+    { mode: 'full-current', icon: Check, label: t('play:outcome.full'), hint: t('play:outcome.plus', { points }), value: points, tone: 'bg-good text-on-good hover:bg-good/90' },
+    { mode: 'half-current', icon: Percent, label: t('play:outcome.half'), hint: t('play:outcome.plus', { points: half }), value: half, tone: 'bg-good/15 text-ink hover:bg-good/25' },
+    { mode: 'everyone', icon: Users, label: t('mimica.everyone'), hint: t('mimica.each', { points: each }), value: each, tone: 'bg-raised text-ink hover:bg-line' },
+    { mode: 'void', icon: Ban, label: t('play:outcome.none'), hint: t('play:outcome.noPoints'), value: 0, tone: 'bg-raised text-ink hover:bg-line' },
   ]
 
-  const canConfirm = scoringMode !== null && (scoringMode !== 'steal' || (scoringMode === 'steal' && selectedTeam !== null))
-
-  return (
-    <Modal
-      isOpen={isOpen}
-      title={t('mimica.title', { ns: 'game' })}
-      description={t('mimica.description', { ns: 'game' })}
-      onClose={handleClose}
-    >
-      <div className="space-y-5 text-[var(--color-text)]">
-        {/* Participante atual + próximo */}
-        <div className="flex items-center justify-between rounded-xl border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <ParticipantAvatar
-              name={activeParticipant?.name ?? t('mimica.waiting', { ns: 'game' })}
-              src={activeParticipant ? participantIdentities[activeParticipant.id]?.avatarUrl : null}
-              size={38}
-            />
-            <div
-              className="h-3 w-3 rounded-full"
-              style={{ backgroundColor: activeTeam?.color }}
-            />
-            <div>
-              <p className="text-sm font-semibold">
-                <span data-testid="mimica-active-participant">
-                  {activeParticipant?.name ?? t('mimica.waiting', { ns: 'game' })}
-                </span>
-              </p>
-              <p className="text-xs text-[var(--color-muted)]">
-                {t('mimica.roundTurn', { ns: 'game', team: activeTeam?.name ?? '', round: roundNumber, turn: turnNumber })}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-right text-xs text-[var(--color-muted)]">
-            {nextParticipant ? (
-              <ParticipantAvatar
-                name={nextParticipant.name}
-                src={participantIdentities[nextParticipant.id]?.avatarUrl}
-                size={28}
-              />
-            ) : null}
-            <span>{t('mimica.next', { ns: 'game' })} </span>
-            <span className="font-medium text-[var(--color-text)]">{nextParticipant?.name ?? '—'}</span>
-          </div>
-        </div>
-
-        {/* Timer com presets */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-muted)]">{t('mimica.timer', { ns: 'game' })}</span>
-            <div className="flex items-center gap-1 ml-auto">
-              {TIMER_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setTimerSeconds(preset)}
-                  className={`rounded-lg px-2 py-1 text-xs font-medium transition ${
-                    timerSeconds === preset
-                      ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
-                      : 'bg-[var(--color-border)]/40 text-[var(--color-muted)] hover:bg-[var(--color-border)]'
-                  }`}
-                >
-                  {t('mimica.seconds', { ns: 'game', seconds: preset })}
-                </button>
-              ))}
-              <div className="flex items-center gap-0.5 ml-1">
-                <button
-                  type="button"
-                  onClick={() => setTimerSeconds(s => Math.max(10, s - 10))}
-                  className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-border)]/40"
-                  title={t('mimica.decreaseSeconds', { ns: 'game' })}
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTimerSeconds(s => Math.min(300, s + 10))}
-                  className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-border)]/40"
-                  title={t('mimica.increaseSeconds', { ns: 'game' })}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-          <Timer
-            key={timerResetKey}
-            initialSeconds={timerSeconds}
-            variant="compact"
-            editable
-          />
-        </div>
-
-        {/* Pontuação inline */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-muted)]">
-              {t('mimica.scoring', { ns: 'game' })}
+  const scoring = active ? (
+    <div className="mx-auto grid w-full max-w-7xl gap-2">
+      <div role="group" aria-label={t('play:question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {outcomes.map(({ mode, icon: Icon, label, hint, value, tone }) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => score(mode, value)}
+            className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 ${tone}`}
+          >
+            <Icon size={22} className="shrink-0" />
+            <span className="text-left leading-tight">
+              <span className="block font-bold lg:text-lg">{label}</span>
+              <span className="block text-sm">{hint}</span>
             </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setMimicaPoints(p => Math.max(10, p - 10))}
-                className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-border)]/40"
-                title={t('mimica.decreasePoints', { ns: 'game' })}
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[3rem] text-center text-sm font-bold text-[var(--color-primary)]">{t('entities.point', { ns: 'common', count: mimicaPoints })}</span>
-              <button
-                type="button"
-                onClick={() => setMimicaPoints(p => Math.min(500, p + 10))}
-                className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-border)]/40"
-                title={t('mimica.increasePoints', { ns: 'game' })}
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-5 gap-1.5">
-            {scoringOptions.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setScoringMode(opt.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-xl border px-2 py-2.5 text-center transition ${
-                  scoringMode === opt.id
-                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
-                    : 'border-[var(--color-border)] hover:border-[var(--color-primary)]/40'
-                }`}
-              >
-                <span className="text-xs font-semibold text-[var(--color-text)]">{opt.label}</span>
-                <span className="text-[10px] text-[var(--color-muted)]">{t('entities.point', { ns: 'common', count: opt.pts })}</span>
-              </button>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {others.length ? (
+          <div role="group" aria-label={t('mimica.stolen')} className="flex flex-wrap items-center gap-2">
+            <span className="text-soft max-sm:w-full">{t('mimica.stolen')}</span>
+            {others.map((team) => (
+              <Button key={team.id} variant="outline" onClick={() => score('steal', points, team.id)} className="max-w-full">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
+                <span className="truncate">{team.name}</span>
+              </Button>
             ))}
           </div>
-
-          {scoringMode === 'steal' && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-muted)]">{t('mimica.toTeam', { ns: 'game' })}</span>
-              <div className="flex gap-1.5">
-                {stealTargets.map((team) => (
-                  <button
-                    key={team.id}
-                    type="button"
-                    onClick={() => setSelectedTeam(team.id)}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                      selectedTeam === team.id
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
-                        : 'border-[var(--color-border)] hover:border-[var(--color-primary)]/40'
-                    }`}
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: team.color }} />
-                    {team.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <Button
-            variant={scoringMode ? 'secondary' : 'outline'}
-            disabled={!canConfirm}
-            onClick={() => handleScore(scoringMode ?? 'full-current', scoringMode === 'steal' ? selectedTeam ?? undefined : undefined)}
-            className="w-full"
-          >
-            {t('mimica.confirmAdvance', { ns: 'game' })}
+        ) : null}
+        <div className="flex items-center gap-1 sm:ml-auto">
+          <Button variant="ghost" size="icon" aria-label={t('mimica.decreasePoints')} disabled={points <= 10} onClick={() => setPoints(points - 10)}>
+            <Minus size={18} />
+          </Button>
+          <span className="min-w-28 text-center font-semibold tabular-nums">{t('mimica.worth', { points })}</span>
+          <Button variant="ghost" size="icon" aria-label={t('mimica.increasePoints')} disabled={points >= 500} onClick={() => setPoints(points + 10)}>
+            <Plus size={18} />
           </Button>
         </div>
+      </div>
+    </div>
+  ) : undefined
 
-        {/* Configuração e preview da ordem */}
-        <details className="overflow-hidden rounded-xl border border-[var(--color-border)]">
-          <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-muted)] transition hover:bg-[var(--color-border)]/15">
-            <span className="flex items-center gap-2">
-              <UsersRound size={14} />
-              {t('mimica.orderCount', { ns: 'game', count: alternateParticipants.length })}
-            </span>
-            <span className="text-right text-[10px] font-medium normal-case tracking-normal">
-              {startMode === 'continue' ? t('mimica.startSummary.continue', { ns: 'game' }) : t('mimica.startSummary.restart', { ns: 'game' })} ·{' '}
-              {orderMode === 'alternate' ? t('mimica.orderSummary.alternate', { ns: 'game' }) : orderMode === 'shuffle' ? t('mimica.orderSummary.shuffle', { ns: 'game' }) : t('mimica.orderSummary.team', { ns: 'game' })}
-            </span>
-          </summary>
-          <div className="space-y-4 border-t border-[var(--color-border)] bg-[var(--color-surface)]/40 px-4 py-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]">{t('mimica.start', { ns: 'game' })}</span>
-                  <Tooltip content={t('mimica.startHelp', { ns: 'game' })}>
-                    <HelpCircle size={13} className="cursor-help text-[var(--color-muted)]" />
-                  </Tooltip>
-                </div>
-                <div className="grid grid-cols-2 rounded-lg bg-[var(--color-border)]/35 p-1">
-                  {([
-                    { id: 'continue', label: t('mimica.continueLabel', { ns: 'game' }), ariaLabel: t('mimica.continueAria', { ns: 'game' }) },
-                    { id: 'restart', label: t('mimica.restartLabel', { ns: 'game' }), ariaLabel: t('mimica.restartAria', { ns: 'game' }) },
-                  ] as const).map(option => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-label={option.ariaLabel}
-                      onClick={() => setStartMode(option.id)}
-                      className={`rounded-md px-2 py-1.5 text-xs font-medium transition ${
-                        startMode === option.id
-                          ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm'
-                          : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]">{t('mimica.organization', { ns: 'game' })}</span>
-                  <Tooltip content={t('mimica.organizationHelp', { ns: 'game' })}>
-                    <HelpCircle size={13} className="cursor-help text-[var(--color-muted)]" />
-                  </Tooltip>
-                </div>
-                <div className="grid grid-cols-3 rounded-lg bg-[var(--color-border)]/35 p-1">
-                  {([
-                    { id: 'alternate', label: t('mimica.alternate', { ns: 'game' }) },
-                    { id: 'shuffle', label: t('mimica.shuffle', { ns: 'game' }) },
-                    { id: 'team-shuffle', label: t('mimica.byTeam', { ns: 'game' }) },
-                  ] as const).map(option => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setOrderMode(option.id)}
-                      className={`rounded-md px-2 py-1.5 text-xs font-medium transition ${
-                        orderMode === option.id
-                          ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm'
-                          : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+  return (
+    <>
+      <Modal
+        isOpen={isOpen}
+        title={t('mimica.title')}
+        onClose={onClose}
+        placement="full"
+        footer={scoring}
+        headerExtra={active ? (
+          <Button variant="ghost" onClick={() => setOrderOpen(true)}>
+            <ListOrdered size={20} />{t('mimica.order')}
+          </Button>
+        ) : undefined}
+      >
+        {active ? (
+          <div className="mx-auto grid min-h-full max-w-7xl grid-rows-[1fr_auto] gap-4 lg:grid-cols-[1.7fr_1fr] lg:grid-rows-1">
+            <div
+              key={turnNumber}
+              className="enter-rise flex min-w-0 flex-col items-center justify-center gap-3 rounded-3xl px-4 py-6 text-center"
+              style={activeTeam ? { backgroundColor: activeTeam.color, color: readableOn(activeTeam.color) } : undefined}
+            >
+              {participantIdentities[active.id]?.avatarUrl ? (
+                <ParticipantAvatar name={active.name} src={participantIdentities[active.id]?.avatarUrl} size={112} />
+              ) : null}
+              <p
+                data-testid="mimica-active-participant"
+                className="display-font max-w-full text-balance text-[clamp(3.5rem,10vw,11rem)] font-bold leading-none [overflow-wrap:anywhere]"
+              >
+                {active.name}
+              </p>
+              <p className="text-xl font-semibold sm:text-3xl">{activeTeam?.name}</p>
             </div>
-
-            <div className="grid gap-2 sm:grid-cols-2">
-              {alternateParticipants.map((participant, index) => {
-                const participantTeam = teams.find(team => team.id === participant.teamId)
-                const isActive = index === currentParticipantIndex
-                const isCompleted = index < currentParticipantIndex
-
-                return (
-                  <div
-                    key={`${participant.id}-${index}`}
-                    className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-xs transition-colors ${
-                      isActive
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
-                        : isCompleted
-                        ? 'border-[var(--color-border)] opacity-55'
-                        : 'border-[var(--color-border)] bg-[var(--color-background)]/50'
-                    }`}
-                  >
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                      isActive ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-[var(--color-border)]/50 text-[var(--color-muted)]'
-                    }`}>
-                      {index + 1}
-                    </span>
-                    <ParticipantAvatar
-                      name={participant.name}
-                      src={participantIdentities[participant.id]?.avatarUrl}
-                      size={28}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 font-medium text-[var(--color-text)]">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: participantTeam?.color }}
-                        />
-                        {participant.name}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[10px] text-[var(--color-muted)]">{participantTeam?.name}</span>
-                    </span>
-                    {isActive ? (
-                      <span className="rounded-full bg-[var(--color-primary)]/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--color-primary)]">{t('mimica.now', { ns: 'game' })}</span>
-                    ) : null}
-                  </div>
-                )
-              })}
+            <div className="flex min-w-0 flex-col items-center justify-center gap-4 text-center">
+              <QuestionTimer key={turnNumber} large initialSeconds={seconds} onTimeEdit={setSeconds} />
+              <div>
+                {next ? <p className="text-lg font-semibold sm:text-xl">{t('mimica.next', { name: next.name })}</p> : null}
+                <p className="text-soft">{t('mimica.round', { round, turn: index + 1, total: sequence.length })}</p>
+              </div>
             </div>
           </div>
-        </details>
+        ) : (
+          <p className="py-16 text-center text-lg text-soft">{t('mimica.empty')}</p>
+        )}
+      </Modal>
 
-        <Button variant="outline" onClick={handleClose} className="w-full">
-          {t('mimica.close', { ns: 'game' })}
-        </Button>
-      </div>
-    </Modal>
+      <Modal
+        isOpen={isOpen && orderOpen}
+        title={t('mimica.orderTitle')}
+        onClose={() => setOrderOpen(false)}
+        placement="side"
+        footer={(['continue', 'restart'] as const).map((mode) => (
+          <Button key={mode} variant="outline" className="w-full" onClick={() => setStart({ mode, after: last?.id })}>
+            {t(`mimica.start.${mode}`)}
+          </Button>
+        ))}
+      >
+        <div role="group" aria-label={t('mimica.orderTitle')} className="mb-4 grid gap-1 rounded-xl bg-raised p-1">
+          {(['alternate', 'team-shuffle', 'shuffle'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={orderMode === mode}
+              onClick={() => {
+                setOrder(arrange(mode))
+                setStart({ mode: start.mode, after: last?.id })
+              }}
+              className={`pressable min-h-11 rounded-lg px-3 font-semibold ${orderMode === mode ? 'bg-accent text-on-accent' : 'text-soft hover:text-ink'}`}
+            >
+              {t(`mimica.organize.${mode}`)}
+            </button>
+          ))}
+        </div>
+        <TurnOrderList
+          teams={teams}
+          participants={participants}
+          turnSequence={[...sequence.slice(index), ...sequence.slice(0, index)]}
+          activeTurnIndex={0}
+        />
+      </Modal>
+    </>
   )
 }

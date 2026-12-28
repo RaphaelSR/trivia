@@ -165,7 +165,7 @@ it('encerra o carregamento da lista se a autenticação ficar sem resposta', asy
 
     await expect(pending).resolves.toEqual({
       participants: [],
-      error: 'A sessão demorou para responder. Verifique a conexão e tente atualizar novamente.',
+      error: 'A lista demorou para responder. Confira a conexão e tente novamente.',
     })
     expect(rpc).not.toHaveBeenCalled()
   } finally {
@@ -184,7 +184,7 @@ it('encerra o carregamento da lista se a RPC ficar sem resposta', async () => {
 
     await expect(pending).resolves.toEqual({
       participants: [],
-      error: 'A sessão demorou para responder. Verifique a conexão e tente atualizar novamente.',
+      error: 'A lista demorou para responder. Confira a conexão e tente novamente.',
     })
   } finally {
     jest.useRealTimers()
@@ -197,7 +197,7 @@ it('mapeia reserva por e-mail sem revelar o endereço', async () => {
 
   const result = await claimLiveSessionParticipant(TOKEN, 'a1')
 
-  expect(result.error).toBe('Este participante está reservado para outro e-mail.')
+  expect(result.error).toBe('Este nome está reservado para outro e-mail.')
   expect(result.error).not.toContain('@')
 })
 

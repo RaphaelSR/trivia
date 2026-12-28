@@ -1,171 +1,100 @@
 import { useState } from 'react'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import type { ResetGameOptions } from '@/modules/control/types/control.types'
+import { useTranslation } from '@/shared/i18n'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import { useTranslation } from '@/shared/i18n'
 
-interface ResetOptions {
-  teams: boolean
-  participants: boolean
-  questions: boolean
-  themes: boolean
-  points: boolean
-  films: boolean
-}
-
-interface ResetGameModalProps {
+type ResetGameModalProps = {
   isOpen: boolean
   onClose: () => void
-  onConfirmReset: (options: ResetOptions) => void
+  onConfirmReset: (options: ResetGameOptions) => void
 }
 
-const initialResetOptions: ResetOptions = {
+const OPTIONS = ['cards', 'points', 'questions', 'films', 'teams', 'participants', 'themes'] as const
+
+const initialOptions: ResetGameOptions = {
   teams: false,
   participants: false,
-  questions: true,
+  cards: true,
+  questions: false,
   themes: false,
-  points: true,
+  points: false,
   films: false,
 }
 
-export function ResetGameModal({
-  isOpen,
-  onClose,
-  onConfirmReset,
-}: ResetGameModalProps) {
+export function ResetGameModal({ isOpen, onClose, onConfirmReset }: ResetGameModalProps) {
   const { t } = useTranslation(['game', 'common'])
-  const [resetOptions, setResetOptions] = useState<ResetOptions>(initialResetOptions)
-  const [confirmDestructiveAction, setConfirmDestructiveAction] = useState(false)
+  const [options, setOptions] = useState(initialOptions)
+  const [acknowledged, setAcknowledged] = useState(false)
   const [error, setError] = useState('')
 
-  const handleToggleOption = (option: keyof ResetOptions) => {
-    setError('')
-    setResetOptions((prev) => ({
-      ...prev,
-      [option]: !prev[option],
-    }))
-  }
-
-  const handleClose = () => {
-    setResetOptions(initialResetOptions)
-    setConfirmDestructiveAction(false)
+  const close = () => {
+    setOptions(initialOptions)
+    setAcknowledged(false)
     setError('')
     onClose()
   }
 
-  const handleConfirm = () => {
-    if (!Object.values(resetOptions).some(Boolean)) {
-      setError(t('reset.errorNone', { ns: 'game' }))
+  const confirm = () => {
+    if (!Object.values(options).some(Boolean)) {
+      setError(t('reset.errorNone'))
       return
     }
-
-    if (!confirmDestructiveAction) {
-      setError(t('reset.errorConfirmation', { ns: 'game' }))
+    if (!acknowledged) {
+      setError(t('reset.errorConfirmation'))
       return
     }
-
-    onConfirmReset(resetOptions)
-    handleClose()
+    onConfirmReset(options)
+    close()
   }
 
-  const resetAllOptions = () => {
-    setResetOptions({
-      teams: true,
-      participants: true,
-      questions: true,
-      themes: true,
-      points: true,
-      films: true,
-    })
-  }
+  const checkbox = 'h-5 w-5 shrink-0 accent-[var(--color-accent-ink)]'
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
-      title={t('reset.title', { ns: 'game' })}
-      description={t('reset.description', { ns: 'game' })}
+      onClose={close}
+      title={t('reset.title')}
+      description={t('reset.description')}
+      footer={
+        <>
+          {error ? <p role="alert" className="mr-auto basis-full text-sm text-bad sm:basis-auto">{error}</p> : null}
+          <Button variant="ghost" onClick={close}>{t('common:actions.cancel')}</Button>
+          <Button variant="danger" onClick={confirm}>{t('reset.confirm')}</Button>
+        </>
+      }
     >
-      <div className="space-y-5">
-        <div className="rounded-2xl border border-[var(--color-danger)]/20 bg-[var(--color-danger)]/5 p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 text-[var(--color-danger)]" />
-            <div>
-              <h4 className="mb-1 text-sm font-semibold text-[var(--color-text)]">
-                {t('reset.warningTitle', { ns: 'game' })}
-              </h4>
-              <p className="text-xs leading-6 text-[var(--color-muted)]">
-                {t('reset.warningDescription', { ns: 'game' })}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[var(--color-text)]">{t('reset.choose', { ns: 'game' })}</h3>
-          <Button variant="ghost" size="sm" onClick={resetAllOptions} className="text-xs">
-            {t('actions.selectAll', { ns: 'common' })}
-          </Button>
-        </div>
-
-        <div className="space-y-3">
-          {[
-            ['points', t('reset.options.points.title', { ns: 'game' }), t('reset.options.points.description', { ns: 'game' })],
-            ['questions', t('reset.options.questions.title', { ns: 'game' }), t('reset.options.questions.description', { ns: 'game' })],
-            ['films', t('reset.options.films.title', { ns: 'game' }), t('reset.options.films.description', { ns: 'game' })],
-            ['teams', t('reset.options.teams.title', { ns: 'game' }), t('reset.options.teams.description', { ns: 'game' })],
-            ['participants', t('reset.options.participants.title', { ns: 'game' }), t('reset.options.participants.description', { ns: 'game' })],
-            ['themes', t('reset.options.themes.title', { ns: 'game' }), t('reset.options.themes.description', { ns: 'game' })],
-          ].map(([key, title, description]) => (
-            <label
-              key={key}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-4 transition-colors hover:bg-[var(--color-surface)]"
-            >
-              <div>
-                <h4 className="text-sm font-semibold text-[var(--color-text)]">{title}</h4>
-                <p className="text-xs text-[var(--color-muted)]">{description}</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={resetOptions[key as keyof ResetOptions]}
-                onChange={() => handleToggleOption(key as keyof ResetOptions)}
-                className="h-5 w-5 rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
-              />
-            </label>
-          ))}
-        </div>
-
-        <label className="flex items-start gap-3 rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-4">
-          <input
-            type="checkbox"
-            checked={confirmDestructiveAction}
-            onChange={(event) => {
-              setConfirmDestructiveAction(event.target.checked)
-              setError('')
-            }}
-            className="mt-1 h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
-          />
-          <span className="text-sm leading-6 text-[var(--color-text)]">
-            {t('reset.acknowledge', { ns: 'game' })}
-          </span>
-        </label>
-
-        {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
-
-        <div className="flex gap-3 pt-2">
-          <Button variant="outline" onClick={handleClose} className="flex-1">
-            {t('actions.cancel', { ns: 'common' })}
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleConfirm}
-            className="flex flex-1 items-center justify-center gap-2 bg-[var(--color-danger)] hover:bg-[var(--color-danger)]/90"
-          >
-            <RefreshCw className="h-4 w-4" />
-            {t('reset.confirm', { ns: 'game' })}
-          </Button>
-        </div>
+      <div className="divide-y divide-line">
+        {OPTIONS.map((option) => (
+          <label key={option} className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+            <input
+              type="checkbox"
+              checked={options[option]}
+              onChange={(event) => {
+                setError('')
+                setOptions((current) => ({ ...current, [option]: event.target.checked }))
+              }}
+              className={checkbox}
+            />
+            <span>
+              <span className="block font-semibold">{t(`reset.options.${option}.title`)}</span>
+              <span className="block text-sm text-soft">{t(`reset.options.${option}.description`)}</span>
+            </span>
+          </label>
+        ))}
       </div>
+      <label className="mt-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-raised px-3 py-2">
+        <input
+          type="checkbox"
+          checked={acknowledged}
+          onChange={(event) => {
+            setError('')
+            setAcknowledged(event.target.checked)
+          }}
+          className={checkbox}
+        />
+        {t('reset.acknowledge')}
+      </label>
     </Modal>
   )
 }

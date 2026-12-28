@@ -8,7 +8,7 @@
  *  4. Botão Voltar chama onBack
  *  5. InviteShare: participante não-vinculado com token mostra botões de convite
  *  6. InviteShare: participante vinculado mostra selo "vinculado" e não tem botões de convite
- *  7. InviteShare: copiar link chama clipboard e exibe feedback "Copiado ✓"
+ *  7. InviteShare: copiar link chama clipboard e exibe feedback "Copiado"
  */
 
 jest.mock('@/modules/auth/services/normalized-history.service', () => ({
@@ -135,7 +135,7 @@ describe('GameDetailView — erro', () => {
     await act(async () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
-    expect(screen.getByText(/não foi possível carregar os detalhes/i)).toBeInTheDocument()
+    expect(screen.getByText(/não foi possível abrir esta partida/i)).toBeInTheDocument()
   })
 
   it('exibe mensagem de erro quando getGameDetail rejeita', async () => {
@@ -143,7 +143,7 @@ describe('GameDetailView — erro', () => {
     await act(async () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
-    expect(screen.getByText(/não foi possível carregar os detalhes/i)).toBeInTheDocument()
+    expect(screen.getByText(/não foi possível abrir esta partida/i)).toBeInTheDocument()
   })
 })
 
@@ -162,7 +162,7 @@ describe('GameDetailView — render ok', () => {
     // Título na barra de header
     expect(screen.getByText('Copa Trivia')).toBeInTheDocument()
     // Vencedor
-    expect(screen.getByText(/vencedor: time a/i)).toBeInTheDocument()
+    expect(screen.getByText(/vitória de time a/i)).toBeInTheDocument()
     // Placar
     expect(screen.getAllByText('Time A').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Time B').length).toBeGreaterThan(0)
@@ -209,12 +209,12 @@ describe('GameDetailView — render ok', () => {
     expect(screen.getAllByText('vinculado').length).toBeGreaterThan(0)
   })
 
-  it('exibe badge "importado" quando source === "import"', async () => {
+  it('indica "Importada" quando source === "import"', async () => {
     mockGetGameDetail.mockResolvedValue(makeDetail({ source: 'import' }))
     await act(async () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
-    expect(screen.getByText('importado')).toBeInTheDocument()
+    expect(screen.getByText('Importada')).toBeInTheDocument()
   })
 
   it('botão Voltar chama onBack', async () => {
@@ -236,8 +236,8 @@ describe('GameDetailView — render ok', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir uma cópia' }))
-    expect(await screen.findByRole('heading', { name: 'Como você quer abrir esta partida?' })).toBeInTheDocument()
-    expect(screen.getByText(/original permanecem intactos/i)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Esta partida já terminou' })).toBeInTheDocument()
+    expect(screen.getByText(/original não muda/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /continuar de onde parou/i }))
     await waitFor(() => expect(onOpenCopy).toHaveBeenCalledTimes(1))
@@ -256,7 +256,7 @@ describe('GameDetailView — render ok', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir uma cópia' }))
-    expect(await screen.findByText(/não foi possível preparar uma cópia/i)).toBeInTheDocument()
+    expect(await screen.findByText(/não foi possível copiar esta partida/i)).toBeInTheDocument()
   })
 })
 
@@ -277,10 +277,10 @@ describe('GameDetailView — InviteShare (convites)', () => {
 
     // Bob é não-vinculado e tem claim_token — deve mostrar botões
     expect(screen.getByLabelText(/convidar bob/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/copiar link de convite para bob/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/compartilhar convite de bob pelo whatsapp/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/compartilhar convite de bob por e-mail/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/mostrar qr code para bob/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/copiar link de bob/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/enviar convite de bob pelo whatsapp/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/enviar convite de bob por e-mail/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/mostrar qr code de bob/i)).toBeInTheDocument()
   })
 
   it('WhatsApp href contém a URL correta', async () => {
@@ -289,7 +289,7 @@ describe('GameDetailView — InviteShare (convites)', () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
 
-    const waLink = screen.getByLabelText(/compartilhar convite de bob pelo whatsapp/i)
+    const waLink = screen.getByLabelText(/enviar convite de bob pelo whatsapp/i)
     const href = waLink.getAttribute('href') ?? ''
     expect(href).toContain('wa.me')
     expect(href).toContain('token-bob-uuid')
@@ -301,7 +301,7 @@ describe('GameDetailView — InviteShare (convites)', () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
 
-    const mailLink = screen.getByLabelText(/compartilhar convite de bob por e-mail/i)
+    const mailLink = screen.getByLabelText(/enviar convite de bob por e-mail/i)
     const href = mailLink.getAttribute('href') ?? ''
     expect(href).toContain('mailto:')
     expect(href).toContain('token-bob-uuid')
@@ -315,7 +315,7 @@ describe('GameDetailView — InviteShare (convites)', () => {
 
     // Alice está vinculada — não deve ter botão "Convidar Alice"
     expect(screen.queryByLabelText(/convidar alice/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/copiar link de convite para alice/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/copiar link de alice/i)).not.toBeInTheDocument()
   })
 
   it('copiar link chama navigator.clipboard e exibe feedback "Copiado"', async () => {
@@ -331,7 +331,7 @@ describe('GameDetailView — InviteShare (convites)', () => {
       render(<GameDetailView gameId="game-1" onBack={jest.fn()} />)
     })
 
-    const copyBtn = screen.getByLabelText(/copiar link de convite para bob/i)
+    const copyBtn = screen.getByLabelText(/copiar link de bob/i)
     await act(async () => {
       fireEvent.click(copyBtn)
     })
@@ -360,7 +360,7 @@ describe('GameDetailView — InviteShare (convites)', () => {
     })
 
     // Seção de convites não deve aparecer
-    expect(screen.queryByText(/convidar participantes/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/um link por jogador/i)).not.toBeInTheDocument()
   })
 })
 
@@ -382,7 +382,7 @@ describe('GameDetailView — Convite da sessão', () => {
     })
     // O section tem aria-label="Convite da sessão"
     expect(screen.getByRole('region', { name: /convite da partida/i })).toBeInTheDocument()
-    expect(screen.getByText(/compartilhe um único link com todos/i)).toBeInTheDocument()
+    expect(screen.getByText(/um link para todos/i)).toBeInTheDocument()
   })
 
   it('NÃO exibe bloco "Convite da sessão" quando isOwner=false', async () => {

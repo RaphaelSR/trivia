@@ -85,3 +85,32 @@ export function compareSessionVersions(
 
   return 'same'
 }
+
+/**
+ * Falta preparar algo antes de jogar? Uma partida que já teve jogadas nunca
+ * volta para a preparação, mesmo sem perguntas (pode ser só de mímica).
+ */
+export function needsSetup(session: TriviaSession): boolean {
+  if (session.teams.length === 0) return true
+  const played = (session.eventLog?.length ?? 0) > 0 ||
+    (session.mimicaScores?.length ?? 0) > 0 ||
+    countAnsweredTiles(session.board) > 0 ||
+    session.teams.some((team) => (team.score || 0) !== 0)
+  if (played) return false
+  return countTotalTiles(session.board) === 0 ||
+    session.teams.length < 2 ||
+    session.teams.some((team) => team.members.length === 0)
+}
+
+type StartVersion = { session: TriviaSession; updatedAt?: string | null }
+
+/**
+ * A partida deste aparelho pode abrir sem perguntar nada? Só quando a conta
+ * não tem outra partida ativa nem uma versão mais adiantada desta.
+ */
+export function canResumeWithoutAsking(device: StartVersion | null, cloud: StartVersion | null): boolean {
+  if (!device) return false
+  if (!cloud) return true
+  const relation = compareSessionVersions(device.session, cloud.session, device.updatedAt, cloud.updatedAt)
+  return relation === 'same' || relation === 'local-ahead'
+}
