@@ -19,7 +19,7 @@ import { Upload, ChevronDown, ChevronUp, CheckCircle2, AlertCircle, Loader2 } fr
 import type { User } from '@supabase/supabase-js'
 import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { LocalSessionRepository } from '../../game/infrastructure/local-session.repository'
-import { OnlineCacheSessionRepository } from '../../game/infrastructure/online-cache-session.repository'
+import { createSessionRepository } from '../../game/infrastructure/repository.factory'
 import type { SessionRecord } from '../../game/infrastructure/session.repository'
 import { importLocalSession, listNormalizedGames } from '../services/normalized-history.service'
 import type { NormalizedGameSummary } from '../services/normalized-history.service'
@@ -43,7 +43,7 @@ function formatDate(iso: string, locale: string): string {
 
 function loadAllLocalRecords(): SessionRecord[] {
   const local = new LocalSessionRepository()
-  const onlineCache = new OnlineCacheSessionRepository()
+  const onlineCache = createSessionRepository('online')
 
   const localHistory = local.loadSessionHistory()
   const onlineHistory = onlineCache.loadSessionHistory()

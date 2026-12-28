@@ -13,10 +13,6 @@ jest.mock('@/modules/auth/hooks/useAuth', () => ({
 }))
 
 // Previne que AuthPanel tente acessar Supabase nestes testes
-jest.mock('@/modules/auth/services/history.service', () => ({
-  listGameHistory: jest.fn().mockResolvedValue([]),
-  saveGameToHistory: jest.fn().mockResolvedValue(null),
-}))
 
 jest.mock('@/modules/auth/services/normalized-history.service', () => ({
   listNormalizedGames: jest.fn().mockResolvedValue([]),

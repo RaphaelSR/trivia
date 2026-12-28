@@ -20,7 +20,6 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.1",
-    "@tanstack/react-query": "^5.89.0",
     "clsx": "^2.1.1",
     "i18next": "^26.3.6",
     "lucide-react": "^0.544.0",

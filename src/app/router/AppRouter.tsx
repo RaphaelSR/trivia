@@ -1,15 +1,21 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { ControlDashboard } from '../../modules/control/pages/ControlDashboard'
 import { LandingPage } from '../../modules/landing/pages/LandingPage'
-import { ClaimPage } from '../../modules/auth/pages/ClaimPage'
+
+const ControlDashboard = lazy(() => import('../../modules/control/pages/ControlDashboard')
+  .then((module) => ({ default: module.ControlDashboard })))
+const ClaimPage = lazy(() => import('../../modules/auth/pages/ClaimPage')
+  .then((module) => ({ default: module.ClaimPage })))
 
 export function AppRouter() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/control" element={<ControlDashboard />} />
-      <Route path="/claim" element={<ClaimPage />} />
-      <Route path="*" element={<LandingPage />} />
-    </Routes>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/control" element={<ControlDashboard />} />
+        <Route path="/claim" element={<ClaimPage />} />
+        <Route path="*" element={<LandingPage />} />
+      </Routes>
+    </Suspense>
   )
 }
