@@ -1,41 +1,11 @@
 import type { ThemeMode } from '@/shared/types/game'
-
-export const CURRENT_LIVING_THEME_IDS = [
-  'world-cup-2026',
-  'kawaii',
-  'neon-city',
-  'storybook',
-  'web-city',
-  'deep-space',
-  'midnight-cinema',
-  'underwater',
-] as const
-
-export const NEW_LIVING_THEME_IDS = [
-  'neon-grand-prix',
-  'pixel-bomb-arena',
-  'shadow-dojo',
-  'wasteland-rooftops',
-  'enchanted-kingdom',
-  'starfighter-battle',
-  'moonlit-liner',
-  'castaway-island',
-  'family-noir',
-] as const
-
-export const LIVING_THEME_IDS = [
-  ...CURRENT_LIVING_THEME_IDS,
-  ...NEW_LIVING_THEME_IDS,
-] as const satisfies readonly ThemeMode[]
-
-export type LivingTheme = (typeof LIVING_THEME_IDS)[number]
-
-export type LivingSceneLayer = 'full' | 'overlay'
+import type { ThemeMoment } from '../theme-moments'
 
 export type LivingSceneViewport = {
   width: number
   height: number
   dpr: number
+  /** 0,58 no celular, 0,78 em telas médias e 1 em telas grandes. */
   density: number
 }
 
@@ -76,17 +46,20 @@ export type LivingSceneInit = {
 }
 
 /**
- * Uma instância mantém todo o estado narrativo da cena. O motor nunca recria
- * essa instância em resize; apenas entrega o novo viewport.
+ * Uma instância mantém todo o estado da cena. O motor nunca a recria em resize;
+ * apenas entrega o novo viewport.
  */
 export type LivingSceneInstance = {
   resize: (viewport: LivingSceneViewport) => void
+  /** Passo variável, de no máximo 1/30 s: use sempre `deltaSeconds`, nunca um valor por quadro. */
   update: (deltaSeconds: number) => void
   render: (
     context: CanvasRenderingContext2D,
     viewport: LivingSceneViewport,
     elapsedSeconds: number,
   ) => void
+  /** Reação a um momento da partida, como uma carta acertada. */
+  react?: (moment: ThemeMoment) => void
   dispose?: () => void
 }
 
@@ -94,14 +67,16 @@ export type LivingSceneRenderer = {
   create: (init: LivingSceneInit) => LivingSceneInstance
 }
 
+export type LivingSceneRegistration = {
+  seed: number
+  /** Tem uma pintura em `src/assets/themes`; o canvas anima por cima dela. */
+  art?: boolean
+  loadRenderer: () => Promise<LivingSceneRenderer>
+}
+
 export type LivingSceneDefinition = {
   seed: number
-  layer: LivingSceneLayer
   renderer: LivingSceneRenderer
 }
 
-export type LivingSceneRendererLoader = () => Promise<LivingSceneRenderer>
-
-export type LivingSceneRegistration = Omit<LivingSceneDefinition, 'renderer'> & {
-  loadRenderer: LivingSceneRendererLoader
-}
+export type LivingTheme = ThemeMode

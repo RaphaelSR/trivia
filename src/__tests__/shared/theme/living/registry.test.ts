@@ -1,109 +1,60 @@
-import {
-  getLivingSceneDefinition,
-  isFullLivingTheme,
-  isLivingTheme,
-  LIVING_SCENE_REGISTRY,
-} from '@/shared/theme/living/registry'
-import {
-  CURRENT_LIVING_THEME_IDS,
-  LIVING_THEME_IDS,
-  NEW_LIVING_THEME_IDS,
-  type LivingSceneViewport,
-} from '@/shared/theme/living/types'
+import { THEME_MODES } from '@/shared/constants/theme'
 import { seededRandom } from '@/shared/theme/living/core'
+import { createLivingSceneViewport } from '@/shared/theme/living/engine'
+import { LIVING_SCENE_REGISTRY } from '@/shared/theme/living/registry'
+import type { ThemeMoment } from '@/shared/theme/theme-moments'
 
-describe('living scene registry', () => {
-  it('mantém todos os IDs únicos e registrados', () => {
-    expect(new Set(LIVING_THEME_IDS).size).toBe(LIVING_THEME_IDS.length)
-    expect(Object.keys(LIVING_SCENE_REGISTRY).sort()).toEqual(
-      [...LIVING_THEME_IDS].sort(),
-    )
-    expect(NEW_LIVING_THEME_IDS).toHaveLength(9)
-  })
+const MOMENTS: ThemeMoment[] = ['card-open', 'correct', 'wrong', 'game-end']
 
-  it.each(LIVING_THEME_IDS)('resolve a definição de %s', (theme) => {
-    expect(isLivingTheme(theme)).toBe(true)
-    expect(getLivingSceneDefinition(theme)).toBe(LIVING_SCENE_REGISTRY[theme])
-    expect(LIVING_SCENE_REGISTRY[theme].loadRenderer).toEqual(
-      expect.any(Function),
-    )
-  })
-
-  it.each(LIVING_THEME_IDS)(
-    'carrega e exercita o renderer real de %s',
-    async (theme) => {
-      const registration = LIVING_SCENE_REGISTRY[theme]
-      const renderer = await registration.loadRenderer()
-      const initialViewport: LivingSceneViewport = {
-        width: 480,
-        height: 270,
-        dpr: 1,
-        density: 0.58,
+/** Aceita qualquer desenho e reprova medidas inválidas, que o navegador ignora em silêncio. */
+function createContext() {
+  const gradient = { addColorStop: jest.fn() }
+  const problems: string[] = []
+  const context = new Proxy({} as Record<string, unknown>, {
+    get(target, property: string) {
+      if (property in target) return target[property]
+      if (property.startsWith('create')) return () => gradient
+      if (property === 'measureText') return () => ({ width: 40 })
+      return (...values: unknown[]) => {
+        if (values.some((value) => typeof value === 'number' && !Number.isFinite(value))) problems.push(property)
+        if ((property === 'arc' && Number(values[2]) < 0) || (property === 'ellipse' && Math.min(Number(values[2]), Number(values[3])) < 0)) {
+          problems.push(`${property} com raio negativo`)
+        }
       }
-      const resizedViewport: LivingSceneViewport = {
-        width: 375,
-        height: 812,
-        dpr: 1.25,
-        density: 0.58,
-      }
-      const scene = renderer.create({
-        viewport: initialViewport,
-        seed: registration.seed,
-        random: seededRandom(registration.seed),
-      })
-
-      expect(() => {
-        scene.resize(resizedViewport)
-        scene.update(1 / 30)
-        scene.render(createCanvasContextMock(), resizedViewport, 1 / 30)
-        scene.dispose?.()
-      }).not.toThrow()
     },
-  )
+  })
+  return { context: context as unknown as CanvasRenderingContext2D, problems }
+}
 
-  it('rejeita temas fora do motor vivo', () => {
-    expect(isLivingTheme('light')).toBe(false)
-    expect(getLivingSceneDefinition('light')).toBeUndefined()
+describe('cenas dos temas', () => {
+  const originalGetContext = HTMLCanvasElement.prototype.getContext
+
+  afterEach(() => {
+    HTMLCanvasElement.prototype.getContext = originalGetContext
   })
 
-  it('preserva as quatro cenas legadas de overlay e trata as demais como completas', () => {
-    expect(
-      CURRENT_LIVING_THEME_IDS.filter((theme) => !isFullLivingTheme(theme)),
-    ).toEqual(['world-cup-2026', 'kawaii', 'neon-city', 'storybook'])
-    NEW_LIVING_THEME_IDS.forEach((theme) =>
-      expect(isFullLivingTheme(theme)).toBe(true),
-    )
+  it('há uma cena para cada tema do catálogo', () => {
+    expect(Object.keys(LIVING_SCENE_REGISTRY).sort()).toEqual([...THEME_MODES].sort())
+  })
+
+  it.each(THEME_MODES)('%s anima, muda de tamanho e reage à partida sem falhar', async (theme) => {
+    const { context, problems } = createContext()
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => context) as unknown as typeof HTMLCanvasElement.prototype.getContext
+    const { seed, loadRenderer } = LIVING_SCENE_REGISTRY[theme]
+    const desktop = createLivingSceneViewport(1280, 720, 1)
+    const phone = createLivingSceneViewport(375, 812, 2)
+    const scene = (await loadRenderer()).create({ viewport: desktop, seed, random: seededRandom(seed) })
+
+    scene.resize(desktop)
+    for (let second = 0; second < 40; second += 1) {
+      const viewport = second < 20 ? desktop : phone
+      if (second === 20) scene.resize(phone)
+      if (second % 9 === 4) scene.react?.(MOMENTS[(second - 4) / 9 % MOMENTS.length])
+      for (let step = 0; step < 30; step += 1) scene.update(1 / 30)
+      scene.render(context, viewport, second)
+    }
+    scene.dispose?.()
+
+    expect(problems).toEqual([])
   })
 })
-
-function createCanvasContextMock() {
-  const gradient = { addColorStop: jest.fn() }
-  const methodNames = [
-    'arc',
-    'beginPath',
-    'bezierCurveTo',
-    'clip',
-    'closePath',
-    'ellipse',
-    'fill',
-    'fillRect',
-    'lineTo',
-    'moveTo',
-    'quadraticCurveTo',
-    'rect',
-    'restore',
-    'rotate',
-    'save',
-    'scale',
-    'setLineDash',
-    'stroke',
-    'strokeRect',
-    'translate',
-  ] as const
-  const context = Object.fromEntries(
-    methodNames.map((methodName) => [methodName, jest.fn()]),
-  ) as Record<string, unknown>
-  context.createLinearGradient = jest.fn(() => gradient)
-  context.createRadialGradient = jest.fn(() => gradient)
-  return context as unknown as CanvasRenderingContext2D
-}

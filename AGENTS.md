@@ -23,7 +23,7 @@
 
 ## Regras Essenciais
 - `GameMode`: `demo | offline | online`
-- `ThemeMode`: `light | dark | cinema | retro | matrix | brazil | easter | world-cup-2026 | kawaii | neon-city | storybook | web-city | deep-space | midnight-cinema | underwater | neon-grand-prix | pixel-bomb-arena | shadow-dojo | wasteland-rooftops | enchanted-kingdom | starfighter-battle | moonlit-liner | castaway-island | family-noir`
+- `ThemeMode`: `light | dark | cinema | retro | matrix | brazil | argentina | portugal | mexico | japan | france | italy | womens-cup-2027 | world-cup-2026 | eclipse-2027 | song-festival-2027 | flower-expo-2027 | expo-belgrade-2027 | pan-american-2027 | athletics-2027 | basketball-2027 | rugby-2027 | cricket-2027 | carnival | easter | sao-joao | halloween | christmas | new-year | kawaii | storybook | enchanted-kingdom | underwater | neon-city | web-city | neon-grand-prix | pixel-bomb-arena | shadow-dojo | wasteland-rooftops | starfighter-battle | deep-space | midnight-cinema | moonlit-liner | castaway-island | family-noir | desert-worms | dinosaur-island | living-moon | giant-monsters | magic-school | epic-quest | pirate-sea | folding-city | black-hole | forest-spirits | toy-room | ice-kingdom | greek-odyssey | hero-league | pink-world`
 - `TileState`: `available | active | answered`
 - `MimicaScoringMode`: `full-current | half-current | steal | everyone | void`
 - Jogo termina quando todas as tiles estão `answered`.
