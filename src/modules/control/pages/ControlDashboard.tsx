@@ -183,7 +183,7 @@ export function ControlDashboard() {
 
   // O aviso da última jogada cobriria os botões da janela; Desfazer segue na barra.
   useEffect(() => {
-    if (dialog && dialog !== 'end') dismissLastMove()
+    if (dialog) dismissLastMove()
   }, [dialog])
 
   const openDialog = (next: DialogId) => {
@@ -211,7 +211,7 @@ export function ControlDashboard() {
 
   const reset = (options: ResetGameOptions) => {
     if (!isDemo) saveCheckpoint(releaseActiveTiles(session), t('dashboard.checkpoints.beforeReset'))
-    resetGame(options)
+    resetGame(options, !isDemo && finished ? switching.replay : undefined)
     if (isDemo) return
     if (options.teams) teams.reset()
     if (options.teams || options.films || options.participants) setSettingUp(true)
@@ -240,7 +240,7 @@ export function ControlDashboard() {
   const accountAvailable = isSupabaseConfigured()
   const selectedParticipant = participants.find(({ id }) => id === participantId)
   const status = sync.status
-    ? <SyncStatusIndicator status={sync.status} lastSyncedAt={sync.lastSyncedAt} onForceSync={sync.syncNow} />
+    ? <SyncStatusIndicator status={sync.status} lastSyncedAt={sync.lastSyncedAt} onForceSync={sync.syncNow} saveFailed={storage.saveFailed} />
     : null
 
   return (

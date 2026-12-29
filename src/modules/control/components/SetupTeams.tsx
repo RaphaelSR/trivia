@@ -44,6 +44,8 @@ export function SetupTeams({ management }: SetupTeamsProps) {
   )
 }
 
+const MAX_NAME = 40
+
 type SetupTeamProps = {
   team: TeamDraft
   number: number
@@ -56,7 +58,7 @@ function SetupTeam({ team, number, management }: SetupTeamProps) {
 
   /** Aceita vários nomes de uma vez, separados por vírgula. */
   const add = () => {
-    const names = name.split(/[,;\n]/).map((item) => item.trim()).filter(Boolean)
+    const names = name.split(/[,;\n]/).map((item) => item.trim().slice(0, MAX_NAME)).filter(Boolean)
     if (names.length) management.addPlayers(team.id, names)
     setName('')
   }
@@ -73,6 +75,7 @@ function SetupTeam({ team, number, management }: SetupTeamProps) {
         />
         <input
           value={team.name}
+          maxLength={MAX_NAME}
           aria-label={t('setup.teamName', { number })}
           onChange={(event) => management.updateTeam(team.id, { name: event.target.value })}
           onFocus={(event) => event.target.select()}
@@ -95,10 +98,10 @@ function SetupTeam({ team, number, management }: SetupTeamProps) {
             title={t('setup.removePlayer', { name: member.name })}
             aria-label={t('setup.removePlayer', { name: member.name })}
             onClick={() => management.removeParticipant(team.id, member.id)}
-            className="pressable flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3 font-medium hover:bg-line"
+            className="pressable flex min-h-11 max-w-full items-center gap-1.5 rounded-xl bg-raised px-3 font-medium hover:bg-line"
           >
-            {member.name}
-            <X size={14} className="text-soft" />
+            <span className="truncate">{member.name}</span>
+            <X size={14} className="shrink-0 text-soft" />
           </button>
         ))}
         <input

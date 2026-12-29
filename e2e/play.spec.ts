@@ -214,3 +214,122 @@ test('erro inesperado mostra uma saída em vez de tela branca', async ({ game, p
   await page.getByRole('button', { name: 'Ir para o início' }).click()
   await expect(page).toHaveURL('/')
 })
+
+test('duplo clique em sortear abre a carta sem pontuar', async ({ game, page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await game.openDemo()
+  await page.getByRole('button', { name: 'Sortear pergunta' }).dblclick()
+  await expect(page.getByTestId('question-text')).toBeVisible()
+  await expect(game.answeredCards()).toHaveCount(0)
+})
+
+test('desfazer depois de recarregar volta uma jogada por vez, com mímica anulada e jogo longo', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  const points = await game.answerCard()
+  await page.getByRole('button', { name: /Mímica/ }).click()
+  await page.getByRole('button', { name: /^Anular/ }).click()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await game.undo()
+  await expect(page.getByText('Jogada desfeita.')).toBeVisible()
+  await expect(game.answeredCards()).toHaveCount(1)
+  expect(await game.score('Pipoca')).toBe(points)
+  await game.undo()
+  await expect(game.answeredCards()).toHaveCount(0)
+
+  // Vinte mímicas: o Desfazer não pode parar no meio do caminho.
+  await page.getByRole('button', { name: /Mímica/ }).click()
+  for (let move = 1; move <= 20; move += 1) {
+    await page.getByRole('button', { name: /^Acertou/ }).click()
+    await expect.poll(async () => (await game.activeRecord())!.session.mimicaScores?.length).toBe(move)
+    await page.waitForTimeout(710)
+  }
+  await page.keyboard.press('Escape')
+  await page.reload()
+  for (let move = 19; move >= 0; move -= 1) {
+    await game.undo()
+    await expect.poll(async () => (await game.activeRecord())!.session.mimicaScores?.length).toBe(move)
+  }
+})
+
+test('jogar de novo guarda a partida encerrada e abre outra', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  const total = await game.availableCards().count()
+  for (let card = 0; card < total; card += 1) await game.answerCard()
+  const finished = (await game.activeRecord())!.session
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).first().click()
+  await game.openMenu('Zerar partida')
+  await page.getByRole('checkbox').last().check()
+  await page.getByRole('dialog').getByRole('button', { name: /^Zerar/ }).click()
+  await expect(game.availableCards()).toHaveCount(total)
+  expect((await game.activeRecord())!.session.id).not.toBe(finished.id)
+  const kept = JSON.parse((await game.gameStorage())[`trivia-session-${finished.id}`])
+  expect(kept.session.teams).toEqual(finished.teams)
+})
+
+test('tocar em Nova partida muitas vezes não apaga as partidas guardadas', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  await game.answerCard()
+  await page.evaluate(() => {
+    const record = JSON.parse(localStorage.getItem('trivia-active-session')!)
+    const history = Array.from({ length: 20 }, (_, index) => ({ ...record.metadata, id: `antiga-${index}` }))
+    history.forEach((metadata) => localStorage.setItem(`trivia-session-${metadata.id}`, JSON.stringify({ metadata, session: { ...record.session, id: metadata.id } })))
+    localStorage.setItem('trivia-session-history', JSON.stringify(history))
+    localStorage.removeItem(`trivia-session-${record.metadata.id}`)
+    localStorage.setItem('trivia-active-session', localStorage.getItem('trivia-session-antiga-0')!)
+  })
+  for (let visit = 0; visit < 4; visit += 1) {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Nova partida' }).or(page.getByRole('link', { name: 'Nova partida' })).first().click()
+    await expect(page.getByRole('button', { name: /time/i }).first()).toBeVisible()
+  }
+  const keys = Object.keys(await game.gameStorage()).filter((key) => key.startsWith('trivia-session-antiga-'))
+  expect(keys).toHaveLength(20)
+})
+
+test('sem espaço no navegador, avisa que não salvou', async ({ game, page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('trivia-')) throw new DOMException('cheio', 'QuotaExceededError')
+      write.call(this, key, value)
+    }
+  })
+  await game.answerCard()
+  await expect(page.getByText('As últimas jogadas não foram salvas neste navegador.')).toBeVisible()
+  await expect(page.getByText('As últimas jogadas não foram salvas', { exact: true })).toBeVisible()
+})
+
+test('ponto de retorno estragado ou armazenamento bloqueado não derrubam a tela', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  await game.answerCard()
+  const { id } = (await game.activeRecord())!.session
+  for (const broken of ['null', '[null]']) {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [`trivia-checkpoints-${id}`, broken])
+    await page.reload()
+    await game.answeredCards().first().waitFor()
+    await game.answerCard()
+  }
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('bloqueado', 'SecurityError') } })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading').first()).toBeVisible()
+})

@@ -82,6 +82,8 @@ export class GamePage {
   }
 
   async applyOutcome(outcome: Outcome) {
+    // O jogo ignora o segundo clique de um duplo clique ao abrir a carta.
+    await this.page.waitForTimeout(400)
     await this.page.getByRole('button', { name: new RegExp(`^${outcome}`) }).click()
   }
 

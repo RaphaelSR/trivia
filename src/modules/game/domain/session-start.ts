@@ -47,6 +47,15 @@ function timestampValue(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** O banco devolve o JSON com as chaves em outra ordem. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => (
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : item
+  ))
+}
+
 /**
  * Compara duas cópias que podem ter vindo do navegador e da nuvem.
  *
@@ -61,6 +70,8 @@ export function compareSessionVersions(
   cloudUpdatedAt?: string | null,
 ): SessionVersionRelation {
   if (localSession.id !== cloudSession.id) return 'different-sessions'
+  // A nuvem sempre grava um instante depois; a hora não faz dela outra versão.
+  if (canonical(localSession) === canonical(cloudSession)) return 'same'
 
   const localLog = localSession.eventLog
   const cloudLog = cloudSession.eventLog

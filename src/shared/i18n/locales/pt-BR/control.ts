@@ -82,6 +82,7 @@ export const control = {
     pending: 'Salvo neste navegador · sincroniza ao reconectar',
     pendingAtTitle: 'Salvo neste navegador. A última sincronização com a sua conta foi às {{time}}; as demais alterações serão enviadas quando a conexão voltar.',
     pendingTitle: 'Salvo neste navegador. Será sincronizado com a sua conta quando a conexão voltar.',
+    notSaved: 'As últimas jogadas não foram salvas',
     local: 'Salvo neste navegador',
     localTitle: 'Salvo neste navegador. Entre na sua conta para sincronizar e acessar em outros dispositivos.',
     reviewNeeded: 'Conta ainda não comparada',

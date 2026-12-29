@@ -66,10 +66,14 @@ export function useSessionManagement(
     }
   }
 
-  const resetGame = (options: ResetGameOptions) => {
+  /** `openAsNew` abre o resultado como outra partida; false se não couber no aparelho. */
+  const resetGame = (options: ResetGameOptions, openAsNew?: (next: TriviaSession) => boolean) => {
     try {
       const next = resetSession(session, options)
-      if (next !== session) restoreSession(next)
+      if (next !== session) {
+        if (!openAsNew) restoreSession(next)
+        else if (!openAsNew(next)) return
+      }
       if (options.cards || options.questions || options.films) setGameEndNotified(false)
       if (options.films) storageService.remove(STORAGE_KEYS.customFilms)
       if (options.themes) setTheme(getDefaultThemeMode())

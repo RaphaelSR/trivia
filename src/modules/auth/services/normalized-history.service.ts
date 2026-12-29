@@ -13,6 +13,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { readViteEnv } from '../../../shared/services/vite-env'
 import type { TriviaSession } from '../../trivia/types'
+import { isGameFinished } from '../../game/domain/board.utils'
 import { creditedParticipant, getTileAwards } from '../../game/domain/score-entries'
 import { i18n } from '@/shared/i18n'
 
@@ -658,7 +659,11 @@ export async function importLocalSession(
   })
 
   try {
-    const { data, error } = await client.rpc('create_game_normalized', { p: payload })
+    // Uma partida encerrada tem um só registro na conta, venha do jogo ou da
+    // importação. Em andamento, não: o registro parcial impediria o final.
+    const { data, error } = isGameFinished(record.session.board)
+      ? await client.rpc('create_game_normalized_idempotent', { p: payload, p_session_client_id: record.session.id })
+      : await client.rpc('create_game_normalized', { p: payload })
     if (error) {
       console.warn('[importLocalSession] Falha ao importar sessão:', error)
       return { gameId: null, error: i18n.t('auth:services.history.importFailed') }

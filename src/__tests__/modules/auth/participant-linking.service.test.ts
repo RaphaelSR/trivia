@@ -345,7 +345,7 @@ describe('importLocalSession — sem usuário logado', () => {
 })
 
 describe('importLocalSession — com usuário logado', () => {
-  it('chama rpc create_game_normalized com source "import"', async () => {
+  it('partida encerrada tem um só registro por conta, com source "import"', async () => {
     const fakeGameId = 'new-game-uuid'
     const client = makeFakeClient({ data: fakeGameId, error: null })
     mockIsConfigured.mockReturnValue(true)
@@ -354,7 +354,7 @@ describe('importLocalSession — com usuário logado', () => {
     const result = await importLocalSession(makeRecord())
 
     expect(client.rpc).toHaveBeenCalledWith(
-      'create_game_normalized',
+      'create_game_normalized_idempotent',
       expect.objectContaining({
         p: expect.objectContaining({
           game: expect.objectContaining({ source: 'import' }),

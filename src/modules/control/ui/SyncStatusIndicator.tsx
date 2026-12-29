@@ -7,7 +7,7 @@
  * Only rendered when gameMode !== 'demo' (enforced by the caller).
  */
 
-import { CheckCheck, CloudAlert, CloudUpload, HardDrive, RefreshCw } from 'lucide-react'
+import { CheckCheck, CloudAlert, CloudUpload, HardDrive, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { CloudSyncStatus } from '@/modules/game/application/useCloudSync'
 import { useTranslation } from '@/shared/i18n'
 import type { TFunction } from 'i18next'
@@ -18,6 +18,8 @@ interface SyncStatusIndicatorProps {
   onForceSync?: () => void | Promise<unknown>
   /** ISO do último sync bem-sucedido — vira "· 13:42" no texto. */
   lastSyncedAt?: string | null
+  /** As últimas jogadas não couberam neste navegador. */
+  saveFailed?: boolean
 }
 
 interface StatusConfig {
@@ -85,11 +87,20 @@ function getConfig(status: CloudSyncStatus, t: TFunction<'control'>, locale: str
   }
 }
 
-export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt }: SyncStatusIndicatorProps) {
+export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt, saveFailed = false }: SyncStatusIndicatorProps) {
   const { t, i18n } = useTranslation('control')
   const config = getConfig(status, t, i18n.resolvedLanguage ?? i18n.language, lastSyncedAt)
+  if (saveFailed) {
+    return (
+      <div role="status" className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-bad">
+        <TriangleAlert size={16} className="shrink-0" />
+        <span>{t('syncStatus.notSaved')}</span>
+      </div>
+    )
+  }
+
   const isClickable = onForceSync !== undefined && status !== 'syncing'
-  const sharedClassName = `flex min-h-9 items-center gap-1.5 text-sm ${config.className}${isClickable ? ' pressable rounded-lg px-2 hover:bg-raised' : ''}`
+  const sharedClassName = `flex min-h-9 items-center gap-1.5 text-sm ${isClickable ? 'min-h-11 ' : ''}${config.className}${isClickable ? ' pressable rounded-lg px-2 hover:bg-raised' : ''}`
 
   if (isClickable) {
     const actionLabel = status === 'review-needed'

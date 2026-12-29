@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { countAnsweredTiles, releaseActiveTiles } from '@/modules/game/domain/board.utils'
 import { hasMeaningfulSessionData } from '@/modules/game/domain/session-start'
-import { describeMove, saveCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
+import { isEarlierState } from '@/modules/game/domain/undo'
+import { describeMove, listCheckpoints, saveCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
 import type { SessionRecord } from '@/modules/game/infrastructure/session.repository'
 import type { TriviaSession } from '@/modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
@@ -17,7 +18,13 @@ type UseSessionAutosaveOptions = {
 }
 
 function progressOf(session: TriviaSession): string {
-  return `${session.id}:${countAnsweredTiles(session.board)}:${session.teams.reduce((sum, team) => sum + team.score, 0)}`
+  return [
+    session.id,
+    countAnsweredTiles(session.board),
+    session.teams.reduce((sum, team) => sum + team.score, 0),
+    // Mímica anulada não muda pontos nem cartas, mas é uma jogada.
+    session.eventLog?.length ?? 0,
+  ].join(':')
 }
 
 /**
@@ -79,7 +86,13 @@ export function useSessionAutosave({ session, enabled, currentRecord, saveSessio
       previous.id === session.id &&
       progressOf(previous) !== progressOf(session)
     if (isMove) {
-      saveCheckpoint(releaseActiveTiles(previous), labelFor(previous, session))
+      // Desfazer várias vezes seguidas guarda só o ponto de partida: um retorno
+      // por toque expulsaria os antigos e o Desfazer pararia no meio do caminho.
+      const latest = listCheckpoints(session.id)[0]
+      const undoingAgain = latest &&
+        (session.eventLog?.length ?? 0) < (previous.eventLog?.length ?? 0) &&
+        isEarlierState(previous, latest.session)
+      if (!undoingAgain) saveCheckpoint(releaseActiveTiles(previous), labelFor(previous, session))
       flush()
       return
     }

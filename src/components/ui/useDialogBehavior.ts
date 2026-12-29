@@ -21,8 +21,10 @@ export function useDialogBehavior({ isOpen, onClose, dismissible = true }: Dialo
   useEffect(() => {
     if (!isOpen) return
     openDialogs.push(id)
-    const previousFocus = document.activeElement as HTMLElement | null
     const panel = ref.current
+    // Com autoFocus, o foco já está dentro da janela: não é para lá que se volta.
+    const focused = document.activeElement as HTMLElement | null
+    const previousFocus = panel?.contains(focused) ? null : focused
     if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true })
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -53,7 +55,10 @@ export function useDialogBehavior({ isOpen, onClose, dismissible = true }: Dialo
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       openDialogs.splice(openDialogs.indexOf(id), 1)
-      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+      const canReturn = previousFocus?.isConnected && previousFocus !== document.body && !previousFocus.matches(':disabled')
+      // A carta respondida não recebe mais foco; a barra de ações recebe.
+      const target = canReturn ? previousFocus : openDialogs.length ? null : document.querySelector<HTMLElement>('[data-focus-home]')
+      target?.focus({ preventScroll: true })
     }
   }, [id, isOpen])
 

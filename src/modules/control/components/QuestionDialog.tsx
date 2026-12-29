@@ -27,10 +27,13 @@ type QuestionDialogProps = {
 
 /** Texto curto enche a tela; texto longo diminui até caber sem perder leitura. */
 function textSize(text: string): string {
-  if (text.length > 220) return 'max-w-[62ch] text-[clamp(1.1rem,1.7vw,1.9rem)] leading-snug'
-  if (text.length > 90) return 'max-w-[44ch] text-[clamp(1.35rem,2.5vw,2.75rem)] leading-tight'
+  if (text.length > 220) return 'max-w-[62ch] text-[clamp(1.1rem,2vw,2.25rem)] leading-snug'
+  if (text.length > 90) return 'max-w-[44ch] text-[clamp(1.35rem,2.8vw,3rem)] leading-tight'
   return 'max-w-[26ch] text-[clamp(1.75rem,4.2vw,4.5rem)] leading-[1.12]'
 }
+
+/** Em tela baixa ou com pergunta longa, a resposta pode nascer fora da vista. */
+const showAnswer = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: 'nearest' })
 
 /** A pergunta em tela cheia, grande o bastante para ler do sofá. */
 export function QuestionDialog({
@@ -74,7 +77,7 @@ export function QuestionDialog({
         <p className="display-font shrink-0 pr-2 text-lg font-bold tabular-nums sm:text-3xl">{t('question.points', { count: tile.points })}</p>
       </header>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pb-6">
+      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pb-6 [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:pb-2 [@media(max-height:480px)]:pt-1">
         <div className="flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2.5">
             {activeTeam ? <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: activeTeam.color }} /> : null}
@@ -88,7 +91,7 @@ export function QuestionDialog({
 
         {/* Só o texto rola: os botões de pontuar ficam sempre à mão. */}
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto text-center">
-          <div className="my-auto flex flex-col items-center gap-6 py-3">
+          <div className="my-auto flex flex-col items-center gap-6 py-3 [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:py-1">
           <p
             data-testid="question-text"
             className={`display-font whitespace-pre-line text-balance font-bold ${textSize(tile.question)}`}
@@ -97,20 +100,23 @@ export function QuestionDialog({
           </p>
           {answerVisible ? (
             <button
+              ref={showAnswer}
               type="button"
               onClick={() => setAnswerVisible(false)}
               title={t('question.hideAnswer')}
-              className="enter-rise rounded-2xl bg-accent/15 px-6 py-4"
+              className="enter-rise rounded-2xl bg-accent/15 px-6 py-4 [@media(max-height:480px)]:py-1.5"
             >
-              <span className="block text-sm font-semibold text-soft">{t('question.answer')}</span>
+              <span className="block font-semibold">{t('question.answer')}</span>
               <span data-testid="answer-text" className={`display-font block whitespace-pre-line text-balance font-bold ${textSize(`${tile.question}${tile.answer}`)}`}>
                 {tile.answer || t('question.noAnswer')}
               </span>
             </button>
           ) : (
-            <Button variant="secondary" size="lg" onClick={() => setAnswerVisible(true)}>
-              <Eye size={22} /> {t('question.showAnswer')}
-            </Button>
+            <span className="sticky bottom-0 w-full bg-ground py-1">
+              <Button variant="secondary" size="lg" onClick={() => setAnswerVisible(true)}>
+                <Eye size={22} /> {t('question.showAnswer')}
+              </Button>
+            </span>
           )}
           </div>
         </div>

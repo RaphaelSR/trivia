@@ -23,7 +23,7 @@ export function ScoreboardDialog({ onClose, teams, participants, entries, partic
 
   return (
     <Modal isOpen title={t('scoreboard.title')} onClose={onClose} size="lg">
-      <ol className="grid gap-6 pb-2">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-2">
         {ranking.map(({ team, points }) => (
           <li key={team.id}>
             <div className="flex items-end gap-3">
@@ -36,7 +36,7 @@ export function ScoreboardDialog({ onClose, teams, participants, entries, partic
                 style={{ backgroundColor: team.color, transform: `scaleX(${Math.max(0, points) / best})` }}
               />
             </div>
-            <ul className="mt-2 grid gap-x-4 sm:grid-cols-2">
+            <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-4 sm:grid-cols-2">
               {buildParticipantScoreBreakdown(team, participants, entries).map(({ participant, points: own, triviaPoints, mimicaPoints }) => (
                 <li key={participant.id}>
                   <button

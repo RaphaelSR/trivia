@@ -11,6 +11,8 @@ import type { MimicaScoringMode } from '@/shared/types/game'
 import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
 
+/** O segundo clique de um duplo clique cairia em um botão de pontos. */
+const DOUBLE_TAP_MS = 400
 const LAST_MOVE_TOAST = 'last-move'
 const UNDONE_TOAST = 'move-undone'
 export const dismissLastMove = () => {
@@ -74,6 +76,7 @@ export function useGamePlay(gameMode: GameMode) {
     action: { label: t('actions.undo'), onClick: undo },
   })
 
+  const openedAtRef = useRef(0)
   const [selectedIds, setSelectedIds] = useState<{ tileId: string; columnId: string } | null>(null)
   const selected = useMemo(() => {
     const column = session.board.find(({ id }) => id === selectedIds?.columnId)
@@ -83,6 +86,7 @@ export function useGamePlay(gameMode: GameMode) {
 
   const openCard = (tile: TriviaQuestionTile, column: TriviaColumn) => {
     dismissLastMove()
+    openedAtRef.current = Date.now()
     updateTileState(tile.id, 'active')
     setSelectedIds({ tileId: tile.id, columnId: column.id })
   }
@@ -102,6 +106,7 @@ export function useGamePlay(gameMode: GameMode) {
   }
 
   const score = (distributions: PointDistribution[]) => {
+    if (Date.now() - openedAtRef.current < DOUBLE_TAP_MS) return
     if (!selected || !activeParticipant) {
       toast.info(t('control:dashboard.notifications.noScoringContext'))
       return

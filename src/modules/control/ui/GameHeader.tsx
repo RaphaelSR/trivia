@@ -28,6 +28,7 @@ export function GameHeader({
 }: GameHeaderProps) {
   const { t } = useTranslation('play')
   const [scoresVisible, setScoresVisible] = useState(true)
+  const crowded = teams.length > 3
 
   return (
     <header className="bar-surface relative z-10 flex shrink-0 flex-col gap-2 border-b border-line px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:flex-row md:items-center md:gap-6 md:px-5 md:py-3">
@@ -35,7 +36,7 @@ export function GameHeader({
         type="button"
         onClick={onOpenOrder}
         title={t('turn.open')}
-        className="pressable flex min-w-0 items-center gap-3 rounded-xl text-left hover:bg-raised md:-mx-2 md:px-2 md:py-1"
+        className="pressable flex min-w-0 items-center gap-3 rounded-xl text-left hover:bg-raised md:-mx-2 md:min-w-[12rem] md:px-2 md:py-1"
       >
         {activeParticipant ? (
           <span className="shrink-0 rounded-full p-0.5" style={{ backgroundColor: activeTeam?.color }}>
@@ -59,9 +60,9 @@ export function GameHeader({
           ) : null}
         </span>
         {nextParticipant ? (
-          <span className="ml-auto shrink-0 text-right text-sm text-soft md:ml-4 md:text-left">
+          <span className={`ml-auto max-w-[40%] shrink-0 text-right text-sm text-soft md:ml-4 md:max-w-40 md:text-left ${crowded ? 'md:max-lg:hidden' : ''}`}>
             {t('turn.then')}
-            <span className="block font-semibold text-ink">{nextParticipant.name}</span>
+            <span className="block truncate font-semibold text-ink">{nextParticipant.name}</span>
           </span>
         ) : null}
       </button>
@@ -70,21 +71,21 @@ export function GameHeader({
         <button
           type="button"
           onClick={onOpenScoreboard}
-          aria-label={t('score.open')}
-          className="pressable flex min-w-0 flex-1 gap-1.5 overflow-x-auto rounded-xl md:gap-2"
+          aria-label={[t('score.open'), ...(scoresVisible ? teams.map(({ name, score }) => `${name} ${score || 0}`) : [])].join(', ')}
+          className={`pressable flex min-w-0 flex-1 rounded-xl max-md:flex-wrap ${crowded ? 'gap-0.5 lg:gap-2' : 'gap-1.5 md:gap-2'}`}
         >
           {teams.map((team) => (
             <span
               key={team.id}
               data-testid="team-score"
               data-team={team.name}
-              className={`flex min-w-[4.75rem] flex-1 flex-col md:max-w-[13rem] md:flex-none rounded-xl px-3 py-1.5 text-left md:min-w-[7rem] ${team.id === activeTeam?.id ? 'bg-raised' : ''}`}
+              className={`flex flex-1 flex-col rounded-xl py-1.5 text-left md:max-w-[13rem] ${crowded ? 'min-w-[3.75rem] px-1.5 lg:min-w-[6rem] lg:px-3' : 'min-w-[4.75rem] px-3 md:min-w-[7rem]'} ${team.id === activeTeam?.id ? 'bg-raised' : ''}`}
             >
               <span className="flex items-center gap-1.5 text-sm text-soft">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
                 <span className="truncate">{team.name}</span>
               </span>
-              <span data-testid="score-value" className="display-font text-2xl font-bold tabular-nums leading-none lg:text-3xl">
+              <span data-testid="score-value" className={`display-font font-bold tabular-nums leading-none lg:text-3xl ${crowded ? 'text-xl' : 'text-2xl'}`}>
                 {scoresVisible ? team.score || 0 : '••'}
               </span>
             </span>

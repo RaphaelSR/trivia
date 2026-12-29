@@ -10,7 +10,8 @@
 ## Sessao
 - Uma sessão contém: metadados, tema, times, participantes, board, turno ativo e histórico de mímica.
 - A partida completa ativa pode ser restaurada do armazenamento local, independentemente de login.
-- O histórico mantém no máximo 20 sessões salvas.
+- O histórico mantém no máximo 20 sessões salvas. Rascunhos vazios não contam e nunca removem uma partida com conteúdo.
+- Se o navegador ficar sem espaço, os pontos de retorno são apagados para a partida caber. Se ainda assim não couber, um aviso fica na tela até uma gravação dar certo.
 - A tela inicial oferece `Continuar` (a partida ativa deste aparelho) e `Nova partida`. Se a ativa ainda nem começou, também oferece a última em andamento. Abrir ou recarregar o jogo sem pedido explícito continua a partida ativa.
 - O jogo só pergunta qual partida abrir quando há dúvida: a conta tem outra partida ativa, uma versão mais avançada ou divergente da mesma, ou não há partida ativa no aparelho mas existem outras salvas. Nenhuma origem substitui outra antes dessa decisão.
 - `Nova partida` guarda a atual antes de criar outra. O pedido vale uma vez: recarregar não cria mais uma.
@@ -70,7 +71,7 @@
 - Uma jogada pode ter vários recebedores. O `eventLog` é a fonte do detalhamento; `answeredBy` atende às partidas antigas sem esse registro.
 
 ## Desfazer
-- `Desfazer` volta a última jogada, de pergunta ou de mímica, e pode ser repetido até o início da partida. Nunca refaz.
+- `Desfazer` volta a última jogada, de pergunta ou de mímica, e pode ser repetido até o início da partida. Nunca refaz. Depois de recarregar, alcança as últimas 29 jogadas; ao reabrir uma partida deixada por outra, as últimas 5.
 - Voltam pontos, estado das cartas, registro de jogadas e a vez. Nomes, times, filmes e perguntas editados depois da jogada ficam como estão; se o elenco mudou, a vez atual não é mexida.
 - Uma mímica `everyone` conta como uma jogada só.
 - Nas partidas salvas, funciona também depois de recarregar, a partir dos pontos de retorno guardados neste aparelho.
@@ -87,6 +88,7 @@
 
 ## Reset
 - `Jogar de novo`, a opção inicial, zera os pontos e reabre todas as cartas, com os mesmos times e perguntas.
+- Zerar uma partida encerrada abre outra, com `TriviaSession.id` novo: a que terminou continua em `Minhas partidas` e no histórico, e a nova rodada também poderá ser gravada. Na demo e em partidas em andamento, o ID é mantido.
 - Zerar só a pontuação limpa juntos o placar dos times, a mímica e o registro de jogadas. As cartas respondidas continuam respondidas.
 - Remover times remove também participantes, turnos e pontuação.
 - Remover times, participantes ou filmes leva de volta à preparação.
@@ -129,6 +131,7 @@
 - Links antigos `/claim?token=` e `/claim?game=` permanecem compatíveis.
 - Finalizar novamente a mesma partida sincronizada deve devolver o mesmo jogo normalizado, sem duplicar histórico.
 - A partida encerrada vai para o histórico 30 segundos depois da última carta, ou na hora ao sair, fechar a página ou trocar de partida. Desfazer nesse tempo cancela o envio.
+- Um envio que falhou é repetido ao abrir o jogo com a mesma conta, mesmo que outra partida esteja aberta. Importar uma partida encerrada que já está no histórico não cria outro registro.
 - Depois de enviada, desfazer muda só a partida deste aparelho. Mímicas jogadas depois do fim são acrescentadas ao histórico; nenhuma jogada já gravada muda.
 - Se o envio ao histórico falhar, ele é tentado de novo quando a mesma conta reabrir a partida neste navegador.
 - Avatar é opcional, pertence à conta e não renomeia o participante dentro de uma partida.

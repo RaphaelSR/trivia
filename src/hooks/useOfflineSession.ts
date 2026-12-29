@@ -2,11 +2,12 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
 import { createSessionRepository } from '../modules/game/infrastructure/repository.factory'
 import type { SessionHistoryMetadata, SessionRecord } from '../modules/game/infrastructure/session.repository'
-import { MAX_SESSION_HISTORY } from '../shared/constants/game'
 import { useGameMode } from './useGameMode'
 import type { TriviaSession } from '../modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
 import { notifySessionStoreChanged, subscribeSessionStore } from '@/modules/game/infrastructure/session-store-events'
+
+const SAVE_FAILED_TOAST = 'local-save-failed'
 
 export type OfflineSessionMetadata = SessionHistoryMetadata
 export type OfflineSessionData = SessionRecord
@@ -30,6 +31,7 @@ export function useOfflineSession() {
     gameMode === 'demo' ? null : sessionRepository.loadActiveSession()
   ))
   const [sessionHistory, setSessionHistory] = useState<OfflineSessionMetadata[]>(() => sessionRepository.loadSessionHistory())
+  const [saveFailed, setSaveFailed] = useState(false)
   const [storageReady, setStorageReady] = useState(true)
 
   const calculateSessionDuration = useCallback((createdAt: string): number => {
@@ -46,13 +48,24 @@ export function useOfflineSession() {
     setCurrentSession(sessionRepository.loadActiveSession())
   }, [sessionRepository])
 
-  const updateSessionHistory = useCallback((metadata: OfflineSessionMetadata) => {
-    setSessionHistory((prevHistory) => {
-      const updatedHistory = prevHistory.filter((session) => session.id !== metadata.id)
-      updatedHistory.unshift(metadata)
-      return updatedHistory.slice(0, MAX_SESSION_HISTORY)
+  // O pior erro é o silencioso: quem apresenta acharia que salvou. O aviso fica
+  // no alto, longe dos pontos, até uma gravação dar certo.
+  const reportFailure = useCallback(() => {
+    setSaveFailed(true)
+    toast.error(t('services.localSave.failed'), {
+      id: SAVE_FAILED_TOAST,
+      description: t('services.localSave.description'),
+      duration: Infinity,
+      position: 'top-center',
     })
-  }, [])
+  }, [t])
+
+  const updateSessionHistory = useCallback((metadata: OfflineSessionMetadata) => {
+    setSaveFailed(false)
+    toast.dismiss(SAVE_FAILED_TOAST)
+    const stored = sessionRepository.loadSessionHistory()
+    setSessionHistory(stored.some(({ id }) => id === metadata.id) ? stored : [metadata, ...stored])
+  }, [sessionRepository])
 
   const saveSession = useCallback((session: TriviaSession, sessionName?: string) => {
     const sessionData = sessionRepository.saveSession(session, gameMode, sessionName, currentSession)
@@ -61,17 +74,10 @@ export function useOfflineSession() {
       updateSessionHistory(sessionData.metadata)
       notifySessionStoreChanged()
     } else if (gameMode !== 'demo') {
-      // Quota do navegador cheia (ou storage indisponível): o pior erro é o
-      // silencioso — o host acharia que salvou. id fixo evita empilhar toasts
-      // a cada autosave.
-      toast.error(t('services.localSave.failed'), {
-        id: 'local-save-failed',
-        description: t('services.localSave.description'),
-        duration: 10000,
-      })
+      reportFailure()
     }
     return sessionData
-  }, [currentSession, gameMode, sessionRepository, t, updateSessionHistory])
+  }, [currentSession, gameMode, reportFailure, sessionRepository, updateSessionHistory])
 
   /** Salva uma sessão com ciclo de vida novo, sem herdar metadata da ativa. */
   const saveNewSession = useCallback((session: TriviaSession, sessionName?: string) => {
@@ -81,14 +87,10 @@ export function useOfflineSession() {
       updateSessionHistory(sessionData.metadata)
       notifySessionStoreChanged()
     } else if (gameMode !== 'demo') {
-      toast.error(t('services.localSave.failed'), {
-        id: 'local-save-failed',
-        description: t('services.localSave.description'),
-        duration: 10000,
-      })
+      reportFailure()
     }
     return sessionData
-  }, [gameMode, sessionRepository, t, updateSessionHistory])
+  }, [gameMode, reportFailure, sessionRepository, updateSessionHistory])
 
   /** Torna uma sessão local/nuvem já existente a ativa sem trocar sua identidade. */
   const activateSessionRecord = useCallback((record: OfflineSessionData) => {
@@ -109,11 +111,7 @@ export function useOfflineSession() {
     const saved = sessionRepository.saveCompleteSession(activeRecord)
     if (!saved) {
       if (gameMode !== 'demo') {
-        toast.error(t('services.localSave.failed'), {
-          id: 'local-save-failed',
-          description: t('services.localSave.description'),
-          duration: 10000,
-        })
+        reportFailure()
       }
       return null
     }
@@ -121,7 +119,7 @@ export function useOfflineSession() {
     updateSessionHistory(activeRecord.metadata)
     notifySessionStoreChanged()
     return activeRecord
-  }, [gameMode, sessionRepository, t, updateSessionHistory])
+  }, [gameMode, reportFailure, sessionRepository, updateSessionHistory])
 
   const loadSession = useCallback((sessionId: string): TriviaSession | null => {
     return sessionRepository.loadSession(sessionId)
@@ -180,6 +178,7 @@ export function useOfflineSession() {
     currentSession,
     sessionHistory,
     storageReady,
+    saveFailed,
     saveSession,
     saveNewSession,
     activateSessionRecord,

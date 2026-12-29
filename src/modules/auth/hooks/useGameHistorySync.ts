@@ -5,9 +5,10 @@ import { useTranslation } from '@/shared/i18n'
 import { isValidEmail } from '@/shared/utils/email'
 import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { isGameFinished } from '../../game/domain/board.utils'
+import { createSessionRepository } from '../../game/infrastructure/repository.factory'
 import type { TriviaSession } from '../../trivia/types'
 import { saveNormalizedGame } from '../services/normalized-history.service'
-import { clearHistoryPending, isHistoryPending, markHistoryPending } from '../services/pending-history.service'
+import { clearHistoryPending, isHistoryPending, listHistoryPending, markHistoryPending } from '../services/pending-history.service'
 
 /** Tempo para desfazer a última jogada antes de a partida virar histórico. */
 export const HISTORY_SAVE_DELAY_MS = 30_000
@@ -69,6 +70,19 @@ export function useGameHistorySync({ session, gameMode, user }: UseGameHistorySy
   }, [send])
 
   const userId = user?.id ?? null
+
+  // Ao entrar, tenta de novo as partidas que falharam e já não estão abertas.
+  const openIdRef = useRef(session.id)
+  openIdRef.current = session.id
+  useEffect(() => {
+    if (gameMode === 'demo' || !isSupabaseConfigured() || !userId) return
+    const repository = createSessionRepository('offline')
+    for (const sessionId of listHistoryPending(userId)) {
+      if (sessionId === openIdRef.current) continue
+      const saved = repository.loadSession(sessionId)
+      if (saved && isGameFinished(saved.board)) send(saved)
+    }
+  }, [gameMode, send, userId])
 
   useEffect(() => {
     if (gameMode === 'demo' || !isSupabaseConfigured() || !userId) {

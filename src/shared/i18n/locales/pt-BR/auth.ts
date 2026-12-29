@@ -175,6 +175,7 @@ export const auth = {
   services: {
     auth: {
       resendFailed: 'Não foi possível reenviar. Tente novamente em instantes.',
+      unreachable: 'Sem conexão com o servidor. Verifique a internet e tente novamente.',
       invalidCredentials: 'E-mail ou senha inválidos. Tente novamente.',
       resetRateLimit: 'Muitos e-mails em pouco tempo. Aguarde um minuto e tente novamente.',
       resetFailed: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.',
@@ -234,8 +235,8 @@ export const auth = {
       alreadyRevoked: 'Este vínculo já não estava ativo.',
     },
     localSave: {
-      failed: 'Não foi possível salvar neste navegador porque o espaço está cheio.',
-      description: 'Exclua partidas antigas em Gerenciar partidas para liberar espaço.',
+      failed: 'As últimas jogadas não foram salvas neste navegador.',
+      description: 'Não feche a página. Abra Menu, Minhas partidas, e exclua as antigas para liberar espaço.',
     },
     historySync: {
       failed: 'A partida terminou, mas não foi possível salvá-la no seu histórico.',

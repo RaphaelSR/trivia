@@ -39,6 +39,13 @@ type MimicaModalProps = {
 
 /** Um segundo toque logo depois de pontuar é engano: a vez já é de outra pessoa. */
 const DOUBLE_TAP_MS = 700
+
+/** O maior tamanho em que a palavra mais longa cabe inteira e o nome não passa da altura. */
+function nameSize(name: string): string {
+  const longestWord = Math.max(4, ...name.split(/\s+/).map((word) => word.length))
+  const lines = Math.max(Math.ceil(name.length / 12), Math.min(2, name.trim().split(/\s+/).length))
+  return `clamp(1.5rem, min(11rem, ${Math.round(100 / (longestWord * 0.66))}cqw, calc((100dvh - 27rem) / ${lines})), 11rem)`
+}
 const DEFAULT_POINTS = 50
 const DEFAULT_SECONDS = 60
 
@@ -119,14 +126,14 @@ export function MimicaModal({
   ]
 
   const scoring = active ? (
-    <div className="mx-auto grid w-full max-w-7xl gap-2">
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-2">
       <div role="group" aria-label={t('play:question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {outcomes.map(({ mode, icon: Icon, label, hint, value, tone }) => (
           <button
             key={mode}
             type="button"
             onClick={() => score(mode, value)}
-            className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 ${tone}`}
+            className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 [@media(max-height:480px)]:min-h-11 [@media(max-height:480px)]:py-1 ${tone}`}
           >
             <Icon size={22} className="shrink-0" />
             <span className="text-left leading-tight">
@@ -136,19 +143,19 @@ export function MimicaModal({
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 [@media(max-height:480px)]:flex-nowrap">
         {others.length ? (
-          <div role="group" aria-label={t('mimica.stolen')} className="flex flex-wrap items-center gap-2">
-            <span className="text-soft max-sm:w-full">{t('mimica.stolen')}</span>
+          <div role="group" aria-label={t('mimica.stolen')} className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:overflow-x-auto sm:flex-wrap [@media(max-height:480px)]:flex-1 [@media(max-height:480px)]:flex-nowrap [@media(max-height:480px)]:overflow-x-auto">
+            <span className="shrink-0 text-soft">{t('mimica.stolen')}</span>
             {others.map((team) => (
-              <Button key={team.id} variant="outline" onClick={() => score('steal', points, team.id)} className="max-w-full">
+              <Button key={team.id} variant="outline" onClick={() => score('steal', points, team.id)} className="max-w-[14rem] shrink-0">
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
                 <span className="truncate">{team.name}</span>
               </Button>
             ))}
           </div>
         ) : null}
-        <div className="flex items-center gap-1 sm:ml-auto">
+        <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
           <Button variant="ghost" size="icon" aria-label={t('mimica.decreasePoints')} disabled={points <= 10} onClick={() => setPoints(points - 10)}>
             <Minus size={18} />
           </Button>
@@ -176,10 +183,10 @@ export function MimicaModal({
         ) : undefined}
       >
         {active ? (
-          <div className="mx-auto grid min-h-full max-w-7xl grid-rows-[1fr_auto] gap-4 lg:grid-cols-[1.7fr_1fr] lg:grid-rows-1">
+          <div className="mx-auto grid min-h-full max-w-7xl grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto] gap-4 lg:grid-cols-[1.7fr_1fr] lg:grid-rows-1 [@media(max-height:600px)]:gap-2 [@media(max-height:480px)_and_(min-width:560px)]:grid-cols-[1.7fr_1fr] [@media(max-height:480px)_and_(min-width:560px)]:grid-rows-1">
             <div
               key={turnNumber}
-              className="enter-rise flex min-w-0 flex-col items-center justify-center gap-3 rounded-3xl px-4 py-6 text-center"
+              className="enter-rise flex min-w-0 flex-col items-center justify-center gap-3 rounded-3xl px-4 py-6 text-center [container-type:inline-size] [@media(max-height:600px)]:gap-0 [@media(max-height:600px)]:py-2"
               style={activeTeam ? { backgroundColor: activeTeam.color, color: readableOn(activeTeam.color) } : undefined}
             >
               {participantIdentities[active.id]?.avatarUrl ? (
@@ -187,13 +194,14 @@ export function MimicaModal({
               ) : null}
               <p
                 data-testid="mimica-active-participant"
-                className="display-font max-w-full text-balance text-[clamp(3.5rem,10vw,11rem)] font-bold leading-none [overflow-wrap:anywhere]"
+                className="display-font max-w-full text-balance font-bold leading-none [overflow-wrap:anywhere]"
+                style={{ fontSize: nameSize(active.name) }}
               >
                 {active.name}
               </p>
-              <p className="text-xl font-semibold sm:text-3xl">{activeTeam?.name}</p>
+              <p className="max-w-full truncate text-xl font-semibold sm:text-3xl [@media(max-height:600px)]:text-base">{activeTeam?.name}</p>
             </div>
-            <div className="flex min-w-0 flex-col items-center justify-center gap-4 text-center">
+            <div className="flex min-w-0 flex-col items-center justify-center gap-4 text-center [@media(max-height:600px)]:gap-1">
               <QuestionTimer key={turnNumber} large initialSeconds={seconds} onTimeEdit={setSeconds} />
               <div>
                 {next ? <p className="text-lg font-semibold sm:text-xl">{t('mimica.next', { name: next.name })}</p> : null}
@@ -224,6 +232,8 @@ export function MimicaModal({
               type="button"
               aria-pressed={orderMode === mode}
               onClick={() => {
+                // Alternar já em uso não tem o que mudar; embaralhar de novo, sim.
+                if (mode === orderMode && mode === 'alternate') return
                 setOrder(arrange(mode))
                 setStart({ mode: start.mode, after: last?.id })
               }}

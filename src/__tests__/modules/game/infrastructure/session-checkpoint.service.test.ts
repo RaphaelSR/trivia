@@ -86,14 +86,19 @@ describe('session-checkpoint.service', () => {
     expect(list[0].label).toBe('Antes de remover Interestelar')
   })
 
-  it('poda checkpoints de OUTRAS sessões ao salvar (quota do localStorage)', () => {
-    saveCheckpoint(makeSession('sess-antiga'), 'Antes de algo')
-    expect(listCheckpoints('sess-antiga')).toHaveLength(1)
-
+  it('da partida anterior guarda só os últimos retornos; das mais antigas, nenhum', () => {
+    let now = Date.parse('2026-01-01T00:00:00.000Z')
+    const clock = jest.spyOn(Date.prototype, 'toISOString').mockImplementation(() => String((now += 1)))
+    saveCheckpoint(makeSession('sess-velha'), 'Antes')
+    for (let move = 0; move < 8; move += 1) {
+      saveCheckpoint({ ...makeSession('sess-anterior'), title: `jogada ${move}` }, `Antes ${move}`)
+    }
     saveCheckpoint(makeSession('sess-nova'), 'Antes de outra coisa')
+    clock.mockRestore()
 
     expect(listCheckpoints('sess-nova')).toHaveLength(1)
-    expect(listCheckpoints('sess-antiga')).toEqual([])
+    expect(listCheckpoints('sess-anterior').map(({ label }) => label)).toEqual(['Antes 7', 'Antes 6', 'Antes 5', 'Antes 4', 'Antes 3'])
+    expect(listCheckpoints('sess-velha')).toEqual([])
   })
 
   it('clearCheckpoints remove o buffer da sessão', () => {

@@ -23,6 +23,8 @@ jest.mock('@/shared/services/supabase.client', () => ({
 import { act, renderHook } from '@testing-library/react'
 import { HISTORY_SAVE_DELAY_MS, useGameHistorySync } from '@/modules/auth/hooks/useGameHistorySync'
 import { saveNormalizedGame } from '@/modules/auth/services/normalized-history.service'
+import { listHistoryPending, markHistoryPending } from '@/modules/auth/services/pending-history.service'
+import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { isSupabaseConfigured } from '@/shared/services/supabase.client'
 import type { TriviaSession } from '@/modules/trivia/types'
 import type { User } from '@supabase/supabase-js'
@@ -425,4 +427,18 @@ describe('useGameHistorySync — depois da última carta', () => {
     unmount()
     expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
   })
+})
+
+it('ao entrar, reenvia uma partida que falhou e já não está aberta', async () => {
+  const failed = makeSession({ id: 'sess-falhou' })
+  localStorage.setItem(STORAGE_KEYS.sessionById(failed.id), JSON.stringify({ metadata: { id: failed.id }, session: failed }))
+  markHistoryPending(failed.id, fakeUser.id)
+  mockSaveNormalizedGame.mockResolvedValue('game-1')
+
+  renderHook(() => useGameHistorySync({ session: makeSession({ id: 'sess-nova', board: [] }), gameMode: 'offline', user: fakeUser }))
+  await act(async () => {})
+
+  expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
+  expect(mockSaveNormalizedGame.mock.calls[0][0].id).toBe('sess-falhou')
+  expect(listHistoryPending(fakeUser.id)).toEqual([])
 })

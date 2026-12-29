@@ -80,7 +80,7 @@ export function Modal({
           placement === 'full' && 'enter-rise h-dvh bg-ground',
         )}
       >
-        <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 sm:px-6 sm:pt-5">
+        <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 sm:px-6 sm:pt-5 [@media(max-height:480px)]:pb-0 [@media(max-height:480px)]:pt-1">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-xl font-bold leading-tight sm:text-2xl">{title}</h2>
             {description ? <p id={descriptionId} className="mt-1 text-sm text-soft">{description}</p> : null}
@@ -96,7 +96,7 @@ export function Modal({
           {children}
         </div>
         {footer ? (
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 [@media(max-height:480px)]:py-2">
             {footer}
           </footer>
         ) : null}

@@ -7,6 +7,8 @@ import type { SessionHistoryMetadata, SessionRecord, SessionRepository } from '.
 import { i18n } from '@/shared/i18n'
 import { isLegacyCompleteSessionId, upgradeLegacyCompleteSessionId } from '../domain/session-id'
 import { repairSessionShape } from '../domain/session-repair'
+import { hasMeaningfulSessionData } from '../domain/session-start'
+import { releaseCheckpointSpace } from './session-checkpoint.service'
 
 export type SessionStorageKeys = {
   active: string
@@ -132,16 +134,32 @@ export class LocalSessionRepository implements SessionRepository {
     const history = this.loadSessionHistory().filter((item) => item.id !== id && item.id !== replacedId)
     history.unshift(record.metadata)
 
-    const saved = storageService.setJson(this.keys.byId(id), record) &&
-      storageService.setJson(this.keys.history, history.slice(0, MAX_SESSION_HISTORY)) &&
+    const kept = this.withinLimit(history, record)
+    const write = () => storageService.setJson(this.keys.byId(id), record) &&
+      storageService.setJson(this.keys.history, kept) &&
       storageService.setJson(this.keys.active, record)
-    if (!saved) return false
+    if (!write() && !(releaseCheckpointSpace() && write())) return false
 
-    for (const pruned of history.slice(MAX_SESSION_HISTORY)) {
+    for (const pruned of history.filter((item) => !kept.includes(item))) {
       storageService.remove(this.keys.byId(pruned.id))
     }
     if (replacedId) storageService.remove(this.keys.byId(replacedId))
     return true
+  }
+
+  /**
+   * O limite conta partidas com conteúdo. Um rascunho vazio nunca empurra uma
+   * partida de verdade para fora: ele é o primeiro a sair.
+   */
+  private withinLimit(history: SessionHistoryMetadata[], record: SessionRecord): SessionHistoryMetadata[] {
+    if (history.length <= MAX_SESSION_HISTORY) return history
+    const isDraft = ({ id }: SessionHistoryMetadata) => {
+      if (id === record.metadata.id) return !hasMeaningfulSessionData(record.session)
+      const stored = storageService.getJson<SessionRecord | null>(this.keys.byId(id), null)
+      return Boolean(stored?.session) && !hasMeaningfulSessionData(repairSessionShape(stored?.session))
+    }
+    const games = history.filter((item) => !isDraft(item)).slice(0, MAX_SESSION_HISTORY)
+    return history.filter((item) => item.id === record.metadata.id || games.includes(item))
   }
 
   /**

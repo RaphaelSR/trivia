@@ -14,6 +14,11 @@ export function isHistoryPending(sessionId: string, userId: string): boolean {
   return read()[sessionId] === userId
 }
 
+/** Partidas que terminaram nesta conta e ainda não chegaram ao histórico. */
+export function listHistoryPending(userId: string): string[] {
+  return Object.entries(read()).flatMap(([sessionId, owner]) => owner === userId ? [sessionId] : [])
+}
+
 export function markHistoryPending(sessionId: string, userId: string): void {
   storageService.setJson(STORAGE_KEYS.pendingHistory, { ...read(), [sessionId]: userId })
 }
