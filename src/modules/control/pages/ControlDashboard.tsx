@@ -374,7 +374,10 @@ export function ControlDashboard() {
         {dialog === 'teams' ? (
           <TeamsManagementModal
             isOpen
-            onClose={closeDialog}
+            onClose={() => {
+              teams.discard()
+              closeDialog()
+            }}
             teamDrafts={teamDrafts}
             canSave={teams.canSave}
             onAddTeam={teams.addTeam}

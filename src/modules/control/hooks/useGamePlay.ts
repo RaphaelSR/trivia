@@ -12,7 +12,11 @@ import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
 
 const LAST_MOVE_TOAST = 'last-move'
-export const dismissLastMove = () => { toast.dismiss(LAST_MOVE_TOAST) }
+const UNDONE_TOAST = 'move-undone'
+export const dismissLastMove = () => {
+  toast.dismiss(LAST_MOVE_TOAST)
+  toast.dismiss(UNDONE_TOAST)
+}
 
 /** O que acontece durante a rodada: abrir carta, pontuar, sortear e desfazer. */
 export function useGamePlay(gameMode: GameMode) {
@@ -60,7 +64,7 @@ export function useGamePlay(gameMode: GameMode) {
     }
     setSelectedIds(null)
     restoreSession(undoLastMove(current, target))
-    toast.success(t('undo.done'))
+    toast.success(t('undo.done'), { id: UNDONE_TOAST })
   }
 
   const announce = (message: string, position?: 'top-center') => toast.success(message, {

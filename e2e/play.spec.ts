@@ -102,6 +102,35 @@ test('nova partida guarda a anterior e não traz os times dela', async ({ game, 
   expect((await game.activeRecord())!.session.id).toBe(second)
   expect(second).not.toBe(first)
   expect(Object.keys(await game.gameStorage())).toContain(`trivia-session-${first}`)
+
+  // Tocar em "Nova partida" sem querer não esconde a que estava em andamento.
+  await page.getByRole('button', { name: 'Voltar ao início' }).click()
+  await page.getByRole('link', { name: /^Continuar/ }).click()
+  await expect(game.answeredCards()).toHaveCount(1)
+  expect((await game.activeRecord())!.session.id).toBe(first)
+})
+
+test('sair logo depois de editar já oferece continuar', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await page.getByRole('button', { name: 'Voltar ao início' }).click()
+  await expect(page.getByRole('link', { name: /^Continuar/ })).toBeVisible()
+})
+
+test('importar o mesmo arquivo no meio da partida não reabre cartas', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.importQuestions(libraryFile)
+  await game.startButton().click()
+  await game.answerCard()
+  const total = await page.locator('.board-card').count()
+  await game.openMenu('Filmes e perguntas')
+  await page.locator('input[type="file"]').setInputFiles(libraryFile)
+  await page.getByRole('button', { name: 'Adicionar ao quadro' }).click()
+  await expect(page.getByText(/^Importação concluída/).last()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(game.answeredCards()).toHaveCount(1)
+  await expect(page.locator('.board-card')).toHaveCount(total)
 })
 
 test('times do exemplo não vazam para a partida nova', async ({ game, page }) => {

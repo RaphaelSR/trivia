@@ -11,7 +11,7 @@
 - Uma sessão contém: metadados, tema, times, participantes, board, turno ativo e histórico de mímica.
 - A partida completa ativa pode ser restaurada do armazenamento local, independentemente de login.
 - O histórico mantém no máximo 20 sessões salvas.
-- A tela inicial oferece `Continuar` (a partida ativa deste aparelho) e `Nova partida`. Abrir ou recarregar o jogo sem pedido explícito continua a partida ativa.
+- A tela inicial oferece `Continuar` (a partida ativa deste aparelho) e `Nova partida`. Se a ativa ainda nem começou, também oferece a última em andamento. Abrir ou recarregar o jogo sem pedido explícito continua a partida ativa.
 - O jogo só pergunta qual partida abrir quando há dúvida: a conta tem outra partida ativa, uma versão mais avançada ou divergente da mesma, ou não há partida ativa no aparelho mas existem outras salvas. Nenhuma origem substitui outra antes dessa decisão.
 - `Nova partida` guarda a atual antes de criar outra. O pedido vale uma vez: recarregar não cria mais uma.
 - Cada partida nova recebe um `TriviaSession.id` exclusivo. Criar uma partida não reseta nem reaproveita o ID da anterior; o estado anterior permanece como sessão salva.
@@ -110,6 +110,7 @@
 - `demo` usa PIN padrão fixo.
 - A partida completa pode sobrescrever o PIN pelo repositório correspondente.
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
+- Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
 
 ## Conta e reivindicação
 - Conta, claim e avatar não fazem parte de `TriviaSession` e nunca alteram pontuação, turnos ou alternância.

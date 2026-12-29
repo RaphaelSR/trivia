@@ -165,7 +165,7 @@ export function QuestionLibraryModal({
           <input
             ref={fileRef}
             type="file"
-            accept=".json,.txt,application/json"
+            accept=".json,application/json"
             hidden
             data-testid="library-file"
             onChange={(event) => {

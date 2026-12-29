@@ -17,6 +17,9 @@ type SetupQuestionsProps = {
   onEdit: () => void
 }
 
+const countQuestions = (films: Array<{ questions: unknown[] }>) =>
+  films.reduce((sum, { questions }) => sum + questions.length, 0)
+
 const sameFilm = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 export function SetupQuestions({ board, onImport, onRemoveFilm, onPaste, onEdit }: SetupQuestionsProps) {
@@ -26,12 +29,15 @@ export function SetupQuestions({ board, onImport, onRemoveFilm, onPaste, onEdit 
   const openFile = async (file: File | undefined) => {
     if (!file) return
     try {
-      const { films } = importFilmsWithQuestions(JSON.parse(await file.text()), board)
+      const data = JSON.parse(await file.text())
+      const films = importFilmsWithQuestions(data, board).films.filter(({ questions }) => questions.length > 0)
       if (!films.length) throw new Error('empty')
       onImport(films.map(({ name, questions }) => ({
         column: { film: name },
         tiles: questions.map((question) => ({ ...question, film: name, state: 'available' as const })),
       })))
+      const skipped = countQuestions(data.films) - countQuestions(films)
+      if (skipped > 0) toast.warning(t('setup.fileSkipped', { count: skipped }))
     } catch {
       toast.error(t('setup.fileError'))
     }

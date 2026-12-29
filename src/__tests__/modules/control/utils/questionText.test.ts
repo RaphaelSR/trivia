@@ -38,3 +38,12 @@ it('aceita nome de filme que começa com número, mesmo depois de uma resposta',
 it('não inventa filme quando o texto não segue o formato', () => {
   expect(parseQuestionText('qualquer coisa\n1. pergunta\nresposta').films).toEqual([])
 })
+
+it('número decimal na resposta não vira outra pergunta', () => {
+  const { films, unanswered } = parseQuestionText('Pi\n\nNível 10\n1. Quanto é pi?\n3.14 aproximadamente\n2.Sem espaço?\nSim')
+  expect(films[0].questions).toEqual([
+    { points: 10, question: 'Quanto é pi?', answer: '3.14 aproximadamente' },
+    { points: 10, question: 'Sem espaço?', answer: 'Sim' },
+  ])
+  expect(unanswered).toEqual([])
+})

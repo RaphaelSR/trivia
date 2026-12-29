@@ -147,6 +147,8 @@ export const play = {
     needQuestions: 'Falta escolher as perguntas',
     summary: '{{players}} · {{questions}}',
     fileError: 'Não consegui ler este arquivo. Use um arquivo exportado pelo Trivia.',
+    fileSkipped_one: '{{count}} pergunta ficou de fora: falta texto, nome do filme ou pontos válidos.',
+    fileSkipped_other: '{{count}} perguntas ficaram de fora: falta texto, nome do filme ou pontos válidos.',
     exit: 'Voltar ao início',
   },
   home: {

@@ -24,6 +24,8 @@ import {
 } from '../utils/sessionUtils'
 import { i18n, useTranslation } from '@/shared/i18n'
 
+const REMOVED_TEAM_TOAST = 'team-removed'
+
 function toDrafts(teams: TriviaTeam[], participants: TriviaParticipant[]): TeamDraft[] {
   return teams.map((team) => ({
     id: team.id,
@@ -98,6 +100,7 @@ export function useTeamManagement(
     setTeamDrafts(removeTeamDraft(teamDrafts, teamId))
     if (previous.find(({ id }) => id === teamId)?.members.length) {
       toast(t('teams.notifications.removed'), {
+        id: REMOVED_TEAM_TOAST,
         action: { label: t('play:actions.undo'), onClick: () => setTeamDrafts(previous) },
       })
     }
@@ -140,7 +143,13 @@ export function useTeamManagement(
     setTeamDrafts((prev) => prev.length ? prev : [createNewTeamDraft(0), createNewTeamDraft(1)])
   }, [setTeamDrafts])
 
-  /** Descarta o rascunho e volta aos times da partida. */
+  /** Fechar sem salvar: o rascunho volta a ser o elenco da partida. */
+  const discard = () => {
+    toast.dismiss(REMOVED_TEAM_TOAST)
+    setTeamDrafts(toDrafts(teams, participants))
+  }
+
+  /** Esvazia o rascunho para preparar outros times. */
   const reset = useCallback(() => {
     ownSaveRef.current = null
     setTeamDrafts([])
@@ -154,7 +163,9 @@ export function useTeamManagement(
 
     ownSaveRef.current = silent ? { teams: newTeams, participants: newParticipants } : null
     updateTeamsAndParticipants(newTeams, newParticipants, newTurnSequence)
-    if (!silent) toast.success(t('teams.notifications.saved'))
+    if (silent) return
+    toast.dismiss(REMOVED_TEAM_TOAST)
+    toast.success(t('teams.notifications.saved'))
   }
 
   const replaceTeamDrafts = (drafts: TeamDraft[]) => {
@@ -174,6 +185,7 @@ export function useTeamManagement(
     updateParticipant,
     moveParticipant,
     startWithTwoTeams,
+    discard,
     reset,
     saveTeams,
     replaceTeamDrafts,

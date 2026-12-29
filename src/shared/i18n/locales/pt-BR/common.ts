@@ -54,6 +54,7 @@ export const common = {
     player_other: '{{count}} jogadores',
     point_one: '{{count}} ponto',
     point_other: '{{count}} pontos',
+    question_zero: '0 perguntas',
     question_one: '{{count}} pergunta',
     question_other: '{{count}} perguntas',
     team_one: '{{count}} time',

@@ -176,7 +176,7 @@ export const game = {
       invalidFormat: 'Este arquivo não tem o formato do Trivia. Use um arquivo exportado por aqui.',
       unnamedFilm: 'Há um filme sem nome.',
       filmWithoutQuestions: '“{{film}}” não tem perguntas.',
-      existingFilm: '“{{film}}” já está no quadro. As perguntas dele serão trocadas.',
+      existingFilm: '“{{film}}” já está no quadro. As perguntas serão atualizadas; as já jogadas ficam como estão.',
       questionWithoutText: 'Uma pergunta sem texto de “{{film}}” ficará de fora.',
       invalidPoints: 'Uma pergunta de “{{film}}” ficará de fora: {{points}} pontos não vale.',
     },

@@ -49,3 +49,12 @@ it('editar os nomes mantém os pontos', () => {
   act(() => result.current.saveTeams())
   expect(update.mock.calls[0][0][0]).toMatchObject({ id: 'a', name: 'Pipoca doce', score: 30 })
 })
+
+it('fechar sem salvar devolve o elenco da partida', () => {
+  const { result, update, drafts } = setup(saved)
+  act(() => result.current.removeTeam('a'))
+  expect(drafts()).toEqual([])
+  act(() => result.current.discard())
+  expect(drafts().map(({ name, members }) => [name, members.length])).toEqual([['Pipoca', 1]])
+  expect(update).not.toHaveBeenCalled()
+})

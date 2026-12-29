@@ -1,13 +1,16 @@
 import { CircleUser, Cloud, Palette, Play, Plus } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useThemeMode } from '@/app/providers/useThemeMode'
 import { buttonClasses } from '@/components/ui/button-classes'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useMyProfileIdentity } from '@/modules/auth/hooks/useMyProfileIdentity'
-import { hasMeaningfulSessionData, summarizeSessionStart } from '@/modules/game/domain/session-start'
+import { summarizeSessionStart } from '@/modules/game/domain/session-start'
+import { findResumableSessions } from '@/modules/game/infrastructure/resumable-sessions'
 import { createSessionRepository } from '@/modules/game/infrastructure/repository.factory'
+import { subscribeSessionStore } from '@/modules/game/infrastructure/session-store-events'
+import type { SessionRecord } from '@/modules/game/infrastructure/session.repository'
 import type { TriviaSession } from '@/modules/trivia/types'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
 import { ThemeBackground } from '@/shared/components/ThemeBackground'
@@ -36,9 +39,13 @@ export function LandingPage() {
     ?? user?.email?.split('@')[0]
     ?? t('common:account.label')
 
-  const saved = useMemo(() => {
-    const record = createSessionRepository('offline').loadActiveSession()
-    return record && hasMeaningfulSessionData(record.session) ? record : null
+  const [resumable, setResumable] = useState(findResumableSessions)
+  const saved = resumable.length > 0
+  // Ao sair do jogo, a última gravação pode terminar depois desta tela abrir.
+  useEffect(() => {
+    const refresh = () => setResumable(findResumableSessions())
+    refresh()
+    return subscribeSessionStore(refresh)
   }, [])
 
   // A cópia de uma partida do histórico vira a partida ativa deste aparelho.
@@ -79,7 +86,7 @@ export function LandingPage() {
           <p className="mt-5 max-w-[24ch] text-balance text-xl leading-snug text-soft sm:text-2xl">{t('home.tagline')}</p>
 
           <div className="mt-8 grid max-w-md gap-3">
-            {saved ? <ContinueGame session={saved.session} updatedAt={saved.metadata.lastModified} locale={i18n.resolvedLanguage} /> : null}
+            {resumable.map((record) => <ContinueGame key={record.session.id} record={record} locale={i18n.resolvedLanguage} />)}
             <Link
               to={GAME}
               state={{ start: 'new' }}
@@ -112,9 +119,10 @@ export function LandingPage() {
   )
 }
 
-type ContinueGameProps = { session: TriviaSession; updatedAt: string; locale?: string }
+type ContinueGameProps = { record: SessionRecord; locale?: string }
 
-function ContinueGame({ session, updatedAt, locale }: ContinueGameProps) {
+function ContinueGame({ record, locale }: ContinueGameProps) {
+  const { session, metadata: { lastModified: updatedAt } } = record
   const { t } = useTranslation(['play', 'common'])
   const { answered, totalQuestions } = summarizeSessionStart(session)
   const date = new Date(updatedAt)
@@ -124,6 +132,11 @@ function ContinueGame({ session, updatedAt, locale }: ContinueGameProps) {
     <Link
       to={GAME}
       state={{ start: 'continue' }}
+      onClick={(event) => {
+        const repository = createSessionRepository('offline')
+        const isActive = repository.loadActiveSession()?.session.id === session.id
+        if (!isActive && !repository.saveCompleteSession(record)) event.preventDefault()
+      }}
       aria-label={t('home.continueTitle', { title: session.title })}
       className="pressable group rounded-3xl bg-accent p-5 text-on-accent"
     >

@@ -11,7 +11,8 @@ export type ParsedQuestionText = {
 
 // Aceita os três idiomas previstos: o texto pode ter sido escrito em outro.
 const LEVEL = /^(?:nível|nivel|level)\s+(\d{1,3})\b/i
-const QUESTION = /^\d+[.)]\s*\u2060?\s*(.+)/
+// "3.14" é um número dentro da resposta, não a pergunta 3.
+const QUESTION = /^\d+[.)](?!\d)\s*\u2060?\s*(.+)/
 const ANSWER_PREFIX = /^(?:r|resposta|respuesta|answer)\s*[:.]\s*/i
 /** Marcas de lista, negrito e emoji antes do nome do filme. */
 const DECORATION = /^[^\p{L}\p{N}]+|[\s*_:]+$/gu
