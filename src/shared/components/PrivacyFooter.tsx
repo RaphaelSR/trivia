@@ -9,7 +9,7 @@ export function PrivacyFooter() {
 
   return (
     <footer className="relative z-10 flex justify-center px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      <Button variant="ghost" size="sm" onClick={openPrivacyChoices}>{t('privacy')}</Button>
+      <Button variant="ghost" size="sm" className="bg-panel/90" onClick={openPrivacyChoices}>{t('privacy')}</Button>
     </footer>
   )
 }

@@ -157,13 +157,14 @@
 - Sugestões externas de título e ano são opcionais; qualquer falha do provedor deve ser ignorada sem impedir a inclusão manual ou o sorteio.
 
 ## Tema e interface
-- Temas válidos: `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil`, `easter`, `world-cup-2026`, `kawaii`, `neon-city`, `storybook`, `web-city`, `deep-space`, `midnight-cinema`, `underwater`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `enchanted-kingdom`, `starfighter-battle`, `moonlit-liner`, `castaway-island` e `family-noir`.
+- Temas válidos: `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil`, `argentina`, `portugal`, `mexico`, `japan`, `france`, `italy`, `womens-cup-2027`, `world-cup-2026`, `eclipse-2027`, `song-festival-2027`, `flower-expo-2027`, `expo-belgrade-2027`, `pan-american-2027`, `athletics-2027`, `basketball-2027`, `rugby-2027`, `cricket-2027`, `carnival`, `easter`, `sao-joao`, `halloween`, `christmas`, `new-year`, `kawaii`, `storybook`, `enchanted-kingdom`, `underwater`, `neon-city`, `web-city`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `starfighter-battle`, `deep-space`, `midnight-cinema`, `moonlit-liner`, `castaway-island`, `family-noir`, `desert-worms`, `dinosaur-island`, `living-moon`, `giant-monsters`, `magic-school`, `epic-quest`, `pirate-sea`, `folding-city`, `black-hole`, `forest-spirits`, `toy-room`, `ice-kingdom`, `greek-odyssey`, `hero-league` e `pink-world`.
 - `src/shared/constants/theme.ts` é o catálogo canônico de temas e a única fonte do seletor.
-- O catálogo separa explicitamente estilos `classic`, ambientes `animated`, mundos `game` e cenas `cinema`; nomes e arte dos cenários inspirados em gêneros devem permanecer originais, sem marcas, personagens ou retratos identificáveis de obras existentes.
-- Temas com cenário são decorativos, locais e independentes do estado do jogo. Falha visual ou movimento reduzido não altera board, pontuação, turnos ou persistência.
-- Animações devem respeitar `prefers-reduced-motion`, manter contraste das superfícies e não depender de assets remotos.
+- O catálogo é dividido em `essential` (dia a dia), `country` (países), `event` (grandes eventos), `party` (festas), `dream` (fantasia), `game` (mundos de jogo) e `cinema`. Nomes e arte são originais: sem marcas, logotipos, mascotes, troféus ou personagens de obras e competições existentes.
+- O id de um tema fica gravado no navegador de quem o escolheu: temas podem ganhar outra arte, mas nunca são renomeados ou removidos.
+- Cenários são decorativos e locais. Eles podem comemorar um acerto ou o fim da partida, mas só recebem o aviso: falha visual ou movimento reduzido não altera board, pontuação, turnos ou persistência.
+- Animações respeitam `prefers-reduced-motion` e a opção de efeitos visuais (completos, suaves ou parados; parado mostra a cena imóvel), não piscam mais de 3 vezes por segundo e não dependem de assets remotos.
 - Controles com fundo `--color-primary` devem usar `--color-on-primary`, mantendo contraste AA em todo o catálogo.
-- Cenários procedurais devem limitar densidade no mobile, limitar o DPR, pausar em aba oculta e evitar qualquer efeito sobre timers ou a frequência de persistência do jogo.
+- Cenários limitam densidade no celular e resolução em telas grandes, baixam a qualidade sozinhos em aparelhos lentos, pausam em aba oculta e não afetam timers nem a gravação do jogo.
 - O tema inicial continua sendo `light`; a escolha explícita continua persistida localmente.
 - Avatar é identidade da conta, fora de `TriviaSession`: quando existir, aparece no acesso à conta e nos contextos compartilhados; sem foto ou em falha de rede, a interface usa iniciais.
 

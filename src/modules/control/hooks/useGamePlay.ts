@@ -7,6 +7,7 @@ import { releaseActiveTiles } from '@/modules/game/domain/board.utils'
 import { findUndoTarget, undoLastMove } from '@/modules/game/domain/undo'
 import { listCheckpoints } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { playSound } from '@/shared/services/audio.service'
+import { emitThemeMoment } from '@/shared/theme/theme-moments'
 import type { MimicaScoringMode } from '@/shared/types/game'
 import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
@@ -87,6 +88,7 @@ export function useGamePlay(gameMode: GameMode) {
   const openCard = (tile: TriviaQuestionTile, column: TriviaColumn) => {
     dismissLastMove()
     openedAtRef.current = Date.now()
+    emitThemeMoment('card-open')
     updateTileState(tile.id, 'active')
     setSelectedIds({ tileId: tile.id, columnId: column.id })
   }
@@ -114,10 +116,13 @@ export function useGamePlay(gameMode: GameMode) {
     if (distributions.length === 0) {
       voidQuestion(selected.tile.id, activeParticipant.id, activeParticipant.teamId ?? activeTeam?.id ?? '')
       playSound('wrong')
+      emitThemeMoment('wrong')
       announce(t('question.voided'))
     } else {
       awardTile(selected.tile.id, distributions, activeParticipant.id)
-      playSound(distributions.some(({ teamId }) => teamId === activeTeam?.id) ? 'correct' : 'wrong')
+      const outcome = distributions.some(({ teamId }) => teamId === activeTeam?.id) ? 'correct' : 'wrong'
+      playSound(outcome)
+      emitThemeMoment(outcome)
       announce(distributions.map(({ teamId, participantId, points }) => t('question.awarded', {
         points,
         recipient: participants.find(({ id }) => id === participantId)?.name
@@ -148,6 +153,7 @@ export function useGamePlay(gameMode: GameMode) {
     const amount = t('common:entities.point', { count: points })
     // Embaixo ficam os botões de pontuar a próxima mímica.
     const announceMimica = (message: string) => announce(message, 'top-center')
+    emitThemeMoment(mode === 'void' ? 'wrong' : 'correct')
 
     switch (mode) {
       case 'full-current':

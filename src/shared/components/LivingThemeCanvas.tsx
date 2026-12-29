@@ -1,72 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSoundSettings } from '@/hooks/useSoundSettings'
 import { playThemeAudioEvent } from '@/shared/services/audio.service'
 import { mountLivingScene } from '@/shared/theme/living/engine'
-import {
-  getLivingSceneDefinition,
-  type LivingTheme,
-} from '@/shared/theme/living/registry'
+import { LIVING_SCENE_REGISTRY } from '@/shared/theme/living/registry'
 import type { LivingSceneRenderer } from '@/shared/theme/living/types'
+import { onThemeMoment } from '@/shared/theme/theme-moments'
+import type { ThemeMode } from '@/shared/types/game'
 
-export type { LivingTheme } from '@/shared/theme/living/registry'
-
-export function LivingThemeCanvas({ theme }: { theme: LivingTheme }) {
+export function LivingThemeCanvas({ theme }: { theme: ThemeMode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { settings } = useSoundSettings()
-  const registration = getLivingSceneDefinition(theme)
-  const [loadedScene, setLoadedScene] = useState<{
-    theme: LivingTheme
-    renderer: LivingSceneRenderer
-  } | null>(null)
-  const renderer = loadedScene?.theme === theme ? loadedScene.renderer : null
-  const handleAudioEvent = useCallback(
-    (event: Parameters<typeof playThemeAudioEvent>[1]) => {
-      playThemeAudioEvent(theme, event)
-    },
-    [theme],
-  )
+  const { settings: { visualEffects } } = useSoundSettings()
+  const [loaded, setLoaded] = useState<{ theme: ThemeMode; renderer: LivingSceneRenderer } | null>(null)
+  const renderer = loaded?.theme === theme ? loaded.renderer : null
 
   useEffect(() => {
-    if (!registration || settings.visualEffects === 'still') return
     let cancelled = false
-
-    void registration.loadRenderer().then(
-      (nextRenderer) => {
-        if (!cancelled) setLoadedScene({ theme, renderer: nextRenderer })
+    // Sem a cena, o fundo do tema continua no lugar.
+    void LIVING_SCENE_REGISTRY[theme].loadRenderer().then(
+      (next) => {
+        if (!cancelled) setLoaded({ theme, renderer: next })
       },
       () => undefined,
     )
-
     return () => {
       cancelled = true
     }
-  }, [registration, settings.visualEffects, theme])
+  }, [theme])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !registration || !renderer || settings.visualEffects === 'still') return
-    return mountLivingScene(canvas, {
-      seed: registration.seed,
-      layer: registration.layer,
-      renderer,
-    }, {
-      motionMode: settings.visualEffects === 'ambient' ? 'ambient' : 'full',
-      onAudioEvent: handleAudioEvent,
+    if (!canvas || !renderer) return
+    return mountLivingScene(canvas, { seed: LIVING_SCENE_REGISTRY[theme].seed, renderer }, {
+      motionMode: visualEffects,
+      onAudioEvent: (event) => playThemeAudioEvent(theme, event),
+      subscribeMoments: onThemeMoment,
     })
-  }, [handleAudioEvent, registration, renderer, settings.visualEffects])
+  }, [renderer, theme, visualEffects])
 
-  if (!registration || !renderer || settings.visualEffects === 'still') return null
-
-  return (
-    <canvas
-      ref={canvasRef}
-      data-living-scene={theme}
-      data-motion-mode={settings.visualEffects}
-      className={
-        registration.layer === 'full'
-          ? 'absolute inset-0 h-full w-full'
-          : 'absolute inset-0 z-[2] h-full w-full'
-      }
-    />
-  )
+  // A chave dá um canvas novo a cada tema: nada do cenário anterior fica no contexto.
+  return renderer ? <canvas key={theme} ref={canvasRef} data-living-scene={theme} data-motion-mode={visualEffects} /> : null
 }

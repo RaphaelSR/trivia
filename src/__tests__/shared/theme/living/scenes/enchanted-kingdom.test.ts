@@ -1,11 +1,11 @@
-import { enchantedKingdomRenderer } from '@/shared/theme/living/scenes/enchanted-kingdom'
+import { renderer } from '@/shared/theme/living/scenes/enchanted-kingdom'
 import type { LivingSceneAudioEvent } from '@/shared/theme/living/types'
 
 describe('enchanted kingdom', () => {
   it('toca o flyby quando o cometa entra na tela, não quando nasce fora dela', () => {
     const events: Array<LivingSceneAudioEvent & { step: number }> = []
     let step = 0
-    const scene = enchantedKingdomRenderer.create({
+    const scene = renderer.create({
       viewport: { width: 1280, height: 720, dpr: 1, density: 1 },
       seed: 1995,
       random: () => 0,
