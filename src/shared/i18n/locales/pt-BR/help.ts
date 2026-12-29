@@ -1,0 +1,134 @@
+/** Cada assunto diz para que serve (text) e como fazer (steps, um passo por linha). */
+export const help = {
+  title: 'Ajuda',
+  search: 'Buscar na ajuda',
+  nothing: 'Nada encontrado. Tente outra palavra.',
+  back: 'Todos os assuntos',
+  hasVideo: 'com vídeo',
+  video: 'Vídeo: {{title}}',
+  groups: {
+    prepare: 'Preparar',
+    play: 'Jogar',
+    order: 'Vez e ordem',
+    fix: 'Corrigir',
+    save: 'Salvar e compartilhar',
+    look: 'Tela e som',
+  },
+  topics: {
+    setup: {
+      title: 'Criar uma partida',
+      text: 'Você precisa de pelo menos dois times com jogadores e de algumas perguntas. Para conhecer o jogo antes, use Experimentar com exemplo na tela inicial.',
+      steps: 'Na tela inicial, toque em Nova partida.\nDê nome aos times e digite cada jogador, apertando Enter. Dá para colar vários nomes separados por vírgula.\nToque nos filmes prontos que quiser usar.\nToque em Começar partida.',
+    },
+    drawTeams: {
+      title: 'Sortear os times',
+      text: 'Digite todo mundo em uma lista só e o jogo divide de forma equilibrada. Vale até a primeira jogada.',
+      steps: 'Na preparação, toque em Sortear times.\nEscreva os nomes e escolha quantos times.\nToque em Sortear. Não gostou? Sortear de novo.\nToque em Usar estes times.',
+    },
+    questions: {
+      title: 'Usar suas próprias perguntas',
+      text: 'Cole um texto, abra um arquivo exportado pelo Trivia ou escreva uma por uma. Também dá para mudar perguntas no meio da partida: as cartas já jogadas ficam como estão.',
+      steps: 'Toque em Colar texto.\nEscreva o nome do filme e, embaixo, o nível, que vira os pontos. Exemplo: Nível 10.\nEscreva a pergunta com número e a resposta na linha de baixo.\nConfira a prévia e toque em Adicionar ao quadro.\nDurante o jogo, use Menu, Filmes e perguntas. Lá também dá para exportar e usar em outra partida.',
+    },
+    pin: {
+      title: 'Esconder as respostas com PIN',
+      text: 'Com um PIN, só quem sabe o número abre Filmes e perguntas. Bom para quem organiza e não quer que vejam as respostas antes da hora.',
+      steps: 'Na preparação, abra Proteger perguntas com PIN.\nEscolha um número e guarde com você.\nCriar outra partida apaga o PIN.',
+    },
+    question: {
+      title: 'Como se joga',
+      text: 'Quem está na vez escolhe uma carta. A partida acaba quando todas forem abertas.',
+      steps: 'Toque na carta escolhida ou em Sortear pergunta.\nLeia em voz alta e ligue o tempo, se quiser. Toque no tempo para mudar os segundos.\nToque em Mostrar resposta.\nDiga como foi: Acertou, Parcial, Errou ou Anular. A vez passa sozinha.',
+    },
+    score: {
+      title: 'Quanto vale cada resposta',
+      text: 'Acertou: valor cheio da carta.\nParcial: metade.\nErrou: metade para cada um dos outros times.\nAnular: ninguém pontua.',
+      steps: '',
+    },
+    split: {
+      title: 'Dividir os pontos',
+      text: 'Para quando dois times acertaram juntos ou você quer dar um valor diferente.',
+      steps: 'Com a carta aberta, toque em Dividir pontos.\nEscreva quanto cada time ganha.\nSe quiser, escolha o jogador que leva o crédito.\nToque em Dar pontos.',
+    },
+    mimica: {
+      title: 'Jogar mímica',
+      text: 'Use antes, durante ou depois das perguntas. A mímica tem ordem própria e não mexe na vez das perguntas. Os pontos entram no mesmo placar.',
+      steps: 'Toque em Mímica.\nEscolha quanto vale.\nNo fim da cena, toque no resultado. Outro time acertou? Use Outro time levou.\nEm Ordem, escolha entre alternar os times ou embaralhar.',
+    },
+    roulette: {
+      title: 'Roleta de filmes',
+      text: 'Sorteia o que o grupo vai assistir. Não muda o quadro nem os pontos.',
+      steps: 'Abra Menu, Roleta de filmes.\nAdicione os filmes e, se quiser, quem indicou cada um.\nEscolha quantos sortear e toque em Girar.',
+    },
+    scoreboard: {
+      title: 'Placar e fim da partida',
+      text: 'Os pontos de cada time ficam sempre no topo. Quando a última carta é aberta, o resultado aparece sozinho.',
+      steps: 'Toque nos times, no topo, para abrir o placar.\nToque em um jogador para ver de onde vieram os pontos dele.\nQuer suspense? Toque no olho para esconder os pontos.',
+    },
+    orderHow: {
+      title: 'Como a ordem é decidida',
+      text: 'Os times se alternam, e dentro de cada time joga quem ainda jogou menos. Em times menores, a mesma pessoa joga mais vezes. No topo aparecem quem está na vez e quem vem depois.',
+      steps: 'Toque em quem está na vez para ver a ordem inteira.\nPassar a vez pula só a jogada atual.\nRefazer a ordem volta a alternar os times daqui para a frente.',
+    },
+    orderEdit: {
+      title: 'Mudar a ordem das jogadas',
+      text: 'Quem está com o jogo aberto pode trocar qualquer jogada que ainda não aconteceu. Nada muda antes de você confirmar, e os pontos ficam como estão.',
+      steps: 'Toque em quem está na vez e depois em Editar ordem.\nTroque o nome em uma linha para mudar quem joga. A primeira linha é quem joga agora.\nUse as setas para adiantar ou atrasar uma jogada, e o X para tirar.\nPara encaixar alguém, escolha o jogador e toque em Joga em seguida.\nToque em Salvar ordem e confirme.',
+    },
+    playerLeft: {
+      title: 'Alguém saiu no meio do jogo',
+      text: 'Se a pessoa pode voltar, tire só das próximas jogadas. Alguém do mesmo time joga no lugar, e os pontos dela continuam valendo.',
+      steps: 'Toque em quem está na vez e depois em Editar ordem.\nEscolha a pessoa e toque em Tirar das próximas.\nSalve e confirme.\nSe ela voltar, troque o nome em uma das próximas jogadas.\nSaiu de vez? Remova em Menu, Times e jogadores. A ordem se ajusta sozinha.',
+    },
+    playerJoined: {
+      title: 'Alguém chegou depois',
+      text: 'Quem chega entra nas próximas jogadas do time, sem mexer no que já passou.',
+      steps: 'Abra Menu, Times e jogadores.\nNo time, toque em Adicionar jogador e escreva o nome.\nToque em Salvar.\nQuer que jogue logo? Em Editar ordem, use Joga em seguida.',
+    },
+    undo: {
+      title: 'Desfazer uma jogada',
+      text: 'Volta a carta, os pontos e a vez. Serve também para a mímica e funciona depois de recarregar a página.',
+      steps: 'Toque em Desfazer na barra de baixo.\nToque de novo para voltar mais uma jogada.',
+    },
+    versions: {
+      title: 'Voltar no tempo',
+      text: 'Cada jogada guarda um momento da partida. O momento atual também fica guardado, então dá para voltar atrás.',
+      steps: 'Abra Menu, Voltar no tempo.\nEscolha o momento e toque em Voltar.',
+    },
+    reset: {
+      title: 'Jogar de novo ou zerar',
+      text: 'Você escolhe o que apagar: cartas, pontos, perguntas, filmes, times ou jogadores.',
+      steps: 'Abra Menu, Zerar partida.\nPara repetir com as mesmas perguntas, marque Jogar de novo.\nMarque a confirmação e toque em Zerar partida.',
+    },
+    saved: {
+      title: 'Onde a partida fica salva',
+      text: 'Neste aparelho, a cada jogada, mesmo sem internet. Uma janela anônima apaga tudo ao fechar, e o exemplo não é salvo.',
+      steps: 'Para continuar, abra o Trivia e toque em Continuar.\nPara abrir outra partida, use Menu, Minhas partidas. Ficam guardadas as 20 mais recentes.\nJogue em uma aba e em um aparelho por vez: dois ao mesmo tempo podem apagar jogadas um do outro.',
+    },
+    account: {
+      title: 'Jogar com uma conta',
+      text: 'A conta é opcional. Com ela, a partida aparece em outros aparelhos e as encerradas ficam no seu histórico.',
+      steps: 'Toque em Entrar na tela inicial ou em Menu, Conta.\nCrie a conta com e-mail e senha e confirme pelo e-mail.\nEntre com a mesma conta no outro aparelho.',
+    },
+    invite: {
+      title: 'Convidar jogadores',
+      text: 'Cada pessoa liga o próprio nome à conta dela e vê a partida no histórico. Você precisa ter entrado na sua conta.',
+      steps: 'Abra Menu, Times e jogadores.\nSalve os times e toque em Convidar jogadores.\nMostre o QR Code ou envie o link.\nCada pessoa entra e escolhe o próprio nome.',
+    },
+    theme: {
+      title: 'Mudar o tema',
+      text: 'O tema muda as cores e o cenário, nunca as regras. Fica salvo neste aparelho.',
+      steps: 'Abra Menu, Tema.\nToque em um tema para ver na hora.\nCenário mexendo demais? Em Sons, mude o Movimento do cenário para Suave ou Parado.',
+    },
+    sounds: {
+      title: 'Ligar os sons',
+      text: 'Os sons começam desligados.',
+      steps: 'Abra Menu, Sons.\nEscolha Só do tema ou Todos.\nAjuste o volume e toque em Testar.',
+    },
+    tv: {
+      title: 'Jogar na TV',
+      text: 'O jogo aumenta sozinho em telas grandes.',
+      steps: 'Ligue o computador na TV ou espelhe a tela do celular.\nNo computador, deixe o navegador em tela cheia.\nQuem lê as perguntas controla o jogo; os outros só acompanham.',
+    },
+  },
+} as const

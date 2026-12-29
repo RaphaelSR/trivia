@@ -51,6 +51,11 @@
 - Alterar times ou participantes durante o trivia preserva o turno atual e tudo que já foi jogado; somente a ordem futura é reconciliada.
 - Um participante adicionado durante o trivia entra na primeira posição futura justa do seu time. Se não houver perguntas suficientes até essa posição, ele não recebe turno retroativo.
 - A ação manual de reorganizar turnos nunca reescreve o passado da sessão.
+- Quem controla a partida pode editar a jogada atual e as próximas: trocar a pessoa, adiantar, atrasar, tirar, encaixar alguém em seguida ou tirar uma pessoa de todas as próximas. O total de jogadas não muda: ao tirar uma, a vaga do fim vai para quem jogou menos.
+- Ao tirar uma pessoa das próximas jogadas, alguém do mesmo time joga no lugar; sem colegas, a vaga vai para os outros times. O elenco e os pontos dela não mudam.
+- A edição manual pode repetir o mesmo time em seguida; a confirmação avisa.
+- Editar, refazer a ordem e passar a vez pedem confirmação, criam um ponto de retorno e podem ser desfeitos no aviso.
+- Uma ordem editada continua valendo ao mudar perguntas, nomes ou cores e ao desfazer jogadas. Mudar quem está em cada time, refazer a ordem ou chegar ao fim da sequência com cartas sobrando volta à ordem automática.
 - Adicionar ou remover filmes e perguntas durante o trivia também preserva o turno atual e os já jogados; só os turnos futuros são encurtados ou completados.
 - Salvar uma alteração de times ou participantes durante uma partida ativa cria antes um checkpoint local `Antes de alterar times e participantes`, exceto em `Demo`.
 - Esse checkpoint guarda o elenco e a ordem anteriores; a sessão atualizada continua seguindo o autosave local e, com login, a sincronização online normal.

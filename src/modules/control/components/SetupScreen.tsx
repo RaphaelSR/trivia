@@ -1,4 +1,4 @@
-import { ArrowLeft, Play } from 'lucide-react'
+import { ArrowLeft, CircleHelp, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { countTotalTiles } from '@/modules/game/domain/board.utils'
@@ -20,6 +20,7 @@ type SetupScreenProps = {
   onEditQuestions: () => void
   onStart: (pin: string) => void
   onExit: () => void
+  onHelp: () => void
 }
 
 /** Times e perguntas numa tela só. O rodapé diz o que falta para começar. */
@@ -34,6 +35,7 @@ export function SetupScreen({
   onEditQuestions,
   onStart,
   onExit,
+  onHelp,
 }: SetupScreenProps) {
   const { t } = useTranslation(['play', 'common'])
   const [pin, setPin] = useState('')
@@ -62,6 +64,7 @@ export function SetupScreen({
           onChange={(event) => onTitleChange(event.target.value)}
           className="display-font min-h-12 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-2xl font-bold hover:bg-raised focus:bg-raised sm:!text-4xl"
         />
+        <Button variant="ghost" size="icon" aria-label={t('setup.help')} onClick={onHelp}><CircleHelp size={22} /></Button>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

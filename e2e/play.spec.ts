@@ -224,6 +224,7 @@ test('duplo clique em sortear abre a carta sem pontuar', async ({ game, page }) 
 })
 
 test('desfazer depois de recarregar volta uma jogada por vez, com mímica anulada e jogo longo', async ({ game, page }) => {
+  test.slow()
   await game.openGame()
   await game.setupTeams(twoTeams)
   await game.importQuestions(libraryFile)

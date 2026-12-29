@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import type { TriviaTeam, TriviaParticipant, TriviaColumn } from '@/modules/trivia/types'
 import type { TeamDraft } from '../types/control.types'
 import { countTotalTiles } from '@/modules/game/domain/board.utils'
+import { hasSameLineup } from '@/modules/game/domain/session'
 import {
   addTeamDraft,
   removeTeamDraft,
@@ -162,7 +163,7 @@ export function useTeamManagement(
     const newTurnSequence = generateTurnSequence(sortedTeams, board as TriviaColumn[])
 
     ownSaveRef.current = silent ? { teams: newTeams, participants: newParticipants } : null
-    updateTeamsAndParticipants(newTeams, newParticipants, newTurnSequence)
+    updateTeamsAndParticipants(newTeams, newParticipants, hasSameLineup(teams, newTeams) ? undefined : newTurnSequence)
     if (silent) return
     toast.dismiss(REMOVED_TEAM_TOAST)
     toast.success(t('teams.notifications.saved'))

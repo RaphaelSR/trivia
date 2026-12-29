@@ -20,9 +20,15 @@ export function findUndoTarget(current: TriviaSession, states: TriviaSession[]):
     ), null)
 }
 
+/** Até a jogada desfeita nada mudou: o que difere depois dela foi ajustado à mão. */
+function sameTurnsUntil(before: TriviaSession, current: TriviaSession): boolean {
+  const played = before.turnSequence.slice(0, (before.activeTurnIndex ?? 0) + 1)
+  return played.every((id, index) => id === current.turnSequence[index])
+}
+
 /**
- * Desfaz a última jogada: pontos, carta e vez voltam ao que eram. Nomes, times
- * e perguntas editados depois dela continuam como estão.
+ * Desfaz a última jogada: pontos, carta e vez voltam ao que eram. Nomes, times,
+ * perguntas e próximas jogadas editados depois dela continuam como estão.
  */
 export function undoLastMove(current: TriviaSession, before: TriviaSession): TriviaSession {
   const tiles = new Map(before.board.flatMap((column) => column.tiles.map((tile) => [tile.id, tile])))
@@ -48,7 +54,7 @@ export function undoLastMove(current: TriviaSession, before: TriviaSession): Tri
     mimicaScores: before.mimicaScores,
     eventLog: before.eventLog,
     ...(sameRoster ? {
-      turnSequence: before.turnSequence.length === current.turnSequence.length
+      turnSequence: before.turnSequence.length === current.turnSequence.length && !sameTurnsUntil(before, current)
         ? before.turnSequence
         : current.turnSequence,
       activeTurnIndex: before.activeTurnIndex,

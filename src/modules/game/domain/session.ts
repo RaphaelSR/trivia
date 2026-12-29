@@ -28,6 +28,14 @@ export function createSessionForMode(
   }
 }
 
+/** Mesmas pessoas, nos mesmos times e na mesma ordem. */
+export function hasSameLineup(first: TriviaTeam[], second: TriviaTeam[]): boolean {
+  const lineupOf = (list: TriviaTeam[]) => JSON.stringify(
+    [...list].sort((a, b) => a.order - b.order).map(({ id, members }) => [id, members]),
+  )
+  return lineupOf(first) === lineupOf(second)
+}
+
 export function rebuildSessionTurnState(
   session: TriviaSession,
   teams: TriviaTeam[],
@@ -119,7 +127,7 @@ function reconcileFutureTurnState(
   }
 }
 
-function buildFairFutureSequence(
+export function buildFairFutureSequence(
   teams: TriviaTeam[],
   participants: TriviaParticipant[],
   previousParticipants: TriviaParticipant[],
@@ -221,6 +229,11 @@ export function compareEventLogs(first: GameEvent[], second: GameEvent[]): Event
   return first.length > second.length ? 'first-ahead' : 'second-ahead'
 }
 
+function isAutomaticOrder(session: TriviaSession): boolean {
+  const teams = [...session.teams].sort((a, b) => a.order - b.order)
+  return buildTurnSequence(teams, countTotalTiles(session.board)).join() === session.turnSequence.join()
+}
+
 export function syncTurnSequenceWithBoard(session: TriviaSession, board: TriviaColumn[]): TriviaSession {
   const totalTurns = countTotalTiles(board)
   const playingIndex = resolveTurnIndex(
@@ -228,8 +241,9 @@ export function syncTurnSequenceWithBoard(session: TriviaSession, board: TriviaC
     session.activeParticipantId,
     session.turnSequence,
   )
-  if (countAnsweredTiles(session.board) > 0 && totalTurns > 0 && playingIndex !== -1) {
-    // Com o jogo em andamento, mexer nas cartas nunca muda quem já jogou nem
+  const editedByHand = !isAutomaticOrder(session)
+  if ((countAnsweredTiles(session.board) > 0 || editedByHand) && totalTurns > 0 && playingIndex !== -1) {
+    // Com o jogo em andamento ou a ordem ajustada à mão, mexer nas cartas nunca muda quem já jogou nem
     // quem está jogando: só encurta ou completa os turnos futuros.
     const kept = session.turnSequence.slice(0, Math.max(totalTurns, playingIndex + 1))
     const future = buildFairFutureSequence(
