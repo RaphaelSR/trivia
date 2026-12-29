@@ -124,7 +124,7 @@ function DividePoints({ teams, participants, activeTeamId, half, onCancel, onSco
               aria-label={t('custom.credit', { team: team.name })}
               value={shares[team.id]?.participantId ?? ''}
               onChange={(event) => update(team.id, { participantId: event.target.value || undefined })}
-              className="field min-w-0 max-sm:flex-1 sm:w-36"
+              className="field min-w-0 max-sm:basis-[calc(100%-5.5rem)] sm:w-36"
             >
               <option value="">{t('custom.wholeTeam')}</option>
               {participants.filter(({ teamId }) => teamId === team.id).map(({ id, name }) => (
