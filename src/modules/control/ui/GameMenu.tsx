@@ -9,6 +9,7 @@ import {
   LogOut,
   Palette,
   RotateCcw,
+  ShieldCheck,
   Trophy,
   UsersRound,
   Volume2,
@@ -17,6 +18,7 @@ import {
 import type { ReactNode } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { useTranslation } from '@/shared/i18n'
+import { hasPrivacyChoices, openPrivacyChoices } from '@/shared/services/privacy.service'
 import type { DialogId } from '../types/control.types'
 
 type GameMenuProps = {
@@ -32,7 +34,7 @@ type GameMenuProps = {
 
 /** Tudo o que não é a rodada, em quatro grupos. */
 export function GameMenu({ isOpen, title, isDemo, accountAvailable, onClose, onOpen, onExit, status }: GameMenuProps) {
-  const { t } = useTranslation('play')
+  const { t } = useTranslation(['play', 'common'])
   type Item = { icon: LucideIcon; label: string; dialog: DialogId; hidden?: boolean }
   const groups: Array<{ title: string; items: Item[] }> = [
     {
@@ -86,6 +88,12 @@ export function GameMenu({ isOpen, title, isDemo, accountAvailable, onClose, onO
           </section>
         ))}
         <div className="border-t border-line pt-3">
+          {hasPrivacyChoices() ? (
+            <button type="button" className={row} onClick={() => { onClose(); openPrivacyChoices() }}>
+              <ShieldCheck size={20} className="shrink-0 text-soft" />
+              {t('common:privacy')}
+            </button>
+          ) : null}
           <button type="button" className={row} onClick={onExit}>
             <LogOut size={20} className="shrink-0 text-soft" />
             {t('menu.exit')}

@@ -283,3 +283,8 @@ select.field {
   background-size: 0.3rem 0.3rem;
   background-repeat: no-repeat;
 }
+
+/* O script de medição põe um botão flutuante sobre o topo. A opção fica no menu e no rodapé. */
+button.rr-privacy--trivia {
+  display: none;
+}

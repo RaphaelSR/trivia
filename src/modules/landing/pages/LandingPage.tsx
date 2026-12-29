@@ -13,6 +13,7 @@ import { subscribeSessionStore } from '@/modules/game/infrastructure/session-sto
 import type { SessionRecord } from '@/modules/game/infrastructure/session.repository'
 import type { TriviaSession } from '@/modules/trivia/types'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
+import { PrivacyFooter } from '@/shared/components/PrivacyFooter'
 import { ThemeBackground } from '@/shared/components/ThemeBackground'
 import { useTranslation } from '@/shared/i18n'
 import { isSupabaseConfigured } from '@/shared/services/supabase.client'
@@ -104,6 +105,7 @@ export function LandingPage() {
         </div>
         <PosterWall />
       </main>
+      <PrivacyFooter />
 
       <Suspense fallback={null}>
         {dialog === 'appearance' ? <AppearanceDialog onClose={() => setDialog(null)} /> : null}
