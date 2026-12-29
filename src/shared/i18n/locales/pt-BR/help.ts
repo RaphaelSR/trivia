@@ -118,7 +118,7 @@ export const help = {
     theme: {
       title: 'Mudar o tema',
       text: 'O tema muda as cores e o cenário, nunca as regras. Fica salvo neste aparelho.',
-      steps: 'Abra Menu, Tema.\nToque em um tema para ver na hora.\nCenário mexendo demais? Em Sons, mude o Movimento do cenário para Suave ou Parado.',
+      steps: 'Abra Menu, Tema.\nEscolha um grupo, como Países, Festas ou Filmes.\nToque em um tema para ver na hora.\nCenário mexendo demais? Em Sons, mude o Movimento do cenário para Suave ou Parado.',
     },
     sounds: {
       title: 'Ligar os sons',
