@@ -27,8 +27,9 @@ import { PinDialog } from '../components/PinDialog'
 import { QuestionDialog } from '../components/QuestionDialog'
 import { ScoreboardDialog } from '../components/ScoreboardDialog'
 import { SessionStartModal } from '../components/SessionStartModal'
+import { applyUpcomingTurns, currentTurnIndex } from '@/modules/game/domain/turn-order-edit'
 import { TurnOrderDialog } from '../components/TurnOrderDialog'
-import { dismissLastMove, useGamePlay } from '../hooks/useGamePlay'
+import { dismissLastMove, ORDER_TOAST, useGamePlay } from '../hooks/useGamePlay'
 import { useGameStart } from '../hooks/useGameStart'
 import { useGameSwitching } from '../hooks/useGameSwitching'
 import { useGameSync } from '../hooks/useGameSync'
@@ -217,11 +218,14 @@ export function ControlDashboard() {
     if (options.teams || options.films || options.participants) setSettingUp(true)
   }
 
-  const reshuffle = () => {
+  /** Muda só a ordem, com a volta a um toque de distância. */
+  const changeOrder = (change: () => void, message: string) => {
     const { turnSequence, activeTurnIndex, activeTeamId, activeParticipantId } = session
-    regenerateTurnSequence()
-    toast.success(t('dashboard.notifications.turnsRegenerated'), {
-      id: 'reshuffle',
+    if (!isDemo) saveCheckpoint(releaseActiveTiles(session), t('dashboard.checkpoints.beforeOrderChange'))
+    change()
+    closeDialog()
+    toast.success(message, {
+      id: ORDER_TOAST,
       action: {
         label: t('play:actions.undo'),
         onClick: () => restoreSession({
@@ -234,6 +238,12 @@ export function ControlDashboard() {
       },
     })
   }
+  const askOrderChange = (title: string, description: string, change: () => void, message: string) => setConfirmation({
+    title,
+    description,
+    confirmLabel: title,
+    onConfirm: () => changeOrder(change, message),
+  })
   const sessionRef = useRef(session)
   sessionRef.current = session
 
@@ -267,6 +277,7 @@ export function ControlDashboard() {
             onEditQuestions={() => openDialog('library')}
             onStart={finishSetup}
             onExit={() => navigate('/')}
+            onHelp={() => setDialog('help')}
           />
         ) : (
           <>
@@ -350,12 +361,24 @@ export function ControlDashboard() {
           teams={orderedTeams}
           participants={participants}
           turnSequence={session.turnSequence}
-          activeTurnIndex={session.activeTurnIndex}
-          onSkip={() => {
-            advanceTurn()
-            closeDialog()
-          }}
-          onReshuffle={reshuffle}
+          activeTurnIndex={currentTurnIndex(session)}
+          canEdit={!finished}
+          onSkip={() => askOrderChange(
+            t('play:order.skip'),
+            t('play:order.skipConfirm', { current: activeParticipant?.name ?? '', next: nextParticipant?.name ?? '' }),
+            advanceTurn,
+            t('play:order.skipped', { name: nextParticipant?.name ?? '' }),
+          )}
+          onReshuffle={() => askOrderChange(
+            t('play:order.shuffle'),
+            t('play:order.shuffleConfirm'),
+            regenerateTurnSequence,
+            t('dashboard.notifications.turnsRegenerated'),
+          )}
+          onSave={(upcoming) => changeOrder(
+            () => restoreSession(applyUpcomingTurns(sessionRef.current, upcoming)),
+            t('play:order.saved'),
+          )}
         />
       ) : null}
       {dialog === 'pin' ? (

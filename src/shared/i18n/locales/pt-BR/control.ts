@@ -197,6 +197,7 @@ export const control = {
       beforeRestore: 'Antes de restaurar uma versão',
       otherVersion: 'Outra versão desta partida',
       beforeReset: 'Antes de resetar o jogo',
+      beforeOrderChange: 'Antes de mudar a ordem das jogadas',
       beforeRosterChange: 'Antes de alterar times e participantes',
       beforeRemoveFilm: 'Antes de remover {{film}}',
       beforeRemoveQuestion: 'Antes de remover uma pergunta de {{film}}',

@@ -55,6 +55,7 @@ describe("TurnOrderList", () => {
         activeTurnIndex={4}
         onSkip={jest.fn()}
         onReshuffle={onReshuffle}
+        onSave={jest.fn()}
       />,
     );
 

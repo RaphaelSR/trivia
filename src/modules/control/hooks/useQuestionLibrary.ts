@@ -15,6 +15,7 @@ export type ImportedFilm = {
 export type AskConfirmation = (config: {
   title: string
   description: string
+  confirmLabel?: string
   onConfirm: () => void
   variant?: 'danger' | 'warning' | 'info'
 }) => void

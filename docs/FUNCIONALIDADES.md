@@ -28,6 +28,10 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: exibicao de status da sessao, turno atual e progresso do board
 - `ativo`: sortear pergunta, desfazer e placar sempre à mão; o resto fica em um único menu
 
+## Ajuda
+- `ativo`: assuntos em grupos, com busca, passos e vídeos curtos, no menu do jogo e na preparação
+- `interno`: `node scripts/record-help-videos.mjs [assunto...]` regrava os vídeos de `public/help` jogando o app; regravar quando uma tela filmada mudar
+
 ## Board e progresso do jogo
 - `ativo`: tiles com estados `available`, `active` e `answered`
 - `ativo`: encerramento automatico quando todas as tiles estao `answered`
@@ -42,6 +46,7 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: sequencia simples ou balanceada conforme a quantidade de perguntas
 - `ativo`: preview da ordem da partida quando a sessao ja tem times validos e perguntas no board
 - `ativo`: reorganizacao manual dos proximos turnos sem apagar o historico ou trocar o participante atual
+- `ativo`: edição manual da jogada atual e das próximas, com confirmação, ponto de retorno e desfazer
 - `ativo`: alteracao de elenco durante o trivia preserva o passado e inclui participantes novos apenas na ordem futura possivel
 - `ativo`: preview usa a sequencia real, destaca o turno atual e permite reorganizar o futuro
 - `ativo`: checkpoint local antes de salvar alterações reais de times ou participantes em qualquer partida completa

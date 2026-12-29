@@ -1,7 +1,7 @@
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { TriviaParticipant, TriviaSession, TriviaTeam } from '../../trivia/types'
 import { getNextTurnState } from '../domain/turn-order'
-import { rebuildSessionTurnState } from '../domain/session'
+import { hasSameLineup, rebuildSessionTurnState } from '../domain/session'
 
 export function useTurnManagement(
   session: TriviaSession,
@@ -55,7 +55,12 @@ export function useTurnManagement(
     nextParticipants: TriviaParticipant[],
     turnSequence?: string[],
   ) => {
-    setSession((prev) => rebuildSessionTurnState(prev, nextTeams, nextParticipants, turnSequence))
+    setSession((prev) => (
+      // Trocar nomes, cores ou e-mails não refaz uma ordem que já vale.
+      !turnSequence && prev.turnSequence.length > 0 && hasSameLineup(prev.teams, nextTeams)
+        ? { ...prev, teams: nextTeams, participants: nextParticipants }
+        : rebuildSessionTurnState(prev, nextTeams, nextParticipants, turnSequence)
+    ))
   }, [setSession])
 
   return {

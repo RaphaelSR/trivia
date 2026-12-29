@@ -16,9 +16,11 @@ import type { PointDistribution } from '../types/control.types'
 const DOUBLE_TAP_MS = 400
 const LAST_MOVE_TOAST = 'last-move'
 const UNDONE_TOAST = 'move-undone'
+export const ORDER_TOAST = 'order-changed'
 export const dismissLastMove = () => {
   toast.dismiss(LAST_MOVE_TOAST)
   toast.dismiss(UNDONE_TOAST)
+  toast.dismiss(ORDER_TOAST)
 }
 
 /** O que acontece durante a rodada: abrir carta, pontuar, sortear e desfazer. */
