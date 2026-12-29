@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { themeTokens } from '@/app/providers/themeTokens'
 import { useThemeMode } from '@/app/providers/useThemeMode'
 import { Button } from '@/components/ui/Button'
+import { PrivacyFooter } from '@/shared/components/PrivacyFooter'
 import { useTranslation } from '@/shared/i18n'
 import { interfaceTokens } from '@/shared/theme/interface-tokens'
 
@@ -32,6 +33,7 @@ export function ClaimLayout({ children }: { children: ReactNode }) {
         </Button>
       </header>
       <main className="flex flex-1 items-start justify-center sm:items-center sm:px-6 sm:pb-24">{children}</main>
+      <PrivacyFooter />
     </div>
   )
 }

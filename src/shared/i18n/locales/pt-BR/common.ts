@@ -25,6 +25,7 @@ export const common = {
     signUp: 'Criar conta',
   },
   loading: 'Carregando…',
+  privacy: 'Privacidade e cookies',
   unavailable: 'Indisponível',
   avatar: {
     imageAlt: 'Avatar de {{name}}',
