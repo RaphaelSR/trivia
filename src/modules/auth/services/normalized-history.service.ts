@@ -742,8 +742,11 @@ export async function getNormalizedGameSnapshot(gameId: string): Promise<TriviaS
   try {
     const { data, error } = await client.rpc('get_game_snapshot', { p_game_id: gameId })
 
-    if (error || !isTriviaSessionSnapshot(data)) return null
-    return data
+    if (error) return null
+    // Partidas importadas de arquivo antigo foram gravadas como { session, metadata }.
+    const wrapped = (data as { session?: unknown } | null)?.session
+    const snapshot = isTriviaSessionSnapshot(data) ? data : wrapped
+    return isTriviaSessionSnapshot(snapshot) ? snapshot : null
   } catch {
     return null
   }

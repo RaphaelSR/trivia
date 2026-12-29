@@ -389,6 +389,19 @@ describe('getNormalizedGameSnapshot', () => {
     expect(from).not.toHaveBeenCalled()
   })
 
+  it('abre partida importada gravada como { session, metadata }', async () => {
+    mockGetClient.mockReturnValue({
+      auth: { getSession: jest.fn().mockResolvedValue({ data: { session: { user: { id: OWNER_USER_ID } } } }) },
+      // Para participante vinculado a RPC acrescenta `participants` no topo.
+      rpc: jest.fn().mockResolvedValue({
+        data: { session: snapshot, metadata: { name: 'antiga' }, participants: [] },
+        error: null,
+      }),
+    })
+
+    await expect(getNormalizedGameSnapshot(GAME_ID)).resolves.toEqual(snapshot)
+  })
+
   it('falha fechado quando o snapshot nao tem o formato de TriviaSession', async () => {
     mockGetClient.mockReturnValue({
       auth: { getSession: jest.fn().mockResolvedValue({ data: { session: { user: { id: OWNER_USER_ID } } } }) },
