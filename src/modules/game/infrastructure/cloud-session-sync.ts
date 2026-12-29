@@ -23,6 +23,7 @@
 
 import { getSupabaseClient, isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { sendKeepaliveSessionPatch } from './keepalive-flush'
+import { pendingHistorySaves } from './history-gate'
 import { countAnsweredTiles } from '../domain/board.utils'
 import { compareEventLogs } from '../domain/session'
 import type { TriviaSession } from '../../trivia/types'
@@ -349,6 +350,11 @@ class CloudSessionSyncImpl implements CloudSessionSync {
     }
 
     this._setStatus('syncing')
+
+    const historySaves = pendingHistorySaves()
+    if (historySaves) await historySaves
+    // Outro envio pode ter terminado durante a espera.
+    if (!this.pending) return
 
     const record = this.pending
 

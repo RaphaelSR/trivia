@@ -6,7 +6,6 @@
 jest.mock('@/shared/services/supabase.client', () => ({
   isSupabaseConfigured: jest.fn(),
   getSupabaseClient: jest.fn(),
-  forgetStoredAuth: jest.fn(),
 }))
 
 import { isSupabaseConfigured, getSupabaseClient } from '@/shared/services/supabase.client'
@@ -305,10 +304,10 @@ describe('auth.service — redefinição de senha', () => {
   })
 })
 
-it('signOut sem rede apaga a sessão da conta deste navegador', async () => {
-  const forget = jest.requireMock('@/shared/services/supabase.client').forgetStoredAuth as jest.Mock
+it('signOut sem rede sai deste aparelho mesmo assim', async () => {
+  const remote = jest.fn().mockResolvedValueOnce({ error: { status: 0 } }).mockResolvedValue({ error: null })
   mockIsConfigured.mockReturnValue(true)
-  mockGetClient.mockReturnValue({ auth: { signOut: jest.fn().mockResolvedValue({ error: { status: 0 } }) } })
+  mockGetClient.mockReturnValue({ auth: { signOut: remote } })
   await signOut()
-  expect(forget).toHaveBeenCalledTimes(1)
+  expect(remote).toHaveBeenLastCalledWith({ scope: 'local' })
 })

@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { storageService } from './storage.service'
 import { readViteEnv } from './vite-env'
 
 /**
@@ -54,15 +53,6 @@ export function getSupabaseClient(): SupabaseClient | null {
 export function getCachedAuth(): { accessToken: string; userId: string } | null {
   if (!_cachedAccessToken || !_cachedUserId) return null
   return { accessToken: _cachedAccessToken, userId: _cachedUserId }
-}
-
-/** Saída sem resposta do servidor: nada mais pode ser enviado em nome da conta. */
-export function forgetStoredAuth(): void {
-  _cachedAccessToken = null
-  _cachedUserId = null
-  storageService.keys('sb-')
-    .filter((key) => key.includes('-auth-token'))
-    .forEach((key) => storageService.remove(key))
 }
 
 /**

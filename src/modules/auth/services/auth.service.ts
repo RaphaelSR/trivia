@@ -1,5 +1,5 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
-import { forgetStoredAuth, getSupabaseClient, isSupabaseConfigured } from '../../../shared/services/supabase.client'
+import { getSupabaseClient, isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { readViteEnv } from '../../../shared/services/vite-env'
 import { i18n } from '@/shared/i18n'
 
@@ -125,10 +125,11 @@ export async function signIn(email: string, password: string): Promise<AuthResul
  */
 export async function signOut(): Promise<void> {
   if (!isSupabaseConfigured()) return
-  const { error } = await getSupabaseClient()!.auth.signOut()
+  const { auth } = getSupabaseClient()!
+  const { error } = await auth.signOut()
   // Sem rede, o Supabase mantém a sessão e ela voltaria ao recarregar. Quem
   // pediu para sair de um aparelho compartilhado precisa sair mesmo assim.
-  if (error) forgetStoredAuth()
+  if (error) await auth.signOut({ scope: 'local' })
 }
 
 /**

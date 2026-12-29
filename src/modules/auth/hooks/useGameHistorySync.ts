@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/i18n'
 import { isValidEmail } from '@/shared/utils/email'
 import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { isGameFinished } from '../../game/domain/board.utils'
+import { trackHistorySave } from '../../game/infrastructure/history-gate'
 import { createSessionRepository } from '../../game/infrastructure/repository.factory'
 import type { TriviaSession } from '../../trivia/types'
 import { saveNormalizedGame } from '../services/normalized-history.service'
@@ -40,10 +41,10 @@ export function useGameHistorySync({ session, gameMode, user }: UseGameHistorySy
   const send = useCallback((finished: TriviaSession) => {
     const fail = () => { failedRef.current = true }
     const emailsByClientId = emailsOf(finished)
-    saveNormalizedGame(finished, {
+    trackHistorySave(saveNormalizedGame(finished, {
       source: 'live',
       ...(Object.keys(emailsByClientId).length > 0 ? { emailsByClientId } : {}),
-    }).then((gameId) => {
+    })).then((gameId) => {
       if (gameId) {
         // Uma mímica nova pode já estar esperando o próximo envio.
         if (waitingRef.current?.session.id !== finished.id) clearHistoryPending(finished.id)
