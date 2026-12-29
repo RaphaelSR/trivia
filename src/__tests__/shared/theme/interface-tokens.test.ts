@@ -4,6 +4,9 @@ import { THEME_MODES } from '@/shared/constants/theme'
 import { contrast, mix, readableOn } from '@/shared/theme/color'
 import { FILM_PALETTE, FILM_TINT, filmColor, interfaceTokens } from '@/shared/theme/interface-tokens'
 
+/** O mesmo valor de `--card-solid` em theme-scenes.css. */
+const CARD_OPACITY = 0.88
+
 describe.each(THEME_MODES)('legibilidade do tema %s', (mode) => {
   const theme = themeTokens[mode]
   const ui = interfaceTokens(theme)
@@ -27,6 +30,15 @@ describe.each(THEME_MODES)('legibilidade do tema %s', (mode) => {
     for (const film of films) {
       expect(contrast(ui['--color-text'], mix(film, theme['--color-background'], FILM_TINT))).toBeGreaterThanOrEqual(4.5)
       expect(contrast(readableOn(film), film)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('os pontos se leem mesmo com o trecho mais claro ou mais escuro do cenário atrás da carta', () => {
+    for (const film of FILM_PALETTE) {
+      const card = mix(film, theme['--color-background'], FILM_TINT)
+      for (const scenery of ['#ffffff', '#000000']) {
+        expect(contrast(ui['--color-text'], mix(card, scenery, CARD_OPACITY))).toBeGreaterThanOrEqual(4.5)
+      }
     }
   })
 })

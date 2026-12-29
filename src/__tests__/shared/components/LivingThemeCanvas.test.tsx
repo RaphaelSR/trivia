@@ -21,7 +21,7 @@ describe('LivingThemeCanvas', () => {
   it('carrega o renderer, inicia a cena e encerra o loop ao desmontar', async () => {
     const addMotionListener = jest.fn()
     const removeMotionListener = jest.fn()
-    const context = {} as CanvasRenderingContext2D
+    const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) }) as CanvasRenderingContext2D
     HTMLCanvasElement.prototype.getContext = jest.fn(() => context) as unknown as typeof HTMLCanvasElement.prototype.getContext
     window.matchMedia = jest.fn(() => ({
       matches: false,

@@ -60,7 +60,8 @@ export function LandingPage() {
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-ground text-ink">
       <ThemeBackground theme={theme} />
 
-      <header className="relative z-10 flex items-center justify-end gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 sm:pt-5">
+      <header className="relative z-10 flex justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 sm:pt-5">
+        <div className="flex items-center gap-1 rounded-2xl bg-panel/90 p-1">
         <Button variant="ghost" size="icon" aria-label={t('home.look')} onClick={() => setDialog('appearance')}>
           <Palette size={22} />
         </Button>
@@ -79,11 +80,12 @@ export function LandingPage() {
             <Button variant="ghost" onClick={() => setDialog('account')}><CircleUser size={20} />{t('home.account')}</Button>
           )
         ) : null}
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 pb-10 pt-4 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <div>
-          <h1 className="display-font text-[clamp(4.5rem,15vw,10rem)] font-extrabold leading-[0.85] tracking-[-0.05em]">{t('home.title')}</h1>
+        <div className="rounded-3xl bg-panel/90 p-6 sm:p-8">
+          <h1 className="display-font text-[clamp(4rem,14vw,9rem)] font-extrabold leading-[0.85] tracking-[-0.05em]">{t('home.title')}</h1>
           <p className="mt-5 max-w-[24ch] text-balance text-xl leading-snug text-soft sm:text-2xl">{t('home.tagline')}</p>
 
           <div className="mt-8 grid max-w-md gap-3">

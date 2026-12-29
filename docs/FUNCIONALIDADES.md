@@ -82,16 +82,14 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: reset usa confirmacao explicita, nao depende de PIN fixo
 
 ## Tema e interface
-- `ativo`: temas base `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil` e `easter`
-- `ativo`: cenários leves `world-cup-2026` (Final Espanha × Argentina), `kawaii`, `neon-city` e `storybook`
-- `ativo`: mundos de jogo `web-city`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `enchanted-kingdom` e `starfighter-battle`
-- `ativo`: cenas de cinema `deep-space`, `midnight-cinema`, `underwater`, `moonlit-liner`, `castaway-island` e `family-noir`
+- `ativo`: 60 temas animados em sete grupos (essenciais, países, grandes eventos, festas, fantasia, mundos de jogo e filmes), com filtro por grupo e miniatura da própria cena
+- `ativo`: países `argentina`, `brazil`, `portugal`, `mexico`, `japan`, `france` e `italy`
+- `ativo`: eventos de 2027 (futebol feminino, eclipse solar, festival da canção, expos de Yokohama e Belgrado, Pan-Americanos, atletismo, basquete, rúgbi e críquete) e a final de 2026
+- `ativo`: cenários originais inspirados em filmes (vermes do deserto, dinossauros, monstros gigantes, escola de magia, piratas, buraco negro e outros)
+- `ativo`: o cenário e uma chuva de peças do tema comemoram acertos e o fim da partida
 - `ativo`: troca de tema em runtime com persistencia local
-- `ativo`: catálogo visual único, com miniaturas em CSS
-- `ativo`: artes AVIF/WebP e animações locais, sem APIs ou assets externos, com fallback de movimento reduzido
-- `ativo`: motor procedural a 30 FPS, com DPR máximo de 1,5, densidade adaptativa e pausa automática em aba oculta
-- `ativo`: code splitting por cena; arte e renderer do tema ativo carregam sem trazer os demais renderers para o bundle inicial
-- `ativo`: ação cinematográfica com escala/trajetória adaptadas a 375 px
+- `ativo`: animação na taxa da tela (até cerca de 75 quadros por segundo), com qualidade adaptável, pausa em aba oculta e cena parada em movimento reduzido
+- `ativo`: cada cena é baixada só quando o tema é escolhido
 - `ativo`: foto da conta no cabeçalho e na landing, com fallback por iniciais
 
 ## Conta e recursos conectados

@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
 import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
 import { readableOn } from '@/shared/theme/color'
+import { emitThemeMoment } from '@/shared/theme/theme-moments'
 import { Button } from './Button'
 import { Modal } from './Modal'
 
@@ -18,6 +20,10 @@ type GameEndModalProps = {
 export function GameEndModal({ isOpen, onClose, teams, participants, entries, onShowMimica }: GameEndModalProps) {
   const { t } = useTranslation(['game', 'common'])
   const ranking = buildTeamScoreboard(teams)
+
+  useEffect(() => {
+    if (isOpen) emitThemeMoment('game-end')
+  }, [isOpen])
   const champions = ranking.filter(({ points }) => points === ranking[0].points)
   const others = ranking.slice(champions.length)
   const tied = champions.length > 1

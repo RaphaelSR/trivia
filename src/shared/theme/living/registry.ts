@@ -1,144 +1,66 @@
-import {
-  CURRENT_LIVING_THEME_IDS,
-  LIVING_THEME_IDS,
-  NEW_LIVING_THEME_IDS,
-  type LivingSceneRegistration,
-  type LivingSceneRendererLoader,
-  type LivingTheme,
-} from './types'
+import type { ThemeMode } from '@/shared/types/game'
+import type { LivingSceneRegistration } from './types'
 
-type CurrentLivingTheme = (typeof CURRENT_LIVING_THEME_IDS)[number]
-
-function loadCurrentScene(theme: CurrentLivingTheme): LivingSceneRendererLoader {
-  return async () => {
-    const { createCurrentSceneRenderer } = await import('./current-scenes')
-    return createCurrentSceneRenderer(theme)
-  }
+/** Um arquivo por cena, baixado só quando o tema é escolhido. */
+export const LIVING_SCENE_REGISTRY: Record<ThemeMode, LivingSceneRegistration> = {
+  light: { seed: 101, loadRenderer: async () => (await import('./scenes/light')).renderer },
+  dark: { seed: 102, loadRenderer: async () => (await import('./scenes/dark')).renderer },
+  cinema: { seed: 103, loadRenderer: async () => (await import('./scenes/cinema')).renderer },
+  retro: { seed: 1984, loadRenderer: async () => (await import('./scenes/retro')).renderer },
+  matrix: { seed: 1999, loadRenderer: async () => (await import('./scenes/matrix')).renderer },
+  brazil: { seed: 1822, loadRenderer: async () => (await import('./scenes/brazil')).renderer },
+  argentina: { seed: 1816, loadRenderer: async () => (await import('./scenes/argentina')).renderer },
+  portugal: { seed: 1143, loadRenderer: async () => (await import('./scenes/portugal')).renderer },
+  mexico: { seed: 1810, loadRenderer: async () => (await import('./scenes/mexico')).renderer },
+  japan: { seed: 660, loadRenderer: async () => (await import('./scenes/japan')).renderer },
+  france: { seed: 1789, loadRenderer: async () => (await import('./scenes/france')).renderer },
+  italy: { seed: 1861, loadRenderer: async () => (await import('./scenes/italy')).renderer },
+  'womens-cup-2027': { seed: 20271, loadRenderer: async () => (await import('./scenes/womens-cup-2027')).renderer },
+  'world-cup-2026': { seed: 2026, loadRenderer: async () => (await import('./scenes/world-cup-2026')).renderer },
+  'eclipse-2027': { seed: 20272, loadRenderer: async () => (await import('./scenes/eclipse-2027')).renderer },
+  'song-festival-2027': { seed: 20273, loadRenderer: async () => (await import('./scenes/song-festival-2027')).renderer },
+  'flower-expo-2027': { seed: 20274, loadRenderer: async () => (await import('./scenes/flower-expo-2027')).renderer },
+  'expo-belgrade-2027': { seed: 20275, loadRenderer: async () => (await import('./scenes/expo-belgrade-2027')).renderer },
+  'pan-american-2027': { seed: 20276, loadRenderer: async () => (await import('./scenes/pan-american-2027')).renderer },
+  'athletics-2027': { seed: 20277, loadRenderer: async () => (await import('./scenes/athletics-2027')).renderer },
+  'basketball-2027': { seed: 20278, loadRenderer: async () => (await import('./scenes/basketball-2027')).renderer },
+  'rugby-2027': { seed: 20279, loadRenderer: async () => (await import('./scenes/rugby-2027')).renderer },
+  'cricket-2027': { seed: 20280, loadRenderer: async () => (await import('./scenes/cricket-2027')).renderer },
+  carnival: { seed: 4040, loadRenderer: async () => (await import('./scenes/carnival')).renderer },
+  easter: { seed: 3303, loadRenderer: async () => (await import('./scenes/easter')).renderer },
+  'sao-joao': { seed: 2406, loadRenderer: async () => (await import('./scenes/sao-joao')).renderer },
+  halloween: { seed: 3110, loadRenderer: async () => (await import('./scenes/halloween')).renderer },
+  christmas: { seed: 2512, loadRenderer: async () => (await import('./scenes/christmas')).renderer },
+  'new-year': { seed: 3112, loadRenderer: async () => (await import('./scenes/new-year')).renderer },
+  kawaii: { seed: 711, loadRenderer: async () => (await import('./scenes/kawaii')).renderer },
+  storybook: { seed: 812, loadRenderer: async () => (await import('./scenes/storybook')).renderer },
+  'enchanted-kingdom': { seed: 1717, art: true, loadRenderer: async () => (await import('./scenes/enchanted-kingdom')).renderer },
+  underwater: { seed: 20200, art: true, loadRenderer: async () => (await import('./scenes/underwater')).renderer },
+  'neon-city': { seed: 404, loadRenderer: async () => (await import('./scenes/neon-city')).renderer },
+  'web-city': { seed: 616, art: true, loadRenderer: async () => (await import('./scenes/web-city')).renderer },
+  'neon-grand-prix': { seed: 1986, art: true, loadRenderer: async () => (await import('./scenes/neon-grand-prix')).renderer },
+  'pixel-bomb-arena': { seed: 1993, art: true, loadRenderer: async () => (await import('./scenes/pixel-bomb-arena')).renderer },
+  'shadow-dojo': { seed: 1992, art: true, loadRenderer: async () => (await import('./scenes/shadow-dojo')).renderer },
+  'wasteland-rooftops': { seed: 2088, art: true, loadRenderer: async () => (await import('./scenes/wasteland-rooftops')).renderer },
+  'starfighter-battle': { seed: 4242, art: true, loadRenderer: async () => (await import('./scenes/starfighter-battle')).renderer },
+  'deep-space': { seed: 9001, art: true, loadRenderer: async () => (await import('./scenes/deep-space')).renderer },
+  'midnight-cinema': { seed: 1313, art: true, loadRenderer: async () => (await import('./scenes/midnight-cinema')).renderer },
+  'moonlit-liner': { seed: 1912, art: true, loadRenderer: async () => (await import('./scenes/moonlit-liner')).renderer },
+  'castaway-island': { seed: 2000, art: true, loadRenderer: async () => (await import('./scenes/castaway-island')).renderer },
+  'family-noir': { seed: 1972, art: true, loadRenderer: async () => (await import('./scenes/family-noir')).renderer },
+  'desert-worms': { seed: 1965, loadRenderer: async () => (await import('./scenes/desert-worms')).renderer },
+  'dinosaur-island': { seed: 1993, loadRenderer: async () => (await import('./scenes/dinosaur-island')).renderer },
+  'living-moon': { seed: 2009, loadRenderer: async () => (await import('./scenes/living-moon')).renderer },
+  'giant-monsters': { seed: 1954, loadRenderer: async () => (await import('./scenes/giant-monsters')).renderer },
+  'magic-school': { seed: 2001, loadRenderer: async () => (await import('./scenes/magic-school')).renderer },
+  'epic-quest': { seed: 2003, loadRenderer: async () => (await import('./scenes/epic-quest')).renderer },
+  'pirate-sea': { seed: 2006, loadRenderer: async () => (await import('./scenes/pirate-sea')).renderer },
+  'folding-city': { seed: 2010, loadRenderer: async () => (await import('./scenes/folding-city')).renderer },
+  'black-hole': { seed: 2014, loadRenderer: async () => (await import('./scenes/black-hole')).renderer },
+  'forest-spirits': { seed: 1997, loadRenderer: async () => (await import('./scenes/forest-spirits')).renderer },
+  'toy-room': { seed: 1995, loadRenderer: async () => (await import('./scenes/toy-room')).renderer },
+  'ice-kingdom': { seed: 2013, loadRenderer: async () => (await import('./scenes/ice-kingdom')).renderer },
+  'greek-odyssey': { seed: 2026, loadRenderer: async () => (await import('./scenes/greek-odyssey')).renderer },
+  'hero-league': { seed: 2012, loadRenderer: async () => (await import('./scenes/hero-league')).renderer },
+  'pink-world': { seed: 2023, loadRenderer: async () => (await import('./scenes/pink-world')).renderer },
 }
-
-const currentDefinitions = {
-  'world-cup-2026': {
-    seed: 2026,
-    layer: 'overlay',
-    loadRenderer: loadCurrentScene('world-cup-2026'),
-  },
-  kawaii: {
-    seed: 711,
-    layer: 'overlay',
-    loadRenderer: loadCurrentScene('kawaii'),
-  },
-  'neon-city': {
-    seed: 404,
-    layer: 'overlay',
-    loadRenderer: loadCurrentScene('neon-city'),
-  },
-  storybook: {
-    seed: 812,
-    layer: 'overlay',
-    loadRenderer: loadCurrentScene('storybook'),
-  },
-  'web-city': {
-    seed: 616,
-    layer: 'full',
-    loadRenderer: loadCurrentScene('web-city'),
-  },
-  'deep-space': {
-    seed: 9001,
-    layer: 'full',
-    loadRenderer: loadCurrentScene('deep-space'),
-  },
-  'midnight-cinema': {
-    seed: 1313,
-    layer: 'full',
-    loadRenderer: loadCurrentScene('midnight-cinema'),
-  },
-  underwater: {
-    seed: 20200,
-    layer: 'full',
-    loadRenderer: loadCurrentScene('underwater'),
-  },
-} satisfies Record<CurrentLivingTheme, LivingSceneRegistration>
-
-const newDefinitions = {
-  'neon-grand-prix': {
-    seed: 1986,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/neon-grand-prix')).neonGrandPrixRenderer,
-  },
-  'pixel-bomb-arena': {
-    seed: 1993,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/pixel-bomb-arena')).pixelBombArenaRenderer,
-  },
-  'shadow-dojo': {
-    seed: 1992,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/shadow-dojo')).shadowDojoRenderer,
-  },
-  'wasteland-rooftops': {
-    seed: 2088,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/wasteland-rooftops')).wastelandRooftopsRenderer,
-  },
-  'enchanted-kingdom': {
-    seed: 1717,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/enchanted-kingdom')).enchantedKingdomRenderer,
-  },
-  'starfighter-battle': {
-    seed: 4242,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/starfighter-battle')).starfighterBattleRenderer,
-  },
-  'moonlit-liner': {
-    seed: 1912,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/moonlit-liner')).moonlitLinerRenderer,
-  },
-  'castaway-island': {
-    seed: 2000,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/castaway-island')).castawayIslandRenderer,
-  },
-  'family-noir': {
-    seed: 1972,
-    layer: 'full',
-    loadRenderer: async () =>
-      (await import('./scenes/family-noir')).familyNoirRenderer,
-  },
-} satisfies Record<
-  (typeof NEW_LIVING_THEME_IDS)[number],
-  LivingSceneRegistration
->
-
-export const LIVING_SCENE_REGISTRY: Record<
-  LivingTheme,
-  LivingSceneRegistration
-> = {
-  ...currentDefinitions,
-  ...newDefinitions,
-}
-
-const livingThemeIds = new Set<string>(LIVING_THEME_IDS)
-
-export function isLivingTheme(theme: string): theme is LivingTheme {
-  return livingThemeIds.has(theme)
-}
-
-export function getLivingSceneDefinition(theme: string) {
-  return isLivingTheme(theme) ? LIVING_SCENE_REGISTRY[theme] : undefined
-}
-
-export function isFullLivingTheme(theme: LivingTheme) {
-  return LIVING_SCENE_REGISTRY[theme].layer === 'full'
-}
-
-export type { LivingTheme } from './types'

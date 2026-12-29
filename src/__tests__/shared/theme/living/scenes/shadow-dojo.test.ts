@@ -1,12 +1,12 @@
 import { seededRandom } from '@/shared/theme/living/core'
-import { shadowDojoRenderer } from '@/shared/theme/living/scenes/shadow-dojo'
+import { renderer } from '@/shared/theme/living/scenes/shadow-dojo'
 import type { LivingSceneAudioEvent } from '@/shared/theme/living/types'
 
 describe('shadow dojo', () => {
   it('emite somente um impacto por troca, inclusive quando o defensor salta', () => {
     const events: Array<LivingSceneAudioEvent & { step: number }> = []
     let step = 0
-    const scene = shadowDojoRenderer.create({
+    const scene = renderer.create({
       viewport: { width: 1280, height: 720, dpr: 1, density: 1 },
       seed: 1992,
       random: seededRandom(1992),

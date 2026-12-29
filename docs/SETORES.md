@@ -75,12 +75,12 @@ Mapa enxuto para navegar pelo produto sem depender de notas operacionais ou cont
 
 ## Interface e temas
 
-- Temas válidos: `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil`, `easter`, `world-cup-2026`, `kawaii`, `neon-city`, `storybook`, `web-city`, `deep-space`, `midnight-cinema`, `underwater`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `enchanted-kingdom`, `starfighter-battle`, `moonlit-liner`, `castaway-island` e `family-noir`.
+- Temas válidos: `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil`, `argentina`, `portugal`, `mexico`, `japan`, `france`, `italy`, `womens-cup-2027`, `world-cup-2026`, `eclipse-2027`, `song-festival-2027`, `flower-expo-2027`, `expo-belgrade-2027`, `pan-american-2027`, `athletics-2027`, `basketball-2027`, `rugby-2027`, `cricket-2027`, `carnival`, `easter`, `sao-joao`, `halloween`, `christmas`, `new-year`, `kawaii`, `storybook`, `enchanted-kingdom`, `underwater`, `neon-city`, `web-city`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `starfighter-battle`, `deep-space`, `midnight-cinema`, `moonlit-liner`, `castaway-island`, `family-noir`, `desert-worms`, `dinosaur-island`, `living-moon`, `giant-monsters`, `magic-school`, `epic-quest`, `pirate-sea`, `folding-city`, `black-hole`, `forest-spirits`, `toy-room`, `ice-kingdom`, `greek-odyssey`, `hero-league` e `pink-world`.
 - Default: `light`.
 - Catálogo: `src/shared/constants/theme.ts`; tokens e aplicação: `src/app/providers`.
-- Grupos da galeria: `classic`, `animated`, `game` e `cinema`.
-- Seletor compartilhado: `src/shared/components/ThemePicker.tsx`; composição de cenários: `ThemeBackground.tsx`; motor procedural: `LivingThemeCanvas.tsx`.
-- Artes dos 13 cenários completos: pares AVIF/WebP locais em `src/assets/themes`, compostos com vinheta e Canvas; nenhum asset externo participa do runtime.
+- Grupos da galeria: `essential`, `country`, `event`, `party`, `dream`, `game` e `cinema`.
+- Seletor: `src/shared/components/ThemePicker.tsx`; cenário: `ThemeBackground.tsx` e `LivingThemeCanvas.tsx`; comemoração na frente do jogo: `ThemeCelebration.tsx`; motor e cenas: `src/shared/theme/living`.
+- Artes de 13 cenários: pares AVIF/WebP em `src/assets/themes`; os demais são desenhados em canvas. Miniaturas: `public/theme-previews/<id>.webp`.
 - Cenários ficam atrás das superfícies, não recebem eventos e respeitam movimento reduzido.
 - A ação frontal de `web-city` usa SVG local sem eventos; no mobile, a galeria abre pelo menu do jogo.
 

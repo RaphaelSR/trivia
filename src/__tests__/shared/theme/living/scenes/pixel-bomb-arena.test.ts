@@ -1,7 +1,7 @@
 import {
   PIXEL_BOMB_ARENA_SPAWN_CELLS,
   isPixelBombArenaPillar,
-  pixelBombArenaRenderer,
+  renderer,
 } from '@/shared/theme/living/scenes/pixel-bomb-arena'
 
 describe('pixel bomb arena', () => {
@@ -15,7 +15,7 @@ describe('pixel bomb arena', () => {
 
   it('emite colocação e explosão somente durante as transições de update', () => {
     const emitAudioEvent = jest.fn()
-    const scene = pixelBombArenaRenderer.create({
+    const scene = renderer.create({
       viewport: { width: 1280, height: 720, dpr: 1, density: 1 },
       seed: 1993,
       random: () => 0.5,
