@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ThemePicker } from '@/shared/components/ThemePicker'
@@ -36,7 +36,8 @@ describe('ThemePicker', () => {
     expect(onChange).toHaveBeenCalledWith('neon-grand-prix')
   })
 
-  it.each(THEME_MODES)('%s tem miniatura', (theme) => {
-    expect(existsSync(join(process.cwd(), 'public/theme-previews', `${theme}.webp`))).toBe(true)
+  // Uma miniatura só com o degradê do fundo, sem a cena, tem cerca de 1 kB.
+  it.each(THEME_MODES)('%s tem miniatura com a cena', (theme) => {
+    expect(statSync(join(process.cwd(), 'public/theme-previews', `${theme}.webp`)).size).toBeGreaterThan(1500)
   })
 })
