@@ -7,7 +7,7 @@
  * Only rendered when gameMode !== 'demo' (enforced by the caller).
  */
 
-import { CheckCheck, CloudAlert, CloudUpload, HardDrive, RefreshCw } from 'lucide-react'
+import { CheckCheck, CloudAlert, CloudUpload, HardDrive, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { CloudSyncStatus } from '@/modules/game/application/useCloudSync'
 import { useTranslation } from '@/shared/i18n'
 import type { TFunction } from 'i18next'
@@ -18,6 +18,8 @@ interface SyncStatusIndicatorProps {
   onForceSync?: () => void | Promise<unknown>
   /** ISO do último sync bem-sucedido — vira "· 13:42" no texto. */
   lastSyncedAt?: string | null
+  /** As últimas jogadas não couberam neste navegador. */
+  saveFailed?: boolean
 }
 
 interface StatusConfig {
@@ -39,57 +41,66 @@ function getConfig(status: CloudSyncStatus, t: TFunction<'control'>, locale: str
   switch (status) {
     case 'syncing':
       return {
-        icon: <RefreshCw size={12} className="animate-spin shrink-0" />,
+        icon: <RefreshCw size={16} className="animate-spin shrink-0" />,
         text: t('syncStatus.saving'),
         title: t('syncStatus.savingTitle'),
-        className: 'text-[var(--color-muted)]',
+        className: 'text-soft',
       }
     case 'synced':
       return {
         // Check duplo verde = "tudo salvo na nuvem", inequivocamente positivo.
-        icon: <CheckCheck size={12} className="shrink-0" />,
+        icon: <CheckCheck size={16} className="shrink-0" />,
         text: syncTime ? t('syncStatus.savedAt', { time: syncTime }) : t('syncStatus.saved'),
         title: syncTime
           ? t('syncStatus.savedAtTitle', { time: syncTime })
           : t('syncStatus.savedTitle'),
-        className: 'text-emerald-400',
+        className: 'text-good',
       }
     case 'pending':
       return {
         // Âmbar = atenção (ainda não sincronizou), não erro. O jogo está salvo localmente.
-        icon: <CloudUpload size={12} className="shrink-0" />,
+        icon: <CloudUpload size={16} className="shrink-0" />,
         text: syncTime
           ? t('syncStatus.pendingAt', { time: syncTime })
           : t('syncStatus.pending'),
         title: syncTime
           ? t('syncStatus.pendingAtTitle', { time: syncTime })
           : t('syncStatus.pendingTitle'),
-        className: 'text-amber-400',
+        className: 'text-warn',
       }
     case 'review-needed':
       return {
-        icon: <CloudAlert size={12} className="shrink-0" />,
+        icon: <CloudAlert size={16} className="shrink-0" />,
         text: t('syncStatus.reviewNeeded'),
         title: t('syncStatus.reviewNeededTitle'),
-        className: 'text-amber-400',
+        className: 'text-warn',
       }
     case 'local-only':
     default:
       return {
         // HardDrive = "salvo no aparelho"; estado normal (deslogado), não é falha.
-        icon: <HardDrive size={12} className="shrink-0" />,
+        icon: <HardDrive size={16} className="shrink-0" />,
         text: t('syncStatus.local'),
         title: t('syncStatus.localTitle'),
-        className: 'text-[var(--color-muted)]',
+        className: 'text-soft',
       }
   }
 }
 
-export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt }: SyncStatusIndicatorProps) {
+export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt, saveFailed = false }: SyncStatusIndicatorProps) {
   const { t, i18n } = useTranslation('control')
   const config = getConfig(status, t, i18n.resolvedLanguage ?? i18n.language, lastSyncedAt)
+  if (saveFailed) {
+    return (
+      <div role="status" className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-bad">
+        <TriangleAlert size={16} className="shrink-0" />
+        <span>{t('syncStatus.notSaved')}</span>
+      </div>
+    )
+  }
+
   const isClickable = onForceSync !== undefined && status !== 'syncing'
-  const sharedClassName = `flex items-center gap-1.5 rounded-full border border-white/8 bg-black/15 px-2.5 py-1 backdrop-blur-sm ${config.className}${isClickable ? ' cursor-pointer' : ''}`
+  const sharedClassName = `flex min-h-9 items-center gap-1.5 text-sm ${isClickable ? 'min-h-11 ' : ''}${config.className}${isClickable ? ' pressable rounded-lg px-2 hover:bg-raised' : ''}`
 
   if (isClickable) {
     const actionLabel = status === 'review-needed'
@@ -106,7 +117,7 @@ export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt }: SyncS
         className={sharedClassName}
       >
         {config.icon}
-        <span className="hidden text-[10px] font-medium leading-none sm:inline">{config.text}</span>
+        <span>{config.text}</span>
       </button>
     )
   }
@@ -119,7 +130,7 @@ export function SyncStatusIndicator({ status, onForceSync, lastSyncedAt }: SyncS
       className={sharedClassName}
     >
       {config.icon}
-      <span className="hidden text-[10px] font-medium leading-none sm:inline">{config.text}</span>
+      <span>{config.text}</span>
     </div>
   )
 }

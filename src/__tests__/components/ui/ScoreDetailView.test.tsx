@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { ScoreDetailView } from '@/components/ui/ScoreDetailView'
+import { buildScoreEntries } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam, TriviaColumn, MimicaScore } from '@/modules/trivia/types'
 
 const mockParticipant: TriviaParticipant = {
@@ -86,242 +87,46 @@ const mockMimicaScores: MimicaScore[] = [
   },
 ]
 
-const mockAllParticipants: TriviaParticipant[] = [mockParticipant]
-const mockAllTeams: TriviaTeam[] = [mockTeam]
+const entriesOf = (board: TriviaColumn[], mimicaScores: MimicaScore[]) => (
+  buildScoreEntries({ board, mimicaScores, participants: [mockParticipant], eventLog: [] })
+)
+
+const show = (board: TriviaColumn[], mimicaScores: MimicaScore[]) => render(
+  <ScoreDetailView
+    isOpen
+    onClose={jest.fn()}
+    participant={mockParticipant}
+    team={mockTeam}
+    entries={entriesOf(board, mimicaScores)}
+  />,
+)
 
 describe('ScoreDetailView', () => {
-  const mockOnClose = jest.fn()
-
-  beforeEach(() => {
-    jest.clearAllMocks()
+  it('mostra a pessoa, o time e a soma de perguntas e mímica', () => {
+    show(mockBoard, mockMimicaScores)
+    expect(screen.getByRole('dialog', { name: 'Participante 1' })).toBeInTheDocument()
+    expect(screen.getByText('Time 1, 105 pontos')).toBeInTheDocument()
   })
 
-  it('deve renderizar detalhes do participante', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    expect(screen.getByText(/Detalhes de Participante 1/i)).toBeInTheDocument()
-    expect(screen.getByText(/Time 1 · 105 pontos totais/i)).toBeInTheDocument()
+  it('lista perguntas e mímicas na ordem em que aconteceram', () => {
+    show(mockBoard, mockMimicaScores)
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Pergunta 1?Matrix: Resposta 1+10',
+      'Pergunta 2?Matrix: Resposta 2+20',
+      'MímicaAcertou+50',
+      'MímicaParcial+25',
+    ])
   })
 
-  it('deve mostrar resumo com breakdown por origem', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    expect(screen.getByText(/Total de Pontos/i)).toBeInTheDocument()
-    expect(screen.getByText(/30 pontos/i)).toBeInTheDocument()
-    expect(screen.getByText(/75 pontos/i)).toBeInTheDocument()
-    expect(screen.getByText(/Perguntas do Trivia/i)).toBeInTheDocument()
-    const mimicaElements = screen.getAllByText(/Mímicas/i)
-    expect(mimicaElements.length).toBeGreaterThan(0)
+  it('avisa quando ainda não há pontos', () => {
+    show([], [])
+    expect(screen.getByText('Nenhum ponto ainda.')).toBeInTheDocument()
+    expect(screen.getByText('Time 1, 0 ponto')).toBeInTheDocument()
   })
 
-  it('deve mostrar aba de Trivia com perguntas respondidas', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    const triviaTab = screen.getByText(/Trivia \(2\)/i)
-    fireEvent.click(triviaTab)
-
-    expect(screen.getByText(/Pergunta 1\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/Pergunta 2\?/i)).toBeInTheDocument()
-    expect(screen.getAllByText(/Matrix/i).length).toBeGreaterThan(0)
-  })
-
-  it('deve mostrar aba de Mimica com mímicas acertadas', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    const mimicaTab = screen.getByText(/Mímica \(2\)/i)
-    fireEvent.click(mimicaTab)
-
-    expect(screen.getByText(/Rodada 1 · Turno 1/i)).toBeInTheDocument()
-    expect(screen.getByText(/Rodada 1 · Turno 2/i)).toBeInTheDocument()
-    expect(screen.getByText(/50 pontos/i)).toBeInTheDocument()
-    expect(screen.getByText(/25 pontos/i)).toBeInTheDocument()
-  })
-
-  it('deve mostrar perguntas na aba de Trivia', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    const triviaTab = screen.getByText(/Trivia \(2\)/i)
-    fireEvent.click(triviaTab)
-
-    expect(screen.getByText(/Pergunta 1\?/i)).toBeInTheDocument()
-    expect(screen.getByText(/Pergunta 2\?/i)).toBeInTheDocument()
-  })
-
-  it('deve calcular totais corretamente (trivia vs mimica)', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    expect(screen.getByText(/Perguntas do Trivia/i)).toBeInTheDocument()
-    expect(screen.getByText(/Total de Pontos/i)).toBeInTheDocument()
-    const mimicaElements = screen.getAllByText(/Mímicas/i)
-    expect(mimicaElements.length).toBeGreaterThan(0)
-  })
-
-  it('deve mostrar estatísticas corretas', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={mockMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    expect(screen.getByText(/Trivia \(2\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/Mímica \(2\)/i)).toBeInTheDocument()
-  })
-
-  it('deve mostrar mensagem quando não há perguntas respondidas', () => {
-    const emptyBoard: TriviaColumn[] = []
-
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={emptyBoard}
-        mimicaScores={[]}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    const triviaTab = screen.getByText(/Trivia \(0\)/i)
-    fireEvent.click(triviaTab)
-
-    expect(screen.getByText(/Nenhuma pergunta respondida ainda/i)).toBeInTheDocument()
-  })
-
-  it('deve mostrar mensagem quando não há mímicas acertadas', () => {
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={mockBoard}
-        mimicaScores={[]}
-        allParticipants={mockAllParticipants}
-        allTeams={mockAllTeams}
-      />
-    )
-
-    const mimicaTab = screen.getByText(/Mímica \(0\)/i)
-    fireEvent.click(mimicaTab)
-
-    expect(screen.getByText(/Nenhuma mímica acertada ainda/i)).toBeInTheDocument()
-  })
-
-  it('deve mostrar targetTeam no modo steal', () => {
-    const stealMimicaScores: MimicaScore[] = [
-      {
-        id: 'mimica-steal',
-        participantId: 'participant-1',
-        teamId: 'team-2',
-        pointsAwarded: 50,
-        timestamp: new Date('2024-01-01T11:00:00').toISOString(),
-        turnNumber: 1,
-        roundNumber: 1,
-        mode: 'steal',
-        targetTeamId: 'team-2',
-      },
-    ]
-
-    const mockTeam2: TriviaTeam = {
-      id: 'team-2',
-      name: 'Time 2',
-      color: '#fff',
-      order: 1,
-      members: [],
-      score: 0,
-    }
-
-    render(
-      <ScoreDetailView
-        isOpen={true}
-        onClose={mockOnClose}
-        participant={mockParticipant}
-        team={mockTeam}
-        board={[]}
-        mimicaScores={stealMimicaScores}
-        allParticipants={mockAllParticipants}
-        allTeams={[...mockAllTeams, mockTeam2]}
-      />
-    )
-
-    const mimicaTab = screen.getByText(/Mímica \(1\)/i)
-    fireEvent.click(mimicaTab)
-
-    expect(screen.getByText(/→ Time 2/i)).toBeInTheDocument()
+  it('não credita à pessoa os pontos de mímica que foram para outro time', () => {
+    show([], [{ ...mockMimicaScores[0], teamId: 'team-2', mode: 'steal', targetTeamId: 'team-2' }])
+    expect(screen.getByText('Time 1, 0 ponto')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 })

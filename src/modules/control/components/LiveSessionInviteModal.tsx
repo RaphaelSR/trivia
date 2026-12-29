@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Loader2, RefreshCw, Unlink, UserCheck } from 'lucide-react'
+import { Check, Copy, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal'
 import { Modal } from '@/components/ui/Modal'
@@ -39,6 +39,7 @@ export function LiveSessionInviteModal({
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
   const [pendingRevoke, setPendingRevoke] = useState<LiveSessionParticipant | null>(null)
 
   const refreshParticipants = useCallback(async (token: string, showSpinner = false) => {
@@ -59,7 +60,7 @@ export function LiveSessionInviteModal({
     const synced = await onPrepareSync()
     if (!synced) {
       setPreparing(false)
-      setError(t('liveInvite.syncError', { ns: 'control' }))
+      setError(t('liveInvite.syncError'))
       return
     }
 
@@ -78,6 +79,7 @@ export function LiveSessionInviteModal({
     setParticipants([])
     setIdentities({})
     setCopied(false)
+    setCopyFailed(false)
     void prepare()
   }, [isOpen, prepare])
 
@@ -96,7 +98,7 @@ export function LiveSessionInviteModal({
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      setError(t('liveInvite.manualCopy', { ns: 'control' }))
+      setCopyFailed(true)
     }
   }
 
@@ -111,122 +113,84 @@ export function LiveSessionInviteModal({
 
   return (
     <>
-      <Modal
-        isOpen={isOpen}
-        title={t('liveInvite.title', { ns: 'control' })}
-        description={t('liveInvite.description', { ns: 'control' })}
-        onClose={onClose}
-        size="lg"
-      >
+      <Modal isOpen={isOpen} title={t('liveInvite.title')} onClose={onClose} size="lg">
         {preparing ? (
-          <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-medium text-[var(--color-text)]">{t('liveInvite.syncingRoster', { ns: 'control' })}</p>
-              <p className="mt-1 text-xs text-[var(--color-muted)]">
-                {t('liveInvite.syncingDescription', { ns: 'control' })}
-              </p>
-            </div>
+          <div role="status" className="flex min-h-56 flex-col items-center justify-center gap-3 text-soft">
+            <Loader2 size={28} className="animate-spin text-accent-ink" aria-hidden="true" />
+            {t('liveInvite.syncingRoster')}
           </div>
         ) : invite ? (
-          <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-4">
-              <LocalQrCode
-                value={invite.url}
-                label={t('liveInvite.qrLabel', { ns: 'control' })}
-                size={190}
-              />
-              <p className="text-center text-xs text-[var(--color-muted)]">
-                {t('liveInvite.qrDescription', { ns: 'control' })}
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => void copyLink()}>
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? t('liveInvite.copied', { ns: 'control' }) : t('liveInvite.copy', { ns: 'control' })}
+          <div className="grid gap-6 pb-2 md:grid-cols-[15rem_minmax(0,1fr)]">
+            <div className="flex flex-col items-center gap-3">
+              <LocalQrCode value={invite.url} label={t('liveInvite.qrLabel')} size={240} />
+              <p className="text-center text-sm text-soft">{t('liveInvite.qrDescription')}</p>
+              <Button variant="secondary" className="w-full" onClick={() => void copyLink()}>
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+                {copied ? t('liveInvite.copied') : t('liveInvite.copy')}
               </Button>
-              <input
-                readOnly
-                value={invite.url}
-                onFocus={(event) => event.currentTarget.select()}
-                aria-label={t('liveInvite.linkLabel', { ns: 'control' })}
-                className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-[10px] text-[var(--color-muted)]"
-              />
+              {copyFailed ? (
+                <label className="w-full text-sm text-soft">
+                  {t('liveInvite.manualCopy')}
+                  <input
+                    readOnly
+                    autoFocus
+                    value={invite.url}
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="field mt-1"
+                  />
+                </label>
+              ) : null}
             </div>
 
-            <div className="min-w-0 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-[var(--color-text)]">{t('liveInvite.rosterStatus', { ns: 'control' })}</h3>
-                  <p className="mt-1 text-xs text-[var(--color-muted)]">
-                    {t('liveInvite.rosterDescription', { ns: 'control' })}
-                  </p>
-                </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <h3 className="min-w-0 flex-1 text-lg font-bold">{t('liveInvite.rosterStatus')}</h3>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t('liveInvite.refreshStatus', { ns: 'control' })}
+                  aria-label={t('liveInvite.refreshStatus')}
                   disabled={refreshing}
                   onClick={() => void refreshParticipants(invite.joinToken, true)}
                 >
-                  <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+                  <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
                 </Button>
               </div>
-
-              {error ? (
-                <p role="status" className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
-                  {error}
-                </p>
-              ) : null}
-
-              <ul className="max-h-[48vh] space-y-2 overflow-y-auto" role="list">
+              {error ? <p role="alert" className="mb-2 text-sm text-bad">{error}</p> : null}
+              <ul className="divide-y divide-line">
                 {participants.map((participant) => (
-                  <li
-                    key={participant.participantClientId}
-                    className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2.5"
-                  >
+                  <li key={participant.participantClientId} className="flex min-h-14 items-center gap-3">
                     <ParticipantAvatar
                       name={participant.displayName}
                       src={identities[participant.participantClientId]?.avatarUrl}
-                      size={34}
+                      size={32}
                     />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-[var(--color-text)]">
-                        {participant.displayName}
-                      </p>
-                      <p className="text-xs text-[var(--color-muted)]">
-                        {participant.teamName ?? t('liveInvite.noTeam', { ns: 'control' })}
-                      </p>
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="truncate font-medium">{participant.displayName}</p>
+                      <p className="truncate text-sm text-soft">{participant.teamName ?? t('liveInvite.noTeam')}</p>
                     </div>
-                    {participant.claimed ? (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)]">
-                          <UserCheck size={13} /> {t('liveInvite.claimed', { ns: 'control' })}
-                        </span>
-                        {participant.claimId ? (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('liveInvite.unlinkPerson', { ns: 'control', name: participant.displayName })}
-                            onClick={() => setPendingRevoke(participant)}
-                          >
-                            <Unlink size={14} />
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="shrink-0 text-xs text-[var(--color-muted)]">{t('liveInvite.waiting', { ns: 'control' })}</span>
-                    )}
+                    <span className={`shrink-0 text-sm ${participant.claimed ? 'font-semibold text-good' : 'text-soft'}`}>
+                      {participant.claimed ? t('liveInvite.claimed') : t('liveInvite.waiting')}
+                    </span>
+                    {participant.claimed && participant.claimId ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('liveInvite.unlinkPerson', { name: participant.displayName })}
+                        onClick={() => setPendingRevoke(participant)}
+                      >
+                        <Unlink size={18} />
+                      </Button>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             </div>
           </div>
         ) : (
-          <div className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-5 text-center">
-            <p className="text-sm text-[var(--color-muted)]">
-              {error ?? t('liveInvite.prepareError', { ns: 'control' })}
-            </p>
-            <Button variant="secondary" onClick={() => void prepare()}>
-              <RefreshCw size={15} /> {t('actions.retry', { ns: 'common' })}
+          <div className="grid justify-items-center gap-4 py-10 text-center">
+            <p role="alert">{error ?? t('liveInvite.prepareError')}</p>
+            <Button onClick={() => void prepare()}>
+              <RefreshCw size={18} />{t('actions.retry', { ns: 'common' })}
             </Button>
           </div>
         )}
@@ -236,9 +200,9 @@ export function LiveSessionInviteModal({
         isOpen={pendingRevoke !== null}
         onClose={() => setPendingRevoke(null)}
         onConfirm={() => void confirmRevoke()}
-        title={t('liveInvite.unlinkTitle', { ns: 'control' })}
-        description={t('liveInvite.unlinkDescription', { ns: 'control', name: pendingRevoke?.displayName ?? t('liveInvite.participantFallback', { ns: 'control' }) })}
-        confirmLabel={t('liveInvite.unlink', { ns: 'control' })}
+        title={t('liveInvite.unlinkTitle')}
+        description={t('liveInvite.unlinkDescription', { name: pendingRevoke?.displayName ?? '' })}
+        confirmLabel={t('liveInvite.unlink')}
         variant="warning"
       />
     </>

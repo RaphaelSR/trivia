@@ -157,7 +157,7 @@ describe('filmExportUtils', () => {
       const result = importFilmsWithQuestions(data, mockBoard)
 
       expect(result.warnings.length).toBeGreaterThan(0)
-      expect(result.warnings.some((w) => w.includes('já existe'))).toBe(true)
+      expect(result.warnings.some((w) => w.includes('já está no quadro'))).toBe(true)
     })
 
     it('deve avisar sobre filme sem perguntas', () => {
@@ -175,7 +175,7 @@ describe('filmExportUtils', () => {
       const result = importFilmsWithQuestions(data, [])
 
       expect(result.warnings.length).toBeGreaterThan(0)
-      expect(result.warnings.some((w) => w.includes('não possui perguntas'))).toBe(true)
+      expect(result.warnings.some((w) => w.includes('não tem perguntas'))).toBe(true)
     })
 
     it('deve filtrar perguntas inválidas', () => {

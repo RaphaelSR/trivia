@@ -89,7 +89,7 @@ describe('TriviaSessionProvider - Mimica Scoring', () => {
     })
   })
 
-  it('não deve criar entrada em mimicaScores quando awardPoints é chamado com source trivia', async () => {
+  it('não deve criar entrada em mimicaScores quando uma pergunta é pontuada', async () => {
     const { result } = renderHook(() => useTriviaSession(), { wrapper })
 
     await act(async () => {
@@ -114,7 +114,7 @@ describe('TriviaSessionProvider - Mimica Scoring', () => {
       result.current.updateTeamsAndParticipants(teams, participants)
       const columnId = result.current.addFilmColumn('Filme 1')
       const tileId = result.current.addQuestionTile(columnId, { points: 10, question: 'Q', answer: 'A' })
-      result.current.awardPoints(tileId, 'team-1', 'participant-1', 10, 'trivia')
+      result.current.awardTile(tileId, [{ teamId: 'team-1', participantId: 'participant-1', points: 10 }], 'participant-1')
     })
 
     expect(result.current.session.mimicaScores || []).toHaveLength(0)

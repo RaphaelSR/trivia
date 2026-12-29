@@ -9,8 +9,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `planejado`: documentado, mas ainda nao entregue como experiencia completa
 
 ## Fluxo principal
-- `ativo`: rota `/` como entrada principal com selecao de modo
-- `ativo`: rota `/control?mode=...` como dashboard do host
+- `ativo`: rota `/` com `Continuar`, `Nova partida` e `Experimentar com exemplo`
+- `ativo`: rota `/control?mode=...` com a preparação e o jogo
 - `ativo`: fallback de rotas volta para a landing page
 - `ativo`: nao existe rota `/display`
 
@@ -20,18 +20,19 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `interno`: `demo | offline | online` permanecem no tipo `GameMode` para compatibilidade; a interface não apresenta “offline” como estilo
 - `ativo`: conta é uma capacidade opcional da partida completa e acrescenta backup remoto, restauração, histórico, QR e identidade
 
-## Dashboard de controle
+## Tela do jogo
+- `ativo`: preparação de times e perguntas em uma única tela, com filmes prontos, texto colado, arquivo ou perguntas à mão
 - `ativo`: configuracao de times e participantes
 - `ativo`: criacao, edicao e remocao de colunas de filmes
 - `ativo`: criacao, edicao e remocao de tiles de perguntas
 - `ativo`: exibicao de status da sessao, turno atual e progresso do board
-- `ativo`: acoes rapidas para biblioteca, roleta, tema, ranking, reset e gerenciamento de sessao
+- `ativo`: sortear pergunta, desfazer e placar sempre à mão; o resto fica em um único menu
 
 ## Board e progresso do jogo
 - `ativo`: tiles com estados `available`, `active` e `answered`
 - `ativo`: encerramento automatico quando todas as tiles estao `answered`
 - `ativo`: contadores de perguntas totais e respondidas
-- `ativo`: selecao de tile com revelacao de pergunta e resposta
+- `ativo`: carta em tela cheia com a pergunta, resposta escondida, cronômetro e pontuação em um toque
 
 ## Times, participantes e turnos
 - `ativo`: pontuacao agregada por time
@@ -46,6 +47,7 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: checkpoint local antes de salvar alterações reais de times ou participantes em qualquer partida completa
 
 ## Pontuacao
+- `ativo`: desfazer jogadas de trivia e mímica, uma por vez, também depois de recarregar
 - `ativo`: pontuacao de trivia por tile respondida
 - `ativo`: pontuacao de mimica com modos `full-current`, `half-current`, `steal`, `everyone` e `void`
 - `ativo`: ranking por time com ordenacao por pontuacao
@@ -55,8 +57,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: organizações `Alternada`, `Aleatória` e `Por time` controlam a ordem realmente executada
 
 ## Biblioteca e conteudo
-- `ativo`: biblioteca de perguntas com busca, filtro e ordenacao
-- `ativo`: importacao de perguntas
+- `ativo`: biblioteca de perguntas com busca e edição no lugar
+- `ativo`: importacao de perguntas por arquivo ou texto colado
 - `ativo`: roleta com lista temporária, independente dos filmes da Biblioteca e do trivia atual
 - `ativo`: entrada manual de filmes sempre disponível na roleta
 - `ativo`: autocomplete opcional de título e ano pela Apple/iTunes, sem chave; falhas externas não bloqueiam nem exibem erro
@@ -66,7 +68,7 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: carregar sessao salva
 - `ativo`: manter historico de ate 20 sessoes
 - `ativo`: restaurar a partida completa ativa a partir do armazenamento local
-- `ativo`: escolher explicitamente entre continuar uma sessão do dispositivo/conta ou começar uma partida realmente nova antes da sincronização
+- `ativo`: continuar direto a partida deste aparelho; escolher entre versões só quando a conta traz algo diferente
 - `ativo`: comparar versões da mesma sessão por histórico de eventos e mostrar a última ação, progresso, placar, times e horário de cada origem
 - `ativo`: tratar IDs diferentes como partidas independentes, preservando ambas em vez de aplicar last-write-wins entre jogos distintos
 - `ativo`: consultar e retomar sessões locais ou remotas arquivadas; falha da nuvem mantém o estado local e oferece retry
@@ -85,14 +87,12 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: mundos de jogo `web-city`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `enchanted-kingdom` e `starfighter-battle`
 - `ativo`: cenas de cinema `deep-space`, `midnight-cinema`, `underwater`, `moonlit-liner`, `castaway-island` e `family-noir`
 - `ativo`: troca de tema em runtime com persistencia local
-- `ativo`: catálogo visual único no onboarding e nas configurações, com miniaturas em CSS
+- `ativo`: catálogo visual único, com miniaturas em CSS
 - `ativo`: artes AVIF/WebP e animações locais, sem APIs ou assets externos, com fallback de movimento reduzido
 - `ativo`: motor procedural a 30 FPS, com DPR máximo de 1,5, densidade adaptativa e pausa automática em aba oculta
 - `ativo`: code splitting por cena; arte e renderer do tema ativo carregam sem trazer os demais renderers para o bundle inicial
-- `ativo`: drawer lateral funcional no mobile e ação cinematográfica com escala/trajetória adaptadas a 375 px
-- `ativo`: configuração inicial opcional da partida completa, com tema claro selecionado por padrão
+- `ativo`: ação cinematográfica com escala/trajetória adaptadas a 375 px
 - `ativo`: foto da conta no cabeçalho e na landing, com fallback por iniciais
-- `em migracao`: consolidacao visual para um dashboard mais coeso
 
 ## Conta e recursos conectados
 - `ativo`: Supabase como backend oficial de conta, sessão, snapshots e histórico

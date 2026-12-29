@@ -29,10 +29,10 @@ export function useTurnManagement(
 
   const nextParticipant = useMemo(() => {
     if (!session.turnSequence.length) return null
-    const currentIndex = session.activeTurnIndex >= 0 ? session.activeTurnIndex : -1
-    const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % session.turnSequence.length
-    return participantsById.get(session.turnSequence[nextIndex]) ?? null
-  }, [participantsById, session.activeTurnIndex, session.turnSequence])
+    // Mesma regra do avanço real: a virada da sequência pode reordenar turnos.
+    const { activeParticipantId } = getNextTurnState(session)
+    return activeParticipantId ? participantsById.get(activeParticipantId) ?? null : null
+  }, [participantsById, session])
 
   const nextTeam = useMemo(() => {
     if (!nextParticipant) return null

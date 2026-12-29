@@ -303,3 +303,11 @@ describe('auth.service — redefinição de senha', () => {
     expect(result.error).toMatch(/Não foi possível atualizar/)
   })
 })
+
+it('signOut sem rede sai deste aparelho mesmo assim', async () => {
+  const remote = jest.fn().mockResolvedValueOnce({ error: { status: 0 } }).mockResolvedValue({ error: null })
+  mockIsConfigured.mockReturnValue(true)
+  mockGetClient.mockReturnValue({ auth: { signOut: remote } })
+  await signOut()
+  expect(remote).toHaveBeenLastCalledWith({ scope: 'local' })
+})

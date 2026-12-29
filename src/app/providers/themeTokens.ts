@@ -1,4 +1,5 @@
 import type { ThemeMode } from '../../shared/types/game'
+import { interfaceTokens } from '../../shared/theme/interface-tokens'
 
 export const themeTokens: Record<ThemeMode, Record<string, string>> = {
   light: {
@@ -732,18 +733,17 @@ export const themeTokens: Record<ThemeMode, Record<string, string>> = {
   }
 }
 
+const LIGHT_THEMES: readonly ThemeMode[] = ['light', 'brazil', 'easter', 'world-cup-2026', 'kawaii']
+
+export const colorSchemeOf = (mode: ThemeMode): 'light' | 'dark' =>
+  LIGHT_THEMES.includes(mode) ? 'light' : 'dark'
+
 export function applyTheme(mode: ThemeMode) {
   const root = document.documentElement
-  const tokens = themeTokens[mode]
+  const tokens = { ...themeTokens[mode], ...interfaceTokens(themeTokens[mode]) }
   Object.entries(tokens).forEach(([key, value]) => {
     root.style.setProperty(key, value)
   })
   root.dataset.theme = mode
-
-  // Aplicar color-scheme para melhor suporte aos temas
-  if (mode === "light" || mode === "brazil" || mode === "easter" || mode === "world-cup-2026" || mode === "kawaii") {
-    root.style.colorScheme = "light"
-  } else {
-    root.style.colorScheme = "dark"
-  }
+  root.style.colorScheme = colorSchemeOf(mode)
 }

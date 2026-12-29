@@ -145,7 +145,7 @@ export function importFilmsWithQuestions(
           return false
         }
         return true
-      }),
+      }).map((q) => ({ ...q, points: Math.max(1, Math.round(q.points)) })),
     })
   }
 

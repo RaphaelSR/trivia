@@ -13,6 +13,8 @@
 import { getSupabaseClient, isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { readViteEnv } from '../../../shared/services/vite-env'
 import type { TriviaSession } from '../../trivia/types'
+import { isGameFinished } from '../../game/domain/board.utils'
+import { creditedParticipant, getTileAwards } from '../../game/domain/score-entries'
 import { i18n } from '@/shared/i18n'
 
 // ---------------------------------------------------------------------------
@@ -149,7 +151,7 @@ export function buildNormalizedGamePayload(
     name: t.name,
     color: t.color,
     order: t.order ?? idx,
-    final_score: t.score,
+    final_score: Math.round(t.score),
   }))
 
   // ── participants ──────────────────────────────────────────────────────────
@@ -183,7 +185,7 @@ export function buildNormalizedGamePayload(
       questions.push({
         client_id: tile.id,
         film_client: col.id,
-        points: tile.points,
+        points: Math.round(tile.points),
         question: tile.question,
         answer: tile.answer,
         state: tile.state,
@@ -199,24 +201,22 @@ export function buildNormalizedGamePayload(
     for (const tile of col.tiles) {
       if (tile.state !== 'answered') continue
 
-      if (tile.answeredBy) {
-        // Tile respondido com registro de quem acertou
-        const ab = tile.answeredBy
+      const awards = getTileAwards(tile, session.eventLog)
+      if (awards.length > 0) {
+        const [first] = awards
         events.push({
           type: 'trivia',
           question_client: tile.id,
-          turn: ab.turnNumber,
-          round: ab.roundNumber,
-          actor_client: ab.participantId,
+          turn: first.turnNumber,
+          round: first.roundNumber,
+          actor_client: first.actorId ?? first.participantId,
           voided: false,
-          occurred_at: ab.timestamp,
-          recipients: [
-            {
-              team_client: ab.teamId,
-              participant_client: ab.participantId,
-              points: ab.pointsAwarded,
-            },
-          ],
+          occurred_at: first.timestamp,
+          recipients: awards.map((award) => ({
+            team_client: award.teamId,
+            participant_client: creditedParticipant(session.participants, award.participantId, award.teamId) ?? undefined,
+            points: Math.round(award.pointsAwarded),
+          })),
         })
       } else {
         // Tile marcado como answered mas sem registro de destinatário — evento voided
@@ -248,8 +248,8 @@ export function buildNormalizedGamePayload(
         : [
             {
               team_client: ms.teamId,
-              participant_client: ms.participantId,
-              points: ms.pointsAwarded,
+              participant_client: creditedParticipant(session.participants, ms.participantId, ms.teamId) ?? undefined,
+              points: Math.round(ms.pointsAwarded),
             },
           ],
     })
@@ -491,7 +491,11 @@ export async function claimParticipation(
     const { data, error } = await client.rpc('claim_participant', { p_token: token })
     if (error) {
       console.warn('[claimParticipation] Falha:', error)
-      return { gameId: null, error: i18n.t('auth:services.history.invalidUsedLink') }
+      const alreadyInGame = error.message?.includes('ALREADY_CLAIMED_IN_GAME')
+      return {
+        gameId: null,
+        error: i18n.t(alreadyInGame ? 'auth:services.history.alreadyClaimed' : 'auth:services.history.invalidUsedLink'),
+      }
     }
     if (!data) {
       return { gameId: null, error: i18n.t('auth:services.history.invalidUsedLink') }
@@ -655,7 +659,11 @@ export async function importLocalSession(
   })
 
   try {
-    const { data, error } = await client.rpc('create_game_normalized', { p: payload })
+    // Uma partida encerrada tem um só registro na conta, venha do jogo ou da
+    // importação. Em andamento, não: o registro parcial impediria o final.
+    const { data, error } = isGameFinished(record.session.board)
+      ? await client.rpc('create_game_normalized_idempotent', { p: payload, p_session_client_id: record.session.id })
+      : await client.rpc('create_game_normalized', { p: payload })
     if (error) {
       console.warn('[importLocalSession] Falha ao importar sessão:', error)
       return { gameId: null, error: i18n.t('auth:services.history.importFailed') }
@@ -739,8 +747,11 @@ export async function getNormalizedGameSnapshot(gameId: string): Promise<TriviaS
   try {
     const { data, error } = await client.rpc('get_game_snapshot', { p_game_id: gameId })
 
-    if (error || !isTriviaSessionSnapshot(data)) return null
-    return data
+    if (error) return null
+    // Partidas importadas de arquivo antigo foram gravadas como { session, metadata }.
+    const wrapped = (data as { session?: unknown } | null)?.session
+    const snapshot = isTriviaSessionSnapshot(data) ? data : wrapped
+    return isTriviaSessionSnapshot(snapshot) ? snapshot : null
   } catch {
     return null
   }

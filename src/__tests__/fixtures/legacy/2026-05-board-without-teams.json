@@ -1,0 +1,185 @@
+{
+  "description": "Partida em preparação: filmes e perguntas, ainda sem times.",
+  "mode": "offline",
+  "storage": {
+    "trivia-active-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Só os filmes",
+        "createdAt": "2026-05-02T20:00:00.000Z",
+        "lastModified": "2026-05-02T20:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Só os filmes",
+        "scheduledAt": "2026-05-02T20:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [],
+        "participants": [],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10"
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20"
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "",
+        "activeParticipantId": null,
+        "turnSequence": [],
+        "mimicaScores": []
+      }
+    },
+    "trivia-session-empty-session": {
+      "metadata": {
+        "id": "empty-session",
+        "name": "Só os filmes",
+        "createdAt": "2026-05-02T20:00:00.000Z",
+        "lastModified": "2026-05-02T20:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      },
+      "session": {
+        "id": "empty-session",
+        "title": "Só os filmes",
+        "scheduledAt": "2026-05-02T20:00:00.000Z",
+        "theme": {
+          "id": "default-dark",
+          "name": "Tema Escuro",
+          "palette": {
+            "background": "var(--color-background)",
+            "primary": "#818cf8",
+            "secondary": "#38bdf8",
+            "accent": "#22c55e",
+            "surface": "#0f172a"
+          }
+        },
+        "teams": [],
+        "participants": [],
+        "board": [
+          {
+            "id": "c-1",
+            "filmId": "f-1",
+            "film": "Matrix",
+            "tiles": [
+              {
+                "id": "m-10",
+                "film": "Matrix",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta m-10?",
+                "answer": "Resposta m-10"
+              },
+              {
+                "id": "m-20",
+                "film": "Matrix",
+                "points": 20,
+                "state": "available",
+                "question": "Pergunta m-20?",
+                "answer": "Resposta m-20"
+              }
+            ]
+          },
+          {
+            "id": "c-2",
+            "filmId": "f-2",
+            "film": "Cidade de Deus",
+            "theme": {
+              "primary": "#f00",
+              "accent": "#0f0",
+              "background": "#fff",
+              "text": "#111"
+            },
+            "tiles": [
+              {
+                "id": "c-10",
+                "film": "Cidade de Deus",
+                "points": 10,
+                "state": "available",
+                "question": "Pergunta c-10?",
+                "answer": "Resposta c-10"
+              }
+            ]
+          }
+        ],
+        "activeTeamId": "",
+        "activeParticipantId": null,
+        "turnSequence": [],
+        "mimicaScores": []
+      }
+    },
+    "trivia-session-history": [
+      {
+        "id": "empty-session",
+        "name": "Só os filmes",
+        "createdAt": "2026-05-02T20:00:00.000Z",
+        "lastModified": "2026-05-02T20:00:00.000Z",
+        "isActive": true,
+        "mode": "offline",
+        "duration": 12,
+        "isSaved": true
+      }
+    ]
+  },
+  "expected": {
+    "title": "Só os filmes",
+    "scores": {},
+    "answered": 0,
+    "total": 3,
+    "activePlayer": null
+  }
+}

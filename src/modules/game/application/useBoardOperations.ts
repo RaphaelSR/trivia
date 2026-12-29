@@ -5,6 +5,8 @@ import type { TriviaColumn, TriviaQuestionTile, TriviaSession } from '../../triv
 import { syncTurnSequenceWithBoard } from '../domain/session'
 import { useTranslation } from '@/shared/i18n'
 
+const questionKey = (question: string) => question.trim().toLowerCase().replace(/\s+/g, ' ')
+
 export function useBoardOperations(setSession: Dispatch<SetStateAction<TriviaSession>>) {
   const { t } = useTranslation('game')
   const updateTileState = useCallback((tileId: string, state: TriviaQuestionTile['state']) => {
@@ -97,14 +99,18 @@ export function useBoardOperations(setSession: Dispatch<SetStateAction<TriviaSes
   }, [setSession, t])
 
   /**
-   * Substitui TODAS as perguntas de um filme (re-import atualizando valores).
-   * Tiles voltam ao estado 'available' — um re-import redefine o conteúdo.
+   * Substitui as perguntas de um filme (re-import atualizando valores).
+   * Cartas já jogadas continuam no quadro, com seus pontos: reabri-las
+   * permitiria pontuar duas vezes a mesma pergunta.
    */
   const replaceColumnTiles = useCallback((columnId: string, defaults: Array<Partial<TriviaQuestionTile>>) => {
     setSession((prev) => {
       const nextBoard = prev.board.map((column) => {
         if (column.id !== columnId) return column
+        const played = column.tiles.filter((tile) => tile.state === 'answered')
+        const kept = new Map(played.map((tile) => [questionKey(tile.question), tile]))
         const tiles: TriviaQuestionTile[] = defaults
+          .filter(({ question }) => !kept.has(questionKey(question ?? '')))
           .map((tileDefaults, index) => ({
             id: `${columnId}-tile-${Date.now()}-${index}-${Math.random().toString(16).slice(2)}`,
             film: column.film,
@@ -113,8 +119,8 @@ export function useBoardOperations(setSession: Dispatch<SetStateAction<TriviaSes
             answer: tileDefaults.answer ?? '',
             state: 'available' as const,
           }))
-          .sort((a, b) => a.points - b.points)
-        return { ...column, tiles }
+        const all = [...played, ...tiles].sort((a, b) => a.points - b.points)
+        return { ...column, tiles: all }
       })
       return syncTurnSequenceWithBoard(prev, nextBoard)
     })

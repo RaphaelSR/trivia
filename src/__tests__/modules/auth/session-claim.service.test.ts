@@ -242,7 +242,7 @@ describe('claimParticipantByGame — mapeamento de erros', () => {
     )
     const result = await claimParticipantByGame(VALID_GAME_TOKEN, VALID_PARTICIPANT_ID)
     expect(result.gameId).toBeNull()
-    expect(result.error).toBe('Você já reivindicou um participante nesta partida.')
+    expect(result.error).toBe('Você já escolheu outro nome nesta partida.')
     warnSpy.mockRestore()
   })
 
@@ -253,7 +253,7 @@ describe('claimParticipantByGame — mapeamento de erros', () => {
     )
     const result = await claimParticipantByGame(VALID_GAME_TOKEN, VALID_PARTICIPANT_ID)
     expect(result.gameId).toBeNull()
-    expect(result.error).toBe('Esse participante já foi vinculado por outra pessoa.')
+    expect(result.error).toBe('Outra pessoa já escolheu este nome.')
     warnSpy.mockRestore()
   })
 

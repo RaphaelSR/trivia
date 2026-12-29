@@ -14,7 +14,7 @@
  *  8. Deslogado → mostra tela de auth
  *  9. Logado → lista participantes
  * 10. Clicar "Sou eu" → chama claimParticipantByGame e mostra sucesso
- * 11. Participante claimed → botão desabilitado / texto "já vinculado"
+ * 11. Participante claimed → botão desabilitado / texto "vinculado"
  * 12. Erro ALREADY_CLAIMED_IN_GAME → mostra mensagem mapeada
  */
 
@@ -124,7 +124,7 @@ it('mantém o link inicial dentro do basename do GitHub Pages sem duplicá-lo', 
     </MemoryRouter>,
   )
 
-  expect(screen.getByRole('link', { name: /trivia cinematográfico/i })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Trivia' })).toHaveAttribute(
     'href',
     '/trivia',
   )
@@ -184,7 +184,7 @@ describe('ClaimPage — modo ?session= permanente', () => {
 
   it('preserva o gate de login', () => {
     renderClaimPage(`?session=${VALID_TOKEN}`)
-    expect(screen.getByRole('button', { name: /entrar \/ criar conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /entrar ou criar conta/i })).toBeInTheDocument()
     expect(mockListLive).not.toHaveBeenCalled()
   })
 
@@ -218,7 +218,19 @@ describe('ClaimPage — modo ?session= permanente', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /agora não/i }))
     expect(screen.queryByTestId('profile-avatar-editor')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /gerenciar minha foto/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /mudar foto/i })).toBeInTheDocument()
+  })
+
+  it('mantém o motivo da falha na tela depois de atualizar a lista', async () => {
+    mockUseAuth.mockReturnValue({ ...defaultAuthState, user: { id: 'user-1' } })
+    mockListLive.mockResolvedValue({ participants: liveParticipants, error: null })
+    mockClaimLive.mockResolvedValue({ gameId: null, sessionClientId: null, error: 'Outra pessoa acabou de escolher este nome.' })
+
+    renderClaimPage(`?session=${VALID_TOKEN}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Sou A1' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Outra pessoa acabou de escolher este nome.')
+    expect(mockListLive).toHaveBeenCalledTimes(2)
   })
 
   it('reconhece o próprio claim ao reabrir o QR e não pede nova seleção', async () => {
@@ -267,7 +279,7 @@ describe('ClaimPage — sem token', () => {
 describe('ClaimPage — deslogado', () => {
   it('exibe botão para entrar ou criar conta', () => {
     renderClaimPage(`?token=${VALID_TOKEN}`)
-    expect(screen.getByRole('button', { name: /entrar \/ criar conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /entrar ou criar conta/i })).toBeInTheDocument()
   })
 
   it('NÃO chama claim', () => {
@@ -384,7 +396,7 @@ describe('ClaimPage — modo ?game= deslogado', () => {
   it('exibe botão de login quando usuário não está autenticado', () => {
     mockUseAuth.mockReturnValue({ ...defaultAuthState, user: null })
     renderClaimGamePage(VALID_GAME_TOKEN)
-    expect(screen.getByRole('button', { name: /entrar \/ criar conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /entrar ou criar conta/i })).toBeInTheDocument()
   })
 
   it('NÃO chama listClaimableParticipants sem login', () => {
@@ -432,12 +444,12 @@ describe('ClaimPage — modo ?game= logado, lista participantes', () => {
     })
   })
 
-  it('participante claimed tem texto "já vinculado" e não tem botão', async () => {
+  it('participante claimed tem texto "vinculado" e não tem botão', async () => {
     await act(async () => {
       renderClaimGamePage(VALID_GAME_TOKEN)
     })
     await waitFor(() => {
-      expect(screen.getByText(/já vinculado/i)).toBeInTheDocument()
+      expect(screen.getByText('vinculado')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /sou bob/i })).not.toBeInTheDocument()
     })
   })
@@ -495,7 +507,7 @@ describe('ClaimPage — modo ?game= erro ALREADY_CLAIMED_IN_GAME', () => {
     mockListClaimable.mockResolvedValue(fakeParticipants)
     mockClaimByGame.mockResolvedValue({
       gameId: null,
-      error: 'Você já reivindicou um participante nesta partida.',
+      error: 'Você já escolheu outro nome nesta partida.',
     })
   })
 
@@ -511,7 +523,7 @@ describe('ClaimPage — modo ?game= erro ALREADY_CLAIMED_IN_GAME', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/você já reivindicou um participante nesta partida/i),
+        screen.getByText(/você já escolheu outro nome nesta partida/i),
       ).toBeInTheDocument()
     })
   })

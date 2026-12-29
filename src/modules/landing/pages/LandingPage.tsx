@@ -1,165 +1,182 @@
-import { Film, LogIn, UserPlus, History } from 'lucide-react'
-import { useState } from 'react'
-import { ModeSelector } from '../../../components/ui/ModeSelector'
-import { GameLayout } from '../../../shared/components/GameLayout'
-import { ThemeBackground } from '../../../shared/components/ThemeBackground'
-import { useThemeMode } from '../../../app/providers/useThemeMode'
-import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
-import { AuthPanel } from '../../auth/components/AuthPanel'
-import { useAuth } from '../../auth/hooks/useAuth'
-import { useTranslation } from '@/shared/i18n'
-import { useNavigate } from 'react-router-dom'
+import { CircleUser, Cloud, Palette, Play, Plus } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useThemeMode } from '@/app/providers/useThemeMode'
+import { buttonClasses } from '@/components/ui/button-classes'
+import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/modules/auth/hooks/useAuth'
+import { useMyProfileIdentity } from '@/modules/auth/hooks/useMyProfileIdentity'
+import { summarizeSessionStart } from '@/modules/game/domain/session-start'
+import { findResumableSessions } from '@/modules/game/infrastructure/resumable-sessions'
 import { createSessionRepository } from '@/modules/game/infrastructure/repository.factory'
+import { subscribeSessionStore } from '@/modules/game/infrastructure/session-store-events'
+import type { SessionRecord } from '@/modules/game/infrastructure/session.repository'
 import type { TriviaSession } from '@/modules/trivia/types'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
-import { useMyProfileIdentity } from '@/modules/auth/hooks/useMyProfileIdentity'
+import { ThemeBackground } from '@/shared/components/ThemeBackground'
+import { useTranslation } from '@/shared/i18n'
+import { isSupabaseConfigured } from '@/shared/services/supabase.client'
+import { FILM_PALETTE } from '@/shared/theme/interface-tokens'
+import { readableOn } from '@/shared/theme/color'
+import { DemoOptions } from '../components/DemoOptions'
 
-type AuthTab = 'signin' | 'signup'
+const AccountDialog = lazy(() => import('@/modules/auth/components/AccountDialog').then((m) => ({ default: m.AccountDialog })))
+const AppearanceDialog = lazy(() => import('@/modules/control/components/AppearanceDialog').then((m) => ({ default: m.AppearanceDialog })))
+
+const GAME = '/control?mode=offline'
 
 export function LandingPage() {
-  const { t } = useTranslation('landing')
-  const { t: tCommon } = useTranslation('common')
-  const { theme } = useThemeMode()
-  const supabaseEnabled = isSupabaseConfigured()
-  const { user } = useAuth()
-  const { identity: accountIdentity, setIdentity: setAccountIdentity } = useMyProfileIdentity(
-    user?.id ?? null,
-    supabaseEnabled,
-  )
-  const [authOpen, setAuthOpen] = useState(false)
-  const [authTab, setAuthTab] = useState<AuthTab>('signin')
+  const { t, i18n } = useTranslation(['play', 'common'])
   const navigate = useNavigate()
+  const { theme } = useThemeMode()
+  const accountEnabled = isSupabaseConfigured()
+  const { user } = useAuth()
+  const { identity, setIdentity } = useMyProfileIdentity(user?.id ?? null, accountEnabled)
+  const [dialog, setDialog] = useState<'account' | 'appearance' | null>(null)
 
-  const displayName =
-    accountIdentity?.accountDisplayName ??
-    (user?.user_metadata as Record<string, string> | undefined)?.display_name ??
-    user?.email?.split('@')[0] ??
-    tCommon('account.label')
+  const accountName = identity?.accountDisplayName
+    ?? (user?.user_metadata as Record<string, string> | undefined)?.display_name
+    ?? user?.email?.split('@')[0]
+    ?? t('common:account.label')
 
-  function openAuth(tab: AuthTab) {
-    setAuthTab(tab)
-    setAuthOpen(true)
-  }
+  const [resumable, setResumable] = useState(findResumableSessions)
+  const saved = resumable.length > 0
+  // Ao sair do jogo, a última gravação pode terminar depois desta tela abrir.
+  useEffect(() => {
+    const refresh = () => setResumable(findResumableSessions())
+    refresh()
+    return subscribeSessionStore(refresh)
+  }, [])
 
-  function openHistoricalCopy(session: TriviaSession): boolean {
-    // A experiência pública tem um único estilo de partida completa. O ID
-    // interno `offline` continua por compatibilidade; com conta, o dashboard
-    // sincroniza esta nova sessão em background assim que abrir.
-    const saved = createSessionRepository('offline').saveSession(
-      session,
-      'offline',
-      session.title,
-      null,
-    )
-    if (!saved) return false
-    setAuthOpen(false)
-    navigate('/control?mode=offline')
+  // A cópia de uma partida do histórico vira a partida ativa deste aparelho.
+  const openHistoricalCopy = (session: TriviaSession): boolean => {
+    if (!createSessionRepository('offline').saveSession(session, 'offline', session.title, null)) return false
+    navigate(GAME, { state: { start: 'continue' } })
     return true
   }
 
   return (
-    <GameLayout className="relative flex items-center justify-center">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-ground text-ink">
       <ThemeBackground theme={theme} />
 
-      {/* Modal de autenticação */}
-      {supabaseEnabled && authOpen && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          onClick={(e) => { if (e.target === e.currentTarget) setAuthOpen(false) }}
-        >
-          <AuthPanel
-            initialTab={authTab}
-            onClose={() => setAuthOpen(false)}
+      <header className="relative z-10 flex items-center justify-end gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 sm:pt-5">
+        <Button variant="ghost" size="icon" aria-label={t('home.look')} onClick={() => setDialog('appearance')}>
+          <Palette size={22} />
+        </Button>
+        {accountEnabled ? (
+          user ? (
+            <button
+              type="button"
+              aria-label={t('home.myAccount', { name: accountName })}
+              onClick={() => setDialog('account')}
+              className="pressable flex min-h-11 items-center gap-2 rounded-xl px-2 font-semibold hover:bg-raised"
+            >
+              <ParticipantAvatar name={accountName} src={identity?.avatarUrl} size={32} />
+              <span className="max-w-40 truncate">{accountName}</span>
+            </button>
+          ) : (
+            <Button variant="ghost" onClick={() => setDialog('account')}><CircleUser size={20} />{t('home.account')}</Button>
+          )
+        ) : null}
+      </header>
+
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 pb-10 pt-4 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div>
+          <h1 className="display-font text-[clamp(4.5rem,15vw,10rem)] font-extrabold leading-[0.85] tracking-[-0.05em]">{t('home.title')}</h1>
+          <p className="mt-5 max-w-[24ch] text-balance text-xl leading-snug text-soft sm:text-2xl">{t('home.tagline')}</p>
+
+          <div className="mt-8 grid max-w-md gap-3">
+            {resumable.map((record) => <ContinueGame key={record.session.id} record={record} locale={i18n.resolvedLanguage} />)}
+            <Link
+              to={GAME}
+              state={{ start: 'new' }}
+              className={buttonClasses(saved ? 'secondary' : 'primary', 'lg')}
+            >
+              <Plus size={22} />{t('home.new')}
+            </Link>
+            {user && !saved ? (
+              <Link to={GAME} className={buttonClasses('secondary', 'lg')}>
+                <Cloud size={22} />{t('home.fromAccount')}
+              </Link>
+            ) : null}
+            <DemoOptions />
+          </div>
+        </div>
+        <PosterWall />
+      </main>
+
+      <Suspense fallback={null}>
+        {dialog === 'appearance' ? <AppearanceDialog onClose={() => setDialog(null)} /> : null}
+        {dialog === 'account' ? (
+          <AccountDialog
+            onClose={() => setDialog(null)}
             onOpenHistoricalCopy={openHistoricalCopy}
-            onProfileIdentityChange={setAccountIdentity}
+            onProfileIdentityChange={setIdentity}
           />
-        </div>
-      )}
+        ) : null}
+      </Suspense>
+    </div>
+  )
+}
 
-      <section className="relative z-10 flex w-full max-w-3xl flex-col items-center gap-10 py-8 sm:py-16 lg:py-24">
-        {/* Header */}
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--color-primary)]">
-            <Film className="h-3.5 w-3.5" />
-            {t('eyebrow')}
-          </div>
-          <h1 className="max-w-2xl text-3xl font-semibold leading-tight text-[var(--color-text)] sm:text-4xl lg:text-5xl">
-            {t('title')}
-          </h1>
-          <p className="max-w-lg text-base leading-relaxed text-[var(--color-muted)]">
-            {t('description')}
-          </p>
-        </div>
+type ContinueGameProps = { record: SessionRecord; locale?: string }
 
-        {/* Mode Cards */}
-        <div className="w-full">
-          <ModeSelector />
-        </div>
+function ContinueGame({ record, locale }: ContinueGameProps) {
+  const { session, metadata: { lastModified: updatedAt } } = record
+  const { t } = useTranslation(['play', 'common'])
+  const { answered, totalQuestions } = summarizeSessionStart(session)
+  const date = new Date(updatedAt)
+  const when = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale, { day: 'numeric', month: 'long' })
 
-        {/* Barra de conta — visível junto dos estilos quando o Supabase está disponível.
-            Entrar/criar conta NUNCA apaga a sessão local salva neste navegador. */}
-        {supabaseEnabled && (
-          <div className="card-surface flex w-full flex-col items-start justify-between gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:p-6">
-            {user ? (
-              <>
-                <div className="flex items-center gap-3">
-                  <ParticipantAvatar name={displayName} src={accountIdentity?.avatarUrl} size={36} />
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--color-text)]">{t('auth.signedInAs', { name: displayName })}</p>
-                    <p className="text-xs text-[var(--color-muted)]">{t('auth.signedInDescription')}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => openAuth('signin')}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-                >
-                  <History className="h-4 w-4" />
-                  {t('auth.historyAction')}
-                </button>
-              </>
-            ) : (
-              <>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--color-text)]">{t('auth.signedOutTitle')}</p>
-                  <p className="text-xs text-[var(--color-muted)]">{t('auth.signedOutDescription')}</p>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    onClick={() => openAuth('signin')}
-                    className="inline-flex items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    {tCommon('account.signIn')}
-                  </button>
-                  <button
-                    onClick={() => openAuth('signup')}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] transition-colors hover:bg-[color:color-mix(in_srgb,var(--color-primary)_88%,var(--color-background)_12%)]"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    {tCommon('account.signUp')}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+  return (
+    <Link
+      to={GAME}
+      state={{ start: 'continue' }}
+      onClick={(event) => {
+        const repository = createSessionRepository('offline')
+        const isActive = repository.loadActiveSession()?.session.id === session.id
+        if (!isActive && !repository.saveCompleteSession(record)) event.preventDefault()
+      }}
+      aria-label={t('home.continueTitle', { title: session.title })}
+      className="pressable group rounded-3xl bg-accent p-5 text-on-accent"
+    >
+      <span className="flex items-center gap-4">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{t('home.continue')}</span>
+          <span className="display-font block truncate text-2xl font-bold leading-tight">{session.title}</span>
+        </span>
+        <Play size={30} className="shrink-0" fill="currentColor" />
+      </span>
+      <span className="mt-3 flex flex-wrap gap-x-4 text-sm">
+        {totalQuestions ? <span>{t('progressLabel', { answered, total: totalQuestions })}</span> : null}
+        {when ? <span>{t('home.lastPlayed', { when })}</span> : null}
+      </span>
+    </Link>
+  )
+}
 
-        {/* Info footer */}
-        <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-[var(--color-muted)]">
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
-            {t('footer.balancedTurns')}
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-secondary)]" />
-            {t('footer.triviaAndMimica')}
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
-            {t('footer.hostDashboard')}
-          </span>
+const WALL = [10, 20, 30, 50]
+
+/** Um pedaço do quadro: a primeira coisa que se vê é o que se vai jogar. */
+function PosterWall() {
+  return (
+    <div aria-hidden="true" className="hidden grid-cols-4 gap-2.5 lg:grid">
+      {FILM_PALETTE.slice(0, 4).map((color, column) => (
+        <div key={color} className="grid gap-2.5" style={{ transform: `translateY(${[0, 2.5, -1, 1.5][column]}rem)` }}>
+          <span className="h-5 rounded-md" style={{ backgroundColor: color }} />
+          {WALL.map((points, row) => (
+            <span
+              key={points}
+              className="display-font flex aspect-[4/5] items-center justify-center rounded-xl text-3xl font-bold"
+              style={(column + row) % 3 === 1
+                ? { backgroundColor: color, color: readableOn(color) }
+                : { backgroundColor: 'var(--color-raised)', color: 'var(--color-text)' }}
+            >
+              {points}
+            </span>
+          ))}
         </div>
-      </section>
-    </GameLayout>
+      ))}
+    </div>
   )
 }

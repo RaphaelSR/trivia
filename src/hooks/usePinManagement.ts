@@ -10,7 +10,7 @@ import { useGameMode } from './useGameMode'
 export function usePinManagement(modeOverride?: GameMode) {
   const { gameMode } = useGameMode()
   const resolvedMode = modeOverride ?? gameMode
-  const pinRepository = useMemo(() => createPinRepository(resolvedMode), [resolvedMode])
+  const pinRepository = useMemo(() => createPinRepository(), [])
   const [customPin, setCustomPin] = useState<string>('')
 
   useEffect(() => {

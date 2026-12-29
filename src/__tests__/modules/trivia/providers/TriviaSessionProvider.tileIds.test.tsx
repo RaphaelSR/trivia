@@ -59,4 +59,32 @@ describe('TriviaSessionProvider - unicidade de ids de tile', () => {
     expect(tiles).toHaveLength(12)
     expect(new Set(ids).size).toBe(12) // todos únicos
   })
+
+  it('importar de novo um filme não reabre nem apaga cartas já jogadas', () => {
+    const { result } = renderHook(() => useTriviaSession(), { wrapper })
+    let columnId = ''
+    act(() => {
+      columnId = result.current.addFilmColumn('Matrix')
+      result.current.addQuestionTile(columnId, { points: 10, question: 'Quem é Neo?', answer: 'Anderson' })
+      result.current.addQuestionTile(columnId, { points: 20, question: 'Cor da pílula?', answer: 'Vermelha' })
+      result.current.addQuestionTile(columnId, { points: 30, question: 'Nome da nave?', answer: 'Nabuco' })
+    })
+    const [neo, , ship] = result.current.session.board[0].tiles
+    act(() => {
+      result.current.updateTileState(neo.id, 'answered')
+      result.current.updateTileState(ship.id, 'answered')
+    })
+    act(() => result.current.replaceColumnTiles(columnId, [
+      { points: 15, question: ' quem é  NEO? ', answer: 'Thomas Anderson' },
+      { points: 20, question: 'Cor da pílula?', answer: 'Vermelha ou azul' },
+      { points: 50, question: 'Quem dirige?', answer: 'As Wachowski' },
+    ]))
+
+    expect(result.current.session.board[0].tiles.map(({ points, question, answer, state }) => [points, question, answer, state])).toEqual([
+      [10, 'Quem é Neo?', 'Anderson', 'answered'],
+      [20, 'Cor da pílula?', 'Vermelha ou azul', 'available'],
+      [30, 'Nome da nave?', 'Nabuco', 'answered'],
+      [50, 'Quem dirige?', 'As Wachowski', 'available'],
+    ])
+  })
 })

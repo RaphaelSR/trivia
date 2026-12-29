@@ -1,4 +1,4 @@
-export type StorageDriver = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+export type StorageDriver = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & Partial<Pick<Storage, 'key' | 'length'>>
 
 const noopStorage: StorageDriver = {
   getItem: () => null,
@@ -6,10 +6,20 @@ const noopStorage: StorageDriver = {
   removeItem: () => undefined,
 }
 
+/** Navegador que bloqueia o armazenamento: joga-se sem salvar, e quem grava fica sabendo. */
+const blockedStorage: StorageDriver = {
+  ...noopStorage,
+  setItem: () => { throw new Error('storage-blocked') },
+}
+
 function resolveStorage(driver?: StorageDriver): StorageDriver {
   if (driver) return driver
   if (typeof window === 'undefined') return noopStorage
-  return window.localStorage
+  try {
+    return window.localStorage ?? blockedStorage
+  } catch {
+    return blockedStorage
+  }
 }
 
 export class StorageService {
@@ -47,6 +57,16 @@ export class StorageService {
 
   has(key: string): boolean {
     return this.get(key) !== null
+  }
+
+  /** Chaves gravadas que começam com `prefix`. */
+  keys(prefix: string): string[] {
+    try {
+      return Array.from({ length: this.storage.length ?? 0 }, (_, index) => this.storage.key?.(index))
+        .filter((key): key is string => typeof key === 'string' && key.startsWith(prefix))
+    } catch {
+      return []
+    }
   }
 
   getJson<T>(key: string, fallback: T): T {

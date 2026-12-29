@@ -47,3 +47,7 @@ coverage/
 tmp_patch.txt
 *.tmp
 EOF
+
+# Playwright
+test-results/
+playwright-report/

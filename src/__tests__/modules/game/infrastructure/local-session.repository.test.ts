@@ -159,3 +159,41 @@ describe('LocalSessionRepository — quota e órfãos', () => {
     expect(repo.loadSession('sess-0')).toBeNull()
   })
 })
+
+describe('LocalSessionRepository — preservação entre partidas', () => {
+  const repository = new LocalSessionRepository()
+
+  beforeEach(() => localStorage.clear())
+
+  it('não passa a data de criação de uma partida para outra', () => {
+    const first = { ...repository.saveSession(makeSession('a'), 'offline')! }
+    first.metadata = { ...first.metadata, createdAt: '2025-01-01T00:00:00.000Z' }
+    const second = repository.saveSession(makeSession('b'), 'offline', undefined, first)!
+    expect(second.metadata.createdAt).not.toBe('2025-01-01T00:00:00.000Z')
+    expect(repository.saveSession(first.session, 'offline', undefined, first)!.metadata.createdAt)
+      .toBe('2025-01-01T00:00:00.000Z')
+  })
+
+  it('não apaga a partida de ID antigo ao salvar outra partida', () => {
+    const legacy = repository.saveSession(makeSession('empty-session'), 'offline')!
+    repository.saveSession(makeSession('nova'), 'offline', undefined, legacy)
+    expect(repository.loadSession('empty-session')).not.toBeNull()
+    expect(repository.loadSessionHistory().map(({ id }) => id)).toEqual(['nova', 'empty-session'])
+  })
+
+  it('guarda uma cópia do registro ilegível antes de seguir', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    localStorage.setItem(STORAGE_KEYS.activeSession, '{"metadata":')
+    expect(repository.loadActiveSession()).toBeNull()
+    repository.saveSession(makeSession('nova'), 'offline')
+    expect(localStorage.getItem(STORAGE_KEYS.unreadableRecord(STORAGE_KEYS.activeSession))).toBe('{"metadata":')
+    warn.mockRestore()
+  })
+
+  it('completa as listas que faltam numa partida gravada pela metade', () => {
+    const session = { ...makeSession('meia'), board: undefined, turnSequence: undefined }
+    const record = { metadata: { id: 'meia', name: 'Meia' }, session }
+    localStorage.setItem(STORAGE_KEYS.activeSession, JSON.stringify(record))
+    expect(repository.loadActiveSession()?.session).toMatchObject({ id: 'meia', board: [], turnSequence: [] })
+  })
+})

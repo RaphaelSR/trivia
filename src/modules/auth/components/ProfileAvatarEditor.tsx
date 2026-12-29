@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Loader2, Trash2 } from 'lucide-react'
+import { Camera, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
 import {
@@ -17,13 +17,11 @@ import { AvatarCropModal } from './AvatarCropModal'
 
 type ProfileAvatarEditorProps = {
   name: string
-  variant?: 'account' | 'claim'
   onChanged?: (identity: ProfileIdentity) => void
 }
 
 export function ProfileAvatarEditor({
   name,
-  variant = 'account',
   onChanged,
 }: ProfileAvatarEditorProps) {
   const { t } = useTranslation(['auth', 'common'])
@@ -81,7 +79,7 @@ export function ProfileAvatarEditor({
       setCropError(
         processingError instanceof Error
           ? processingError.message
-          : t('services.avatar.processingFailed', { ns: 'auth' }),
+          : t('services.avatar.processingFailed'),
       )
       return
     }
@@ -114,70 +112,37 @@ export function ProfileAvatarEditor({
     applyIdentity(result.identity)
   }
 
-  const claim = variant === 'claim'
-
   return (
-    <div className={claim ? 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-4' : 'flex flex-col items-center gap-2'}>
-      <div className={claim ? 'flex items-center gap-3' : 'flex flex-col items-center gap-2'}>
-        <div className="relative">
-          <ParticipantAvatar name={name} src={identity?.avatarUrl} size={claim ? 52 : 72} />
+    <div>
+      <div className="flex items-center gap-4">
+        <div className="relative shrink-0" aria-busy={loading || busy}>
+          <ParticipantAvatar name={name} src={identity?.avatarUrl} size={64} />
           {loading || busy ? (
-            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/55">
-              <Loader2 className="h-4 w-4 animate-spin text-white" aria-label={t('avatar.updating', { ns: 'auth' })} />
+            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-raised/80">
+              <Loader2 size={22} className="animate-spin" aria-label={t('avatar.updating')} />
             </span>
           ) : null}
         </div>
-        {claim ? (
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[var(--color-text)]">{t('avatar.claimTitle', { ns: 'auth' })}</p>
-            <p className="mt-1 text-[10px] leading-4 text-[var(--color-muted)]">
-              {t('avatar.claimDescription', { ns: 'auth' })}
-            </p>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" disabled={loading || busy} onClick={() => inputRef.current?.click()}>
+            <Camera size={18} />{identity?.avatarPath ? t('avatar.change') : t('avatar.add')}
+          </Button>
+          {identity?.avatarPath ? (
+            <Button variant="ghost" disabled={busy} onClick={() => void handleRemove()}>
+              {t('actions.remove', { ns: 'common' })}
+            </Button>
+          ) : null}
+        </div>
       </div>
-
       <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        className="sr-only"
-        aria-label={t('avatar.select', { ns: 'auth' })}
+        className="hidden"
+        aria-label={t('avatar.select')}
         onChange={(event) => handleFile(event.target.files?.[0])}
       />
-
-      <div className={claim ? 'mt-3 flex flex-wrap gap-2' : 'flex flex-wrap justify-center gap-2'}>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={loading || busy}
-          onClick={() => inputRef.current?.click()}
-        >
-          <Camera size={14} /> {identity?.avatarPath ? t('avatar.change', { ns: 'auth' }) : t('avatar.add', { ns: 'auth' })}
-        </Button>
-        {identity?.avatarPath ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => void handleRemove()}
-          >
-            <Trash2 size={14} /> {t('actions.remove', { ns: 'common' })}
-          </Button>
-        ) : null}
-      </div>
-
-      {error ? (
-        <p role="status" className={claim ? 'mt-2 text-xs text-red-400' : 'text-center text-xs text-red-400'}>
-          {error}
-        </p>
-      ) : null}
-      {!claim ? (
-        <p className="text-center text-[10px] text-zinc-500">{t('avatar.formats', { ns: 'auth' })}</p>
-      ) : null}
-
+      {error ? <p role="alert" className="mt-2 text-sm text-bad">{error}</p> : null}
       {cropFile ? (
         <AvatarCropModal
           file={cropFile}

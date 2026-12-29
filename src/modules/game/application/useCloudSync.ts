@@ -6,7 +6,7 @@
  * Design principles:
  * - PUSH: when `enabled` is true and `session` changes, calls pushSnapshot()
  *   on the CloudSessionSync service (already debounced at 2.5 s).
- *   Sessions without teams are NOT pushed (nothing meaningful to persist yet).
+ *   Empty sessions are NOT pushed (nothing meaningful to persist yet).
  * - PULL/RECONCILE: once per activation (when `enabled` becomes true), calls
  *   reconcile() with the local session's lastModified timestamp.
  *   - 'use-cloud' → calls onRestore(cloudSession) so the parent can apply it.
@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createCloudSessionSync } from '../infrastructure/cloud-session-sync'
 import { saveSessionSnapshot } from '../infrastructure/session-snapshot.service'
 import { countAnsweredTiles } from '../domain/board.utils'
+import { hasMeaningfulSessionData } from '../domain/session-start'
 import type { TriviaSession } from '../../trivia/types'
 
 /** Intervalo mínimo entre checkpoints de versão (T4) — evita 1 snapshot por flush. */
@@ -249,10 +250,10 @@ export function useCloudSync({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, reconcileOnEnable])
 
-  // PUSH: whenever session changes while enabled (and the session has teams)
+  // PUSH: whenever session changes while enabled (and the session has content)
   useEffect(() => {
     if (!enabled) return
-    if (session.teams.length === 0) return
+    if (!hasMeaningfulSessionData(session)) return
 
     // Evento significativo = carta respondida ou placar alterado. Perder isso
     // ao fechar a aba é perder uma jogada; o debounce fica só para edições
@@ -303,7 +304,7 @@ export function useCloudSync({
         // Fire-and-forget; falhas são silenciosas no serviço.
         const { session: snapSession, title: snapTitle } = latestRef.current
         if (
-          snapSession.teams.length > 0 &&
+          hasMeaningfulSessionData(snapSession) &&
           Date.now() - lastSnapshotAtRef.current > SNAPSHOT_THROTTLE_MS
         ) {
           lastSnapshotAtRef.current = Date.now()

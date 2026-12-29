@@ -37,19 +37,19 @@ beforeEach(() => {
 describe('PasswordRecoveryModal', () => {
   it('não renderiza nada por padrão', () => {
     renderWithCapturedCallback()
-    expect(screen.queryByText('Definir nova senha')).not.toBeInTheDocument()
+    expect(screen.queryByText('Criar nova senha')).not.toBeInTheDocument()
   })
 
   it('abre no evento PASSWORD_RECOVERY', () => {
     const { fireAuthEvent } = renderWithCapturedCallback()
     fireAuthEvent('PASSWORD_RECOVERY')
-    expect(screen.getByText('Definir nova senha')).toBeInTheDocument()
+    expect(screen.getByText('Criar nova senha')).toBeInTheDocument()
   })
 
   it('ignora outros eventos de auth (SIGNED_IN etc.)', () => {
     const { fireAuthEvent } = renderWithCapturedCallback()
     fireAuthEvent('SIGNED_IN')
-    expect(screen.queryByText('Definir nova senha')).not.toBeInTheDocument()
+    expect(screen.queryByText('Criar nova senha')).not.toBeInTheDocument()
   })
 
   it('valida tamanho mínimo da senha', async () => {
@@ -57,9 +57,9 @@ describe('PasswordRecoveryModal', () => {
     fireAuthEvent('PASSWORD_RECOVERY')
 
     fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'curta' } })
-    fireEvent.change(screen.getByLabelText('Confirmar nova senha'), { target: { value: 'curta' } })
+    fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'curta' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar senha' }))
     })
 
     expect(screen.getByText(/pelo menos 8 caracteres/)).toBeInTheDocument()
@@ -71,12 +71,12 @@ describe('PasswordRecoveryModal', () => {
     fireAuthEvent('PASSWORD_RECOVERY')
 
     fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'senhaLonga1' } })
-    fireEvent.change(screen.getByLabelText('Confirmar nova senha'), { target: { value: 'senhaLonga2' } })
+    fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'senhaLonga2' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar senha' }))
     })
 
-    expect(screen.getByText('As senhas não coincidem.')).toBeInTheDocument()
+    expect(screen.getByText('As senhas não são iguais.')).toBeInTheDocument()
     expect(mockUpdatePassword).not.toHaveBeenCalled()
   })
 
@@ -85,13 +85,13 @@ describe('PasswordRecoveryModal', () => {
     fireAuthEvent('PASSWORD_RECOVERY')
 
     fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'senhaLonga1' } })
-    fireEvent.change(screen.getByLabelText('Confirmar nova senha'), { target: { value: 'senhaLonga1' } })
+    fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'senhaLonga1' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar senha' }))
     })
 
     expect(mockUpdatePassword).toHaveBeenCalledWith('senhaLonga1')
-    expect(screen.queryByText('Definir nova senha')).not.toBeInTheDocument()
+    expect(screen.queryByText('Criar nova senha')).not.toBeInTheDocument()
   })
 
   it('mostra o erro do serviço e mantém o modal aberto', async () => {
@@ -100,13 +100,13 @@ describe('PasswordRecoveryModal', () => {
     fireAuthEvent('PASSWORD_RECOVERY')
 
     fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'senhaLonga1' } })
-    fireEvent.change(screen.getByLabelText('Confirmar nova senha'), { target: { value: 'senhaLonga1' } })
+    fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'senhaLonga1' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar senha' }))
     })
 
     expect(screen.getByText(/Não foi possível atualizar/)).toBeInTheDocument()
-    expect(screen.getByText('Definir nova senha')).toBeInTheDocument()
+    expect(screen.getByText('Criar nova senha')).toBeInTheDocument()
   })
 
   it('botão de mostrar/ocultar revela as duas senhas de uma vez', () => {
@@ -114,7 +114,7 @@ describe('PasswordRecoveryModal', () => {
     fireAuthEvent('PASSWORD_RECOVERY')
 
     const nova = screen.getByLabelText('Nova senha')
-    const confirmar = screen.getByLabelText('Confirmar nova senha')
+    const confirmar = screen.getByLabelText('Repita a nova senha')
     expect(nova).toHaveAttribute('type', 'password')
     expect(confirmar).toHaveAttribute('type', 'password')
 
@@ -127,13 +127,13 @@ describe('PasswordRecoveryModal', () => {
     expect(confirmar).toHaveAttribute('type', 'password')
   })
 
-  it('"Deixar para depois" fecha sem salvar', async () => {
+  it('"Agora não" fecha sem salvar', async () => {
     const { fireAuthEvent } = renderWithCapturedCallback()
     fireAuthEvent('PASSWORD_RECOVERY')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Deixar para depois' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agora não' }))
 
-    expect(screen.queryByText('Definir nova senha')).not.toBeInTheDocument()
+    expect(screen.queryByText('Criar nova senha')).not.toBeInTheDocument()
     expect(mockUpdatePassword).not.toHaveBeenCalled()
   })
 })

@@ -123,123 +123,88 @@ export function AvatarCropModal({ file, busy, error, onCancel, onConfirm }: Avat
   return (
     <Modal
       isOpen
-      onClose={busy ? () => undefined : onCancel}
-      title={t('avatar.crop.title', { ns: 'auth' })}
-      description={t('avatar.crop.description', { ns: 'auth' })}
+      onClose={onCancel}
+      dismissible={!busy}
+      title={t('avatar.crop.title')}
       size="sm"
+      footer={
+        <>
+          <Button variant="ghost" disabled={busy} onClick={onCancel}>{t('actions.cancel', { ns: 'common' })}</Button>
+          <Button disabled={!ready || busy} onClick={() => onConfirm(crop)}>
+            {busy ? <Loader2 size={18} className="animate-spin" /> : null}
+            {busy ? t('avatar.crop.saving') : t('avatar.crop.use')}
+          </Button>
+        </>
+      }
     >
-      <div className="space-y-4">
-        <div className="relative mx-auto aspect-square w-full max-w-[min(74vw,22rem)] overflow-hidden rounded-3xl bg-black/70">
+      <div className="grid gap-4">
+        <div className="relative mx-auto aspect-square w-full max-w-[min(74vw,20rem)] overflow-hidden rounded-2xl bg-raised">
           <canvas
             ref={canvasRef}
             width={512}
             height={512}
-            aria-label={t('avatar.crop.preview', { ns: 'auth' })}
+            aria-label={t('avatar.crop.preview')}
             className="h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={releasePointer}
             onPointerCancel={releasePointer}
           />
-          {!ready ? (
-            <div className="absolute inset-0 flex items-center justify-center text-white">
-              {loadError ? (
-                <p className="px-6 text-center text-sm">{t('avatar.crop.loadError', { ns: 'auth' })}</p>
-              ) : (
-                <Loader2 className="h-6 w-6 animate-spin" aria-label={t('avatar.crop.loading', { ns: 'auth' })} />
-              )}
-            </div>
-          ) : null}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-[7%] rounded-full border-2 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.38)]"
-          />
-        </div>
-
-        <p className="text-center text-xs text-[var(--color-muted)]">
-          {t('avatar.crop.dragHint', { ns: 'auth' })}
-        </p>
-
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <label htmlFor="avatar-crop-zoom" className="text-xs font-semibold text-[var(--color-text)]">
-              {t('avatar.crop.zoom', { ns: 'auth' })}
-            </label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!ready || busy}
-              onClick={() => setCrop(DEFAULT_AVATAR_CROP)}
-              className="min-h-9"
-            >
-              <RotateCcw size={14} />
-              {t('avatar.crop.reset', { ns: 'auth' })}
-            </Button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={!ready || busy || crop.zoom <= 1}
-              aria-label={t('avatar.crop.zoomOut', { ns: 'auth' })}
-              onClick={() => updateZoom(crop.zoom - 0.1)}
-              className="h-11 w-11 shrink-0"
-            >
-              <Minus size={18} />
-            </Button>
-            <input
-              id="avatar-crop-zoom"
-              type="range"
-              min="1"
-              max={PROFILE_AVATAR_MAX_ZOOM}
-              step="0.01"
-              value={crop.zoom}
-              disabled={!ready || busy}
-              onChange={(event) => updateZoom(Number(event.target.value))}
-              className="h-11 min-w-0 flex-1 accent-[var(--color-primary)]"
+          {ready ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_var(--color-overlay)]"
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={!ready || busy || crop.zoom >= PROFILE_AVATAR_MAX_ZOOM}
-              aria-label={t('avatar.crop.zoomIn', { ns: 'auth' })}
-              onClick={() => updateZoom(crop.zoom + 0.1)}
-              className="h-11 w-11 shrink-0"
-            >
-              <Plus size={18} />
-            </Button>
-          </div>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
+              {loadError
+                ? <p role="alert">{t('avatar.crop.loadError')}</p>
+                : <Loader2 size={28} className="animate-spin" aria-label={t('avatar.crop.loading')} />}
+            </div>
+          )}
         </div>
-
-        {error ? (
-          <p role="status" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <p className="text-center text-sm text-soft">{t('avatar.crop.dragHint')}</p>
+        <div className="flex items-center gap-1">
           <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={onCancel}
-            className="h-11 w-full sm:w-auto"
+            variant="ghost"
+            size="icon"
+            disabled={!ready || busy || crop.zoom <= 1}
+            aria-label={t('avatar.crop.zoomOut')}
+            onClick={() => updateZoom(crop.zoom - 0.1)}
           >
-            {t('actions.cancel', { ns: 'common' })}
+            <Minus size={18} />
           </Button>
-          <Button
-            type="button"
+          <input
+            type="range"
+            min="1"
+            max={PROFILE_AVATAR_MAX_ZOOM}
+            step="0.01"
+            value={crop.zoom}
+            aria-label={t('avatar.crop.zoom')}
             disabled={!ready || busy}
-            onClick={() => onConfirm(crop)}
-            className="h-11 w-full sm:w-auto"
+            onChange={(event) => updateZoom(Number(event.target.value))}
+            className="h-11 min-w-0 flex-1 accent-[var(--color-primary)]"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={!ready || busy || crop.zoom >= PROFILE_AVATAR_MAX_ZOOM}
+            aria-label={t('avatar.crop.zoomIn')}
+            onClick={() => updateZoom(crop.zoom + 0.1)}
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {busy ? t('avatar.crop.saving', { ns: 'auth' }) : t('avatar.crop.use', { ns: 'auth' })}
+            <Plus size={18} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={!ready || busy}
+            aria-label={t('avatar.crop.reset')}
+            onClick={() => setCrop(DEFAULT_AVATAR_CROP)}
+          >
+            <RotateCcw size={18} />
           </Button>
         </div>
+        {error ? <p role="alert" className="text-sm text-bad">{error}</p> : null}
       </div>
     </Modal>
   )

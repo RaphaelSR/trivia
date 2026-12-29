@@ -47,6 +47,15 @@ function timestampValue(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** O banco devolve o JSON com as chaves em outra ordem. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => (
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : item
+  ))
+}
+
 /**
  * Compara duas cópias que podem ter vindo do navegador e da nuvem.
  *
@@ -61,6 +70,8 @@ export function compareSessionVersions(
   cloudUpdatedAt?: string | null,
 ): SessionVersionRelation {
   if (localSession.id !== cloudSession.id) return 'different-sessions'
+  // A nuvem sempre grava um instante depois; a hora não faz dela outra versão.
+  if (canonical(localSession) === canonical(cloudSession)) return 'same'
 
   const localLog = localSession.eventLog
   const cloudLog = cloudSession.eventLog
@@ -84,4 +95,33 @@ export function compareSessionVersions(
   }
 
   return 'same'
+}
+
+/**
+ * Falta preparar algo antes de jogar? Uma partida que já teve jogadas nunca
+ * volta para a preparação, mesmo sem perguntas (pode ser só de mímica).
+ */
+export function needsSetup(session: TriviaSession): boolean {
+  if (session.teams.length === 0) return true
+  const played = (session.eventLog?.length ?? 0) > 0 ||
+    (session.mimicaScores?.length ?? 0) > 0 ||
+    countAnsweredTiles(session.board) > 0 ||
+    session.teams.some((team) => (team.score || 0) !== 0)
+  if (played) return false
+  return countTotalTiles(session.board) === 0 ||
+    session.teams.length < 2 ||
+    session.teams.some((team) => team.members.length === 0)
+}
+
+type StartVersion = { session: TriviaSession; updatedAt?: string | null }
+
+/**
+ * A partida deste aparelho pode abrir sem perguntar nada? Só quando a conta
+ * não tem outra partida ativa nem uma versão mais adiantada desta.
+ */
+export function canResumeWithoutAsking(device: StartVersion | null, cloud: StartVersion | null): boolean {
+  if (!device) return false
+  if (!cloud) return true
+  const relation = compareSessionVersions(device.session, cloud.session, device.updatedAt, cloud.updatedAt)
+  return relation === 'same' || relation === 'local-ahead'
 }

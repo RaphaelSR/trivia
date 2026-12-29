@@ -35,7 +35,7 @@ describe('ControlDashboard - Persistência Automática', () => {
 
     it('deve validar que operações que modificam session são capturadas pelo useEffect', () => {
       const operationsThatModifySession = [
-        'awardPoints',
+        'awardTile',
         'updateTileState',
         'addQuestionTile',
         'removeQuestionTile',
@@ -47,16 +47,16 @@ describe('ControlDashboard - Persistência Automática', () => {
       ]
 
       expect(operationsThatModifySession.length).toBeGreaterThan(0)
-      expect(operationsThatModifySession).toContain('awardPoints')
+      expect(operationsThatModifySession).toContain('awardTile')
       expect(operationsThatModifySession).toContain('updateTileState')
     })
 
     it('deve validar que chamadas manuais de saveSession são redundantes', () => {
       const redundantManualSaves = [
         { location: 'handleQuestionImport', line: 598, reason: 'addQuestionTile updates session' },
-        { location: 'onConfirm scoring', line: 1215, reason: 'awardPoints updates session' },
+        { location: 'onConfirm scoring', line: 1215, reason: 'awardTile updates session' },
         { location: 'onConfirm void', line: 1248, reason: 'updateTileState updates session' },
-        { location: 'MimicaModal onScore', line: 1734, reason: 'awardPoints updates session' },
+        { location: 'MimicaModal onScore', line: 1734, reason: 'awardTile updates session' },
       ]
 
       expect(redundantManualSaves.length).toBe(4)
@@ -75,14 +75,14 @@ describe('ControlDashboard - Persistência Automática', () => {
 
     it('deve validar que operações de pontuação atualizam session', () => {
       const sessionUpdates = {
-        awardPoints: ['teams.score', 'board.tiles.answeredBy'],
+        awardTile: ['teams.score', 'board.tiles.answeredBy'],
         updateTileState: ['board.tiles.state'],
         addQuestionTile: ['board.columns.tiles'],
         updateTeamsAndParticipants: ['teams', 'participants', 'turnSequence'],
       }
 
-      expect(sessionUpdates.awardPoints).toContain('teams.score')
-      expect(sessionUpdates.awardPoints).toContain('board.tiles.answeredBy')
+      expect(sessionUpdates.awardTile).toContain('teams.score')
+      expect(sessionUpdates.awardTile).toContain('board.tiles.answeredBy')
     })
   })
 

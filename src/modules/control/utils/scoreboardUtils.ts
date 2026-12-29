@@ -1,4 +1,5 @@
-import type { MimicaScore, TriviaColumn, TriviaParticipant, TriviaTeam } from '../../trivia/types'
+import type { TriviaParticipant, TriviaTeam } from '../../trivia/types'
+import type { ScoreEntry } from '../../game/domain/score-entries'
 
 export type TeamScoreboardEntry = {
   team: TriviaTeam
@@ -26,10 +27,11 @@ export function buildTeamScoreboard(teams: TriviaTeam[]): TeamScoreboardEntry[] 
 export function buildParticipantScoreBreakdown(
   team: TriviaTeam,
   participants: TriviaParticipant[],
-  board: TriviaColumn[],
-  mimicaScores: MimicaScore[] = [],
+  entries: ScoreEntry[],
 ): ParticipantScoreBreakdown[] {
-  const tiles = board.flatMap((column) => column.tiles)
+  const pointsOf = (participantId: string, kind: ScoreEntry['kind']) => entries
+    .filter((entry) => entry.participantId === participantId && entry.kind === kind)
+    .reduce((sum, entry) => sum + entry.points, 0)
 
   return team.members.flatMap((memberId) => {
     const participant = participants.find((item) => item.id === memberId)
@@ -37,13 +39,8 @@ export function buildParticipantScoreBreakdown(
       return []
     }
 
-    const triviaPoints = tiles
-      .filter((tile) => tile.answeredBy?.participantId === memberId)
-      .reduce((sum, tile) => sum + (tile.answeredBy?.pointsAwarded || 0), 0)
-
-    const mimicaPoints = mimicaScores
-      .filter((score) => score.participantId === memberId)
-      .reduce((sum, score) => sum + score.pointsAwarded, 0)
+    const triviaPoints = pointsOf(memberId, 'trivia')
+    const mimicaPoints = pointsOf(memberId, 'mimica')
 
     return [
       {

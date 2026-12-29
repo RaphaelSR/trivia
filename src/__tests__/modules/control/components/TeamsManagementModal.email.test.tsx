@@ -16,7 +16,7 @@ jest.mock('@/modules/auth/services/normalized-history.service', () => ({
 }))
 
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { TeamsManagementModal } from '@/modules/control/components/TeamsManagementModal'
 import type { TeamDraft } from '@/modules/control/types/control.types'
 
@@ -51,7 +51,7 @@ describe('TeamsManagementModal — campo de e-mail (gate por capacidade)', () =>
   it('mantém compatibilidade com gameMode === "online"', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="online" />)
     expect(
-      screen.getByPlaceholderText('e-mail opcional para vincular a conta'),
+      screen.getByPlaceholderText('E-mail (opcional)'),
     ).toBeInTheDocument()
   })
 
@@ -64,21 +64,21 @@ describe('TeamsManagementModal — campo de e-mail (gate por capacidade)', () =>
       />,
     )
     expect(
-      screen.getByPlaceholderText('e-mail opcional para vincular a conta'),
+      screen.getByPlaceholderText('E-mail (opcional)'),
     ).toBeInTheDocument()
   })
 
   it('NÃO exibe o campo em demo, mesmo que uma flag incorreta tente ativá-lo', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="demo" connectedFeaturesEnabled />)
     expect(
-      screen.queryByPlaceholderText('e-mail opcional para vincular a conta'),
+      screen.queryByPlaceholderText('E-mail (opcional)'),
     ).not.toBeInTheDocument()
   })
 
   it('NÃO exibe o campo sem recursos conectados', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="offline" />)
     expect(
-      screen.queryByPlaceholderText('e-mail opcional para vincular a conta'),
+      screen.queryByPlaceholderText('E-mail (opcional)'),
     ).not.toBeInTheDocument()
   })
 
@@ -93,7 +93,7 @@ describe('TeamsManagementModal — campo de e-mail (gate por capacidade)', () =>
       ],
     }
     render(<TeamsManagementModal {...baseProps} teamDrafts={[twoMemberTeam]} gameMode="online" />)
-    const emailInputs = screen.getAllByPlaceholderText('e-mail opcional para vincular a conta')
+    const emailInputs = screen.getAllByPlaceholderText('E-mail (opcional)')
     expect(emailInputs).toHaveLength(2)
   })
 
@@ -159,7 +159,7 @@ describe('TeamsManagementModal — datalist de autocomplete', () => {
 
   it('input de e-mail conectado ao datalist via list="invite-contacts"', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="online" />)
-    const input = screen.getByPlaceholderText('e-mail opcional para vincular a conta')
+    const input = screen.getByPlaceholderText('E-mail (opcional)')
     expect(input).toHaveAttribute('list', 'invite-contacts')
   })
 })
@@ -174,7 +174,7 @@ describe('TeamsManagementModal — helper text por validade do e-mail', () => {
     }
     render(<TeamsManagementModal {...baseProps} teamDrafts={[draftWithValid]} gameMode="online" />)
     expect(
-      screen.getByText('Será vinculado automaticamente quando entrar com este e-mail.'),
+      screen.getByText('A partida será vinculada à conta com este e-mail.'),
     ).toBeInTheDocument()
   })
 
@@ -189,17 +189,17 @@ describe('TeamsManagementModal — helper text por validade do e-mail', () => {
       <TeamsManagementModal {...baseProps} teamDrafts={[draftWithInvalid]} gameMode="online" />,
     )
     expect(
-      screen.getByText('Verifique o e-mail. O jogador ainda participa normalmente sem esse vínculo.'),
+      screen.getByText('Confira o e-mail. Sem ele, dá para jogar do mesmo jeito.'),
     ).toBeInTheDocument()
   })
 
   it('NÃO exibe helper text quando e-mail está vazio', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="online" />)
     expect(
-      screen.queryByText('Será vinculado automaticamente quando entrar com este e-mail.'),
+      screen.queryByText('A partida será vinculada à conta com este e-mail.'),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByText('Verifique o e-mail. O jogador ainda participa normalmente sem esse vínculo.'),
+      screen.queryByText('Confira o e-mail. Sem ele, dá para jogar do mesmo jeito.'),
     ).not.toBeInTheDocument()
   })
 
@@ -212,7 +212,7 @@ describe('TeamsManagementModal — helper text por validade do e-mail', () => {
     }
     render(<TeamsManagementModal {...baseProps} teamDrafts={[draftWithValid]} gameMode="demo" />)
     expect(
-      screen.queryByText('Será vinculado automaticamente quando entrar com este e-mail.'),
+      screen.queryByText('A partida será vinculada à conta com este e-mail.'),
     ).not.toBeInTheDocument()
   })
 })
@@ -220,7 +220,7 @@ describe('TeamsManagementModal — helper text por validade do e-mail', () => {
 describe('TeamsManagementModal — canSave não depende de e-mail', () => {
   it('botão Salvar habilitado mesmo sem e-mail preenchido', () => {
     render(<TeamsManagementModal {...baseProps} canSave={true} gameMode="online" />)
-    const saveBtn = screen.getByRole('button', { name: /salvar alterações/i })
+    const saveBtn = screen.getByRole('button', { name: 'Salvar' })
     expect(saveBtn).not.toBeDisabled()
   })
 
@@ -239,13 +239,13 @@ describe('TeamsManagementModal — canSave não depende de e-mail', () => {
         gameMode="online"
       />,
     )
-    const saveBtn = screen.getByRole('button', { name: /salvar alterações/i })
+    const saveBtn = screen.getByRole('button', { name: 'Salvar' })
     expect(saveBtn).not.toBeDisabled()
   })
 
   it('botão Salvar desabilitado apenas quando canSave=false (independente de e-mail)', () => {
     render(<TeamsManagementModal {...baseProps} canSave={false} gameMode="online" />)
-    const saveBtn = screen.getByRole('button', { name: /salvar alterações/i })
+    const saveBtn = screen.getByRole('button', { name: 'Salvar' })
     expect(saveBtn).toBeDisabled()
   })
 })
@@ -259,12 +259,12 @@ describe('TeamsManagementModal — rodapé não-bloqueante', () => {
       members: [{ id: 'p1', name: 'Alice', role: 'player', email: 'alice@example.com' }],
     }
     render(<TeamsManagementModal {...baseProps} teamDrafts={[draftWithValid]} gameMode="online" />)
-    expect(screen.getByText(/A partida funciona/i)).toBeInTheDocument()
+    expect(screen.getByText(/vinculados por e-mail/i)).toBeInTheDocument()
   })
 
   it('NÃO exibe rodapé sem e-mails válidos', () => {
     render(<TeamsManagementModal {...baseProps} gameMode="online" />)
-    expect(screen.queryByText(/A partida funciona/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/vinculados por e-mail/i)).not.toBeInTheDocument()
   })
 
   it('NÃO exibe rodapé em modo demo mesmo com e-mail válido', () => {
@@ -275,7 +275,7 @@ describe('TeamsManagementModal — rodapé não-bloqueante', () => {
       members: [{ id: 'p1', name: 'Alice', role: 'player', email: 'alice@example.com' }],
     }
     render(<TeamsManagementModal {...baseProps} teamDrafts={[draftWithValid]} gameMode="demo" />)
-    expect(screen.queryByText(/A partida funciona/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/vinculados por e-mail/i)).not.toBeInTheDocument()
   })
 })
 
@@ -289,7 +289,7 @@ describe('TeamsManagementModal — gate do convite ao vivo', () => {
         sessionClientId="session-1"
       />,
     )
-    expect(screen.getByText('Convidar jogadores')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Convidar jogadores' })).toBeInTheDocument()
   })
 
   it.each(['demo', 'offline'])('não aparece nem inicia rede no modo %s', (gameMode) => {
@@ -317,7 +317,58 @@ describe('TeamsManagementModal — gate do convite ao vivo', () => {
         sessionClientId="session-1"
       />,
     )
-    expect(screen.getByText(/salve as alterações do elenco/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /abrir convite ao vivo/i })).toBeDisabled()
+    expect(screen.getByText(/salve os times para convidar/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Convidar jogadores' })).toBeDisabled()
+  })
+})
+
+describe('TeamsManagementModal — edição dos times', () => {
+  const teamDrafts: TeamDraft[] = [
+    { id: 'a', name: 'Azul', color: '#0000ff', members: [memberDraft, { id: 'p2', name: 'Bob', role: 'host' }] },
+    { id: 'b', name: 'Rosa', color: '#ff00ff', members: [{ id: 'p3', name: 'Caio', role: 'player' }] },
+  ]
+
+  beforeEach(() => jest.clearAllMocks())
+
+  it('reordena times e jogadores', () => {
+    render(<TeamsManagementModal {...baseProps} teamDrafts={teamDrafts} />)
+
+    expect(screen.getByRole('button', { name: 'Subir Azul' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Descer Azul' }))
+    expect(baseProps.onMoveTeam).toHaveBeenCalledWith('a', 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Bob' }))
+    expect(baseProps.onMoveParticipant).toHaveBeenCalledWith('a', 'p2', -1)
+  })
+
+  it('muda a função e remove o jogador pelas opções dele', () => {
+    render(<TeamsManagementModal {...baseProps} teamDrafts={teamDrafts} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções de Alice' }))
+    fireEvent.change(screen.getByLabelText('Função de Alice'), { target: { value: 'host' } })
+    expect(baseProps.onUpdateParticipant).toHaveBeenCalledWith('a', 'p1', { role: 'host' })
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Alice' }))
+    expect(baseProps.onRemoveParticipant).toHaveBeenCalledWith('a', 'p1')
+  })
+
+  it('só oferece o sorteio antes da primeira jogada', () => {
+    const { rerender } = render(<TeamsManagementModal {...baseProps} teamDrafts={teamDrafts} />)
+    expect(screen.getByRole('button', { name: 'Sortear times' })).toBeInTheDocument()
+    rerender(<TeamsManagementModal {...baseProps} teamDrafts={teamDrafts} canRandomizeRoster={false} />)
+    expect(screen.queryByRole('button', { name: 'Sortear times' })).not.toBeInTheDocument()
+  })
+
+  it('sorteia, mostra o resultado e só aplica depois de confirmar', () => {
+    render(<TeamsManagementModal {...baseProps} teamDrafts={teamDrafts} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear times' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear' }))
+    expect(screen.getByRole('dialog', { name: 'Times sorteados' })).toBeInTheDocument()
+    expect(baseProps.onReplaceDrafts).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar estes times' }))
+    const drawn = baseProps.onReplaceDrafts.mock.calls[0][0] as TeamDraft[]
+    expect(drawn).toHaveLength(2)
+    expect(drawn.flatMap(({ members }) => members.map(({ id }) => id)).sort()).toEqual(['p1', 'p2', 'p3'])
+    expect(drawn.flatMap(({ members }) => members).find(({ id }) => id === 'p2')?.role).toBe('host')
   })
 })

@@ -26,7 +26,7 @@ export function LocalQrCode({ value, label, size = 180 }: LocalQrCodeProps) {
         QRCode.toString(value, {
           type: 'svg',
           width: size,
-          margin: 1,
+          margin: 3,
           errorCorrectionLevel: 'M',
           color: { dark: '#111827', light: '#ffffff' },
         }),
@@ -47,7 +47,7 @@ export function LocalQrCode({ value, label, size = 180 }: LocalQrCodeProps) {
 
   if (failed) {
     return (
-      <p role="status" className="text-center text-xs text-[var(--color-muted)]">
+      <p role="status" className="text-center text-sm text-soft">
         {t('qrCode.failed')}
       </p>
     )
@@ -58,7 +58,7 @@ export function LocalQrCode({ value, label, size = 180 }: LocalQrCodeProps) {
       <div
         role="status"
         aria-label={t('qrCode.generating')}
-        className="animate-pulse rounded-lg bg-white/10"
+        className="max-w-full animate-pulse rounded-xl bg-raised"
         style={{ width: size, height: size }}
       />
     )
@@ -70,7 +70,7 @@ export function LocalQrCode({ value, label, size = 180 }: LocalQrCodeProps) {
       alt={label}
       width={size}
       height={size}
-      className="max-w-full rounded-lg border border-white/10 bg-white p-1"
+      className="max-w-full rounded-xl"
     />
   )
 }

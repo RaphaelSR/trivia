@@ -6,7 +6,7 @@ As migrations são aplicadas manualmente via SQL Editor do painel do Supabase.
 
 1. Acesse [supabase.com/dashboard](https://supabase.com/dashboard) e abra seu projeto.
 2. No menu lateral, vá em **SQL Editor** → **New query**.
-3. Aplique em ordem apenas os arquivos ainda pendentes de `migrations/0001_*.sql` a `0013_*.sql`, respeitando a troca de frontend entre `0012` e `0013` descrita abaixo.
+3. Aplique em ordem apenas os arquivos ainda pendentes de `migrations/0001_*.sql` a `0014_*.sql`, respeitando a troca de frontend entre `0012` e `0013` descrita abaixo.
 4. Cole cada arquivo inteiro na área de edição e clique em **Run**.
 5. Execute os checks descritos em `docs/online/AMBIENTE-E-DEPLOY.md` antes de publicar o frontend correspondente.
 
@@ -23,6 +23,14 @@ preservação das contagens antes de publicar o frontend.
 `online_sessions` e a RPC atômica usada por autosave e keepalive. Ela não altera jogos,
 claims ou snapshots normalizados. Antes de publicar, valide a função, o trigger, o
 índice e que a troca de sessão arquiva a anterior e salva a próxima na mesma transação.
+
+`0014_history_access_hardening.sql` é compatível com o frontend já publicado e requer a
+`0012`; aplique-a depois da `0013`. Ela deixa `join_token` sob controle do servidor,
+mostra as partidas a participantes vinculados sem entregar o `claim_token` dos slots
+livres, limita o link individual a um slot por conta, permite excluir a conta do host e
+acrescenta mímicas pós-jogo quando a partida é reenviada. Como a RLS filtra linhas, o
+participante não recebe em `game_participants` os slots ainda não reivindicados; os
+nomes deles continuam em `get_game_snapshot`. Nenhuma linha existente é alterada.
 
 ## Habilitar autenticação por email
 

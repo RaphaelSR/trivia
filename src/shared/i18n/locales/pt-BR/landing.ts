@@ -1,5 +1,4 @@
 export const landing = {
-  eyebrow: 'Trivia Cinematográfico',
   title: 'Monte a rodada e jogue sem bagunça.',
   description: 'Explore o jogo com dados prontos ou crie a partida completa da sua noite.',
   demo: {
@@ -29,10 +28,5 @@ export const landing = {
     historyAction: 'Minhas partidas',
     signedOutTitle: 'Jogue sem conta ou conecte-se para sincronizar.',
     signedOutDescription: 'A conta é opcional. Com ela, você recupera partidas e convida participantes por QR.',
-  },
-  footer: {
-    balancedTurns: 'Turnos balanceados',
-    triviaAndMimica: 'Trivia + mímica',
-    hostDashboard: 'Painel do host',
   },
 } as const

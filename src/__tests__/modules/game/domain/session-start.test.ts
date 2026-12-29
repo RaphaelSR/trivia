@@ -58,7 +58,7 @@ describe('session-start domain', () => {
   it('usa progresso e timestamp apenas dentro da mesma identidade', () => {
     const local = session({ eventLog: undefined })
     const cloud = session({ eventLog: undefined })
-    expect(compareSessionVersions(local, cloud, '2026-07-17T12:00:00Z', '2026-07-17T10:00:00Z'))
+    expect(compareSessionVersions(local, { ...cloud, title: 'outro' }, '2026-07-17T12:00:00Z', '2026-07-17T10:00:00Z'))
       .toBe('local-ahead')
   })
 
@@ -79,4 +79,10 @@ describe('session-start domain', () => {
       lastEvent: { id: 'one' },
     })
   })
+})
+
+it('cópias iguais são a mesma versão, mesmo com chaves em outra ordem e hora mais nova na nuvem', () => {
+  const local = { id: 'a', title: 'T', teams: [{ id: 't', score: 1 }], participants: [], board: [], turnSequence: [] } as unknown as TriviaSession
+  const cloud = { turnSequence: [], board: [], participants: [], teams: [{ score: 1, id: 't' }], title: 'T', id: 'a' } as unknown as TriviaSession
+  expect(compareSessionVersions(local, cloud, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.002Z')).toBe('same')
 })

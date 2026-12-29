@@ -40,11 +40,11 @@ function useHarness() {
 }
 
 describe('useScoreOperations — eventLog append-only (T1)', () => {
-  it('awardPoints registra evento trivia-award + answeredBy + soma no placar', () => {
+  it('awardTile registra evento trivia-award + answeredBy + soma no placar', () => {
     const { result } = renderHook(() => useHarness())
 
     act(() => {
-      result.current.ops.awardPoints('q1', 't1', 'p1', 10)
+      result.current.ops.awardTile('q1', [{ teamId: 't1', participantId: 'p1', points: 10 }], 'p1')
     })
 
     const s = result.current.session
@@ -104,7 +104,7 @@ describe('useScoreOperations — eventLog append-only (T1)', () => {
     const { result } = renderHook(() => useHarness())
 
     act(() => {
-      result.current.ops.awardPoints('q1', 't1', 'p1', 10)
+      result.current.ops.awardTile('q1', [{ teamId: 't1', participantId: 'p1', points: 10 }], 'p1')
     })
     act(() => {
       result.current.ops.voidQuestion('q2', 'p1', 't1')

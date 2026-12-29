@@ -94,6 +94,11 @@ export async function resendConfirmation(email: string): Promise<{ error: string
   return { error: null }
 }
 
+/** Rede caída ou servidor fora do ar, e não uma recusa. */
+function isUnreachable({ status }: { status?: number }): boolean {
+  return status === 0 || (status ?? 0) >= 500
+}
+
 /**
  * Autentica com email e senha.
  * Mensagem de erro genérica para não revelar se o email existe.
@@ -106,6 +111,8 @@ export async function signIn(email: string, password: string): Promise<AuthResul
   const { data, error } = await client.auth.signInWithPassword({ email, password })
 
   if (error) {
+    // Sem resposta do servidor, a senha pode estar certa.
+    if (isUnreachable(error)) return { user: null, error: i18n.t('auth:services.auth.unreachable') }
     // Mensagem genérica: não revela se o email existe ou não
     return { user: null, error: i18n.t('auth:services.auth.invalidCredentials') }
   }
@@ -118,7 +125,11 @@ export async function signIn(email: string, password: string): Promise<AuthResul
  */
 export async function signOut(): Promise<void> {
   if (!isSupabaseConfigured()) return
-  await getSupabaseClient()!.auth.signOut()
+  const { auth } = getSupabaseClient()!
+  const { error } = await auth.signOut()
+  // Sem rede, o Supabase mantém a sessão e ela voltaria ao recarregar. Quem
+  // pediu para sair de um aparelho compartilhado precisa sair mesmo assim.
+  if (error) await auth.signOut({ scope: 'local' })
 }
 
 /**

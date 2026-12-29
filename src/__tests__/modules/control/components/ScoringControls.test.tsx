@@ -1,78 +1,52 @@
-/**
- * Testes do ScoringControls — foco no preset "Errou" (regra da casa:
- * metade dos pontos para os outros times) e no atalho do Personalizar.
- */
-
-import '@testing-library/jest-dom'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { ScoringControls } from '@/modules/control/components/ScoringControls'
-import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import type { TriviaTeam } from '@/modules/trivia/types'
 
-const teams: TriviaTeam[] = [
-  { id: 't1', name: 'Time 1', color: '#818cf8', order: 0, score: 0, members: [] },
-  { id: 't2', name: 'Time 2', color: '#38bdf8', order: 1, score: 0, members: [] },
-  { id: 't3', name: 'Time 3', color: '#fb923c', order: 2, score: 0, members: [] },
-]
+const team = (id: string, name: string, order: number): TriviaTeam => (
+  { id, name, color: '#818cf8', order, score: 0, members: [] }
+)
 
-const participants: TriviaParticipant[] = [
-  { id: 'p1', name: 'Japa', teamId: 't2', role: 'player' },
-]
-
-function renderControls(onConfirm = jest.fn()) {
+function setup() {
+  const onScore = jest.fn()
   render(
     <ScoringControls
-      teams={teams}
-      participants={participants}
+      teams={[team('t1', 'Time 1', 0), team('t2', 'Time 2', 1), team('t3', 'Time 3', 2)]}
+      participants={[{ id: 'p1', name: 'Japa', teamId: 't2', role: 'player' }]}
       activeTeamId="t2"
       activeParticipantId="p1"
       basePoints={15}
-      onConfirm={onConfirm}
-      onClose={() => {}}
+      onScore={onScore}
     />,
   )
-  return onConfirm
+  const press = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  return { onScore, press }
 }
 
-describe('ScoringControls — preset "Errou"', () => {
-  it('um clique distribui metade para todos os times exceto o da vez', () => {
-    const onConfirm = renderControls()
-
-    fireEvent.click(screen.getByText('Errou'))
-    fireEvent.click(screen.getByText('Aplicar pontuação'))
-
-    expect(onConfirm).toHaveBeenCalledWith([
-      expect.objectContaining({ teamId: 't1', points: 8 }),
-      expect.objectContaining({ teamId: 't3', points: 8 }),
-    ])
-  })
-
-  it('mostra o resumo da regra antes de aplicar', () => {
-    renderControls()
-    fireEvent.click(screen.getByText('Errou'))
-    expect(screen.getByText(/Time 2 errou — 2 time\(s\) recebem 8 pts cada/)).toBeInTheDocument()
-  })
-
-  it('Acertou continua dando valor cheio só pro time da vez', () => {
-    const onConfirm = renderControls()
-    fireEvent.click(screen.getByText('Acertou'))
-    fireEvent.click(screen.getByText('Aplicar pontuação'))
-    expect(onConfirm).toHaveBeenCalledWith([
-      expect.objectContaining({ teamId: 't2', points: 15, participantId: 'p1' }),
-    ])
-  })
+it.each([
+  [/^Acertou/, [{ teamId: 't2', points: 15, participantId: 'p1' }]],
+  [/^Parcial/, [{ teamId: 't2', points: 8, participantId: 'p1' }]],
+  [/^Errou/, [{ teamId: 't1', points: 8 }, { teamId: 't3', points: 8 }]],
+  [/^Anular/, []],
+])('%s aplica em um toque', (name, distributions) => {
+  const { onScore, press } = setup()
+  press(name)
+  expect(onScore.mock.calls).toEqual([[distributions]])
 })
 
-describe('ScoringControls — atalho "Outros · metade" no Personalizar', () => {
-  it('preenche todos exceto o time da vez com metade (caso do roubo)', () => {
-    const onConfirm = renderControls()
+it('dividir pontos: metade para os outros times', () => {
+  const { onScore, press } = setup()
+  press(/^Dividir pontos/)
+  press(/Metade para os outros/)
+  press(/^Dar pontos/)
+  expect(onScore).toHaveBeenCalledWith([{ teamId: 't1', points: 8 }, { teamId: 't3', points: 8 }])
+})
 
-    fireEvent.click(screen.getByText('Personalizar'))
-    fireEvent.click(screen.getByText('Outros · metade'))
-    fireEvent.click(screen.getByText('Aplicar pontuação'))
-
-    expect(onConfirm).toHaveBeenCalledWith([
-      expect.objectContaining({ teamId: 't1', points: 8 }),
-      expect.objectContaining({ teamId: 't3', points: 8 }),
-    ])
-  })
+it('dividir pontos: valor livre, creditado a uma pessoa', () => {
+  const { onScore, press } = setup()
+  press(/^Dividir pontos/)
+  expect(screen.getByRole('button', { name: /^Dar pontos/ })).toBeDisabled()
+  fireEvent.change(screen.getByRole('spinbutton', { name: /Time 2/ }), { target: { value: '4' } })
+  fireEvent.change(screen.getByRole('combobox', { name: /Time 2/ }), { target: { value: 'p1' } })
+  press(/^Dar pontos/)
+  expect(onScore).toHaveBeenCalledWith([{ teamId: 't2', points: 4, participantId: 'p1' }])
 })

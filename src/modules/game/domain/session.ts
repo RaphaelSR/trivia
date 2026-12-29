@@ -5,6 +5,7 @@ import { createLocalSession } from '../../trivia/utils/createLocalSession'
 import { buildTurnSequence, resolveTurnIndex } from './turn-order'
 import { countAnsweredTiles, countTotalTiles, dedupeTileIds, releaseActiveTiles } from './board.utils'
 import { upgradeLegacyCompleteSessionId } from './session-id'
+import { repairSessionShape } from './session-repair'
 
 export type SessionCreationCopy = {
   title?: string
@@ -179,7 +180,7 @@ export function restorePersistedSession(session: TriviaSession | null, gameMode:
   // perder nada: ids duplicados (bug do import em massa) e cartas presas em
   // 'active' (F5 com o modal da pergunta aberto).
   const healed = upgradeLegacyCompleteSessionId(
-    releaseActiveTiles(dedupeTileIds(session)),
+    releaseActiveTiles(dedupeTileIds(repairSessionShape(session) ?? session)),
     gameMode,
   )
 
@@ -221,6 +222,26 @@ export function compareEventLogs(first: GameEvent[], second: GameEvent[]): Event
 }
 
 export function syncTurnSequenceWithBoard(session: TriviaSession, board: TriviaColumn[]): TriviaSession {
+  const totalTurns = countTotalTiles(board)
+  const playingIndex = resolveTurnIndex(
+    session.activeTurnIndex,
+    session.activeParticipantId,
+    session.turnSequence,
+  )
+  if (countAnsweredTiles(session.board) > 0 && totalTurns > 0 && playingIndex !== -1) {
+    // Com o jogo em andamento, mexer nas cartas nunca muda quem já jogou nem
+    // quem está jogando: só encurta ou completa os turnos futuros.
+    const kept = session.turnSequence.slice(0, Math.max(totalTurns, playingIndex + 1))
+    const future = buildFairFutureSequence(
+      session.teams,
+      session.participants,
+      session.participants,
+      kept,
+      totalTurns - kept.length,
+    )
+    return { ...session, board, turnSequence: [...kept, ...future], activeTurnIndex: playingIndex }
+  }
+
   const sortedTeams = [...session.teams].sort((a, b) => a.order - b.order)
   const nextTurnSequence = buildTurnSequence(sortedTeams, countTotalTiles(board))
   const currentIndex = resolveTurnIndex(

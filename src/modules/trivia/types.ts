@@ -41,7 +41,8 @@ export type TriviaQuestionTile = {
   question: string;
   answer: string;
   answeredBy?: {
-    participantId: string;
+    /** Ausente quando os pontos foram para o time inteiro. */
+    participantId?: string;
     teamId: string;
     pointsAwarded: number;
     timestamp: string;
@@ -105,7 +106,10 @@ export type GameEvent = {
   basePoints?: number;
   /** Pontos efetivamente atribuídos (0 em anulação). */
   pointsAwarded: number;
+  /** Quem recebeu; ausente quando os pontos foram para o time inteiro. */
   participantId?: string;
+  /** Quem estava jogando. Ausente em eventos antigos. */
+  actorId?: string;
   teamId: string;
   /** Índice/rodada do turno no momento da ação (auditoria/reconstrução). */
   turnNumber?: number;

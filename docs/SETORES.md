@@ -82,7 +82,7 @@ Mapa enxuto para navegar pelo produto sem depender de notas operacionais ou cont
 - Seletor compartilhado: `src/shared/components/ThemePicker.tsx`; composição de cenários: `ThemeBackground.tsx`; motor procedural: `LivingThemeCanvas.tsx`.
 - Artes dos 13 cenários completos: pares AVIF/WebP locais em `src/assets/themes`, compostos com vinheta e Canvas; nenhum asset externo participa do runtime.
 - Cenários ficam atrás das superfícies, não recebem eventos e respeitam movimento reduzido.
-- A ação frontal de `web-city` usa SVG local sem eventos; no mobile, o acesso à galeria passa pelo drawer de `ControlSidebar`, que permanece montado fora do corpo desktop.
+- A ação frontal de `web-city` usa SVG local sem eventos; no mobile, a galeria abre pelo menu do jogo.
 
 ## Idiomas e conteúdo estático
 

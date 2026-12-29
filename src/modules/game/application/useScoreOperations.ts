@@ -39,57 +39,69 @@ function turnContext(session: TriviaSession): { turnNumber: number; roundNumber:
   }
 }
 
+export type TileAward = {
+  teamId: string
+  points: number
+  /** Ausente quando os pontos vão para o time inteiro. */
+  participantId?: string
+}
+
 export function useScoreOperations(setSession: Dispatch<SetStateAction<TriviaSession>>) {
-  const awardPoints = useCallback((
-    tileId: string,
-    teamId: string,
-    participantId: string,
-    pointsAwarded: number,
-    source: 'trivia' | 'mimica' = 'trivia',
-  ) => {
+  /**
+   * Pontua uma carta para um ou mais times numa única jogada. Cada crédito vira
+   * um evento; `answeredBy` guarda o primeiro, por compatibilidade.
+   */
+  const awardTile = useCallback((tileId: string, awards: TileAward[], actorId: string | null) => {
+    if (awards.length === 0) return
     setSession((prev) => {
       const timestamp = new Date().toISOString()
       const tile = findTile(prev, tileId)
-      const { turnNumber, roundNumber } = turnContext(prev)
-      const event: GameEvent = {
+      const context = turnContext(prev)
+      const events = awards.map((award): GameEvent => ({
         id: makeEventId(),
-        type: source === 'mimica' ? 'mimica-award' : 'trivia-award',
+        type: 'trivia-award',
         timestamp,
-        source,
+        source: 'trivia',
         tileId,
         film: tile?.film,
         basePoints: tile?.points,
-        pointsAwarded,
-        participantId,
-        teamId,
-        turnNumber,
-        roundNumber,
+        pointsAwarded: award.points,
+        ...(award.participantId ? { participantId: award.participantId } : {}),
+        ...(actorId ? { actorId } : {}),
+        teamId: award.teamId,
+        ...context,
+      }))
+      const pointsByTeam = new Map<string, number>()
+      for (const { teamId, points } of awards) {
+        pointsByTeam.set(teamId, (pointsByTeam.get(teamId) ?? 0) + points)
       }
+      const [first] = awards
 
       return {
         ...prev,
-        teams: prev.teams.map((team) =>
-          team.id === teamId ? { ...team, score: (team.score || 0) + pointsAwarded } : team,
-        ),
+        teams: prev.teams.map((team) => (
+          pointsByTeam.has(team.id) ? { ...team, score: (team.score || 0) + pointsByTeam.get(team.id)! } : team
+        )),
         board: prev.board.map((column) => ({
           ...column,
-          tiles: column.tiles.map((tile) =>
-            tile.id === tileId
+          tiles: column.tiles.map((item) => (
+            item.id === tileId
               ? {
-                  ...tile,
+                  ...item,
                   state: 'answered',
                   answeredBy: {
-                    participantId,
-                    teamId,
-                    pointsAwarded,
+                    ...(first.participantId ? { participantId: first.participantId } : {}),
+                    teamId: first.teamId,
+                    pointsAwarded: first.points,
                     timestamp,
-                    source,
+                    source: 'trivia',
+                    ...context,
                   },
                 }
-              : tile,
-          ),
+              : item
+          )),
         })),
-        eventLog: appendEvent(prev, event),
+        eventLog: [...(prev.eventLog ?? []), ...events],
       }
     })
   }, [setSession])
@@ -181,7 +193,7 @@ export function useScoreOperations(setSession: Dispatch<SetStateAction<TriviaSes
   }, [setSession])
 
   return {
-    awardPoints,
+    awardTile,
     voidQuestion,
     awardMimicaPoints,
   }

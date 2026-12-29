@@ -1,216 +1,97 @@
-import { useState, useMemo } from "react";
-import { Button } from "./Button";
-import { Modal } from "./Modal";
-import { Trophy, ChevronDown, Medal } from "lucide-react";
-import type { TriviaTeam, TriviaParticipant, TriviaColumn } from "../../modules/trivia/types";
-import { useTranslation } from "@/shared/i18n";
+import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
+import type { ScoreEntry } from '@/modules/game/domain/score-entries'
+import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import { useTranslation } from '@/shared/i18n'
+import { readableOn } from '@/shared/theme/color'
+import { Button } from './Button'
+import { Modal } from './Modal'
 
-interface GameEndModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  teams: TriviaTeam[];
-  participants: TriviaParticipant[];
-  board?: TriviaColumn[];
-  onShowMimica?: () => void;
+type GameEndModalProps = {
+  isOpen: boolean
+  onClose: () => void
+  teams: TriviaTeam[]
+  participants: TriviaParticipant[]
+  entries: ScoreEntry[]
+  onShowMimica?: () => void
 }
 
-export function GameEndModal({
-  isOpen,
-  onClose,
-  teams,
-  participants,
-  board = [],
-  onShowMimica,
-}: GameEndModalProps) {
-  const { t } = useTranslation(['game', 'common']);
-  const [showRanking, setShowRanking] = useState(false);
-  const [expandedTeams, setExpandedTeams] = useState<Record<string, boolean>>({});
+export function GameEndModal({ isOpen, onClose, teams, participants, entries, onShowMimica }: GameEndModalProps) {
+  const { t } = useTranslation(['game', 'common'])
+  const ranking = buildTeamScoreboard(teams)
+  const champions = ranking.filter(({ points }) => points === ranking[0].points)
+  const others = ranking.slice(champions.length)
+  const tied = champions.length > 1
 
-  const sortedTeams = useMemo(
-    () => [...teams].sort((a, b) => (b.score || 0) - (a.score || 0)),
-    [teams]
-  );
-
-  const participantScores = useMemo(() => {
-    const scores: Record<string, number> = {};
-    
-    board.forEach((column) => {
-      column.tiles.forEach((tile) => {
-        if (tile.answeredBy?.participantId) {
-          const participantId = tile.answeredBy.participantId;
-          scores[participantId] = (scores[participantId] || 0) + (tile.answeredBy.pointsAwarded || 0);
-        }
-      });
-    });
-    
-    return scores;
-  }, [board]);
-
-  const toggleTeam = (teamId: string) => {
-    setExpandedTeams((prev) => ({
-      ...prev,
-      [teamId]: !prev[teamId],
-    }));
-  };
-
-  const handleClose = () => {
-    setShowRanking(false);
-    setExpandedTeams({});
-    onClose();
-  };
-
-  const handleShowMimica = () => {
-    if (onShowMimica) {
-      handleClose();
-      setTimeout(() => {
-        onShowMimica();
-      }, 100);
-    }
-  };
+  const players = teams.flatMap((team) => buildParticipantScoreBreakdown(team, participants, entries))
+  const best = Math.max(0, ...players.map(({ points }) => points))
+  const bestPlayers = best > 0 ? players.filter(({ points }) => points === best) : []
+  const membersOf = (team: TriviaTeam) =>
+    participants.filter(({ teamId }) => teamId === team.id).map(({ name }) => name).join(', ')
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
-      title={t('end.title', { ns: 'game' })}
-      description={t('end.description', { ns: 'game' })}
+      onClose={onClose}
+      title={t('end.title')}
+      placement="full"
+      footer={(
+        <>
+          {onShowMimica ? <Button variant="outline" onClick={onShowMimica}>{t('end.playMimica')}</Button> : null}
+          <Button onClick={onClose}>{t('end.close')}</Button>
+        </>
+      )}
     >
-      <div className="space-y-6">
-        {/* Mensagem de Parabéns */}
-        <div className="p-6 rounded-2xl bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-secondary)]/10 border-2 border-[var(--color-primary)]/30 text-center">
-          <Trophy className="h-16 w-16 mx-auto mb-4 text-[var(--color-primary)]" />
-          <h2 className="text-2xl font-bold text-[var(--color-text)] mb-2">
-            {t('end.congratulations', { ns: 'game' })}
-          </h2>
-          <p className="text-[var(--color-muted)]">
-            {t('end.message', { ns: 'game' })}
-          </p>
-        </div>
-
-        {/* Botão de Mostrar Ranking */}
-        {!showRanking && (
-          <Button
-            variant="primary"
-            onClick={() => setShowRanking(true)}
-            className="w-full"
-          >
-            <Medal className="h-4 w-4 mr-2" />
-            {t('end.showRanking', { ns: 'game' })}
-          </Button>
-        )}
-
-        {/* Ranking */}
-        {showRanking && (
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-[var(--color-text)] flex items-center gap-2">
-              <Medal className="h-5 w-5 text-[var(--color-primary)]" />
-              {t('end.ranking', { ns: 'game' })}
-            </h3>
-
-            {sortedTeams.map((team, index) => {
-              const isExpanded = expandedTeams[team.id];
-              const position = index + 1;
-              
-              // Medalhas para top 3
-              const getMedalColor = (pos: number) => {
-                if (pos === 1) return "text-yellow-500";
-                if (pos === 2) return "text-gray-400";
-                if (pos === 3) return "text-amber-600";
-                return "text-[var(--color-muted)]";
-              };
-
-              // Participantes do time
-              const teamParticipants = participants.filter(
-                (p) => p.teamId === team.id
-              );
-
-              return (
-                <div
-                  key={team.id}
-                  className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] overflow-hidden"
-                >
-                  <button
-                    onClick={() => toggleTeam(team.id)}
-                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-[var(--color-surface)] transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className={`text-2xl ${getMedalColor(position)}`}>
-                        {position === 1 ? "🥇" : position === 2 ? "🥈" : position === 3 ? "🥉" : `${position}º`}
-                      </span>
-                      <div
-                        className="h-4 w-4 rounded-full"
-                        style={{ backgroundColor: team.color }}
-                      />
-                      <span className="text-sm font-semibold text-[var(--color-text)]">
-                        {team.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg font-bold text-[var(--color-primary)]">
-                        {t('entities.point', { ns: 'common', count: team.score || 0 })}
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 text-[var(--color-muted)] transition-transform ${
-                          isExpanded ? "rotate-180" : ""
-                        }`}
-                      />
-                    </div>
-                  </button>
-
-                  {isExpanded && (
-                    <div className="px-4 pb-3 pt-1 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
-                      <div className="space-y-2">
-                        {teamParticipants
-                          .sort((a, b) => (participantScores[b.id] || 0) - (participantScores[a.id] || 0))
-                          .map((participant) => {
-                            const score = participantScores[participant.id] || 0;
-                            
-                            return (
-                              <div
-                                key={participant.id}
-                                className="flex items-center justify-between py-2 px-3 rounded-lg bg-[var(--color-background)]"
-                              >
-                                <span className="text-xs font-medium text-[var(--color-text)]">
-                                  {participant.name}
-                                </span>
-                                <span className="text-xs font-bold text-[var(--color-primary)]">
-                                  {t('entities.point', { ns: 'common', count: score })}
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Botões de Ação */}
-        <div className="flex gap-3 pt-4">
-          {onShowMimica && (
-            <Button
-              variant="outline"
-              onClick={handleShowMimica}
-              className="flex-1"
+      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-6">
+        <section
+          aria-label={t(tied ? 'end.tie' : 'end.champion')}
+          className={`grid flex-1 gap-2 ${tied ? 'sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]' : ''}`}
+        >
+          {champions.map(({ team, points }, index) => (
+            <div
+              key={team.id}
+              className="enter-rise flex min-w-0 flex-col items-center justify-center rounded-3xl px-4 py-8 text-center"
+              style={{ backgroundColor: team.color, color: readableOn(team.color), animationDelay: `${index * 120}ms`, animationDuration: '600ms' }}
             >
-              {t('end.playMimica', { ns: 'game' })}
-            </Button>
-          )}
-          <Button variant="primary" onClick={handleClose} className="flex-1">
-            {t('actions.close', { ns: 'common' })}
-          </Button>
-        </div>
+              <p className="text-xl font-semibold sm:text-3xl">{t(tied ? 'end.tie' : 'end.champion')}</p>
+              <h3 className={`max-w-full py-2 font-bold leading-none [overflow-wrap:anywhere] ${tied ? 'text-[clamp(2.5rem,5vw,5.5rem)]' : 'text-[clamp(3.5rem,11vw,11rem)]'}`}>
+                {team.name}
+              </h3>
+              <p className="display-font text-3xl font-bold tabular-nums sm:text-5xl">{t('common:entities.point', { count: points })}</p>
+              <p className="mt-3 text-lg sm:text-xl">{membersOf(team)}</p>
+            </div>
+          ))}
+        </section>
 
-        {/* Nota sobre Mímica */}
-        {onShowMimica && (
-          <p className="text-xs text-center text-[var(--color-muted)] italic">
-            {t('end.mimicaNote', { ns: 'game' })}
-          </p>
-        )}
+        <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[1fr_auto]">
+          {others.length ? (
+            <ol className="divide-y divide-line">
+              {others.map(({ team, points }, index) => (
+                <li
+                  key={team.id}
+                  className="enter-rise flex min-h-14 items-center gap-3 text-xl sm:text-2xl"
+                  style={{ animationDelay: `${500 + index * 120}ms` }}
+                >
+                  <span className="w-9 shrink-0 tabular-nums text-soft">
+                    {t('end.position', { position: ranking.findIndex((entry) => entry.points === points) + 1 })}
+                  </span>
+                  <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{team.name}</span>
+                  <span className="display-font font-bold tabular-nums">{points}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {bestPlayers.length ? (
+            <div className="enter-rise lg:self-center lg:text-right" style={{ animationDelay: '900ms' }}>
+              <p className="text-soft">{t('end.bestPlayer', { count: bestPlayers.length })}</p>
+              <p className="display-font text-2xl font-bold sm:text-3xl">
+                {bestPlayers.map(({ participant }) => participant.name).join(', ')}
+              </p>
+              <p className="tabular-nums">{t('common:entities.point', { count: best })}</p>
+            </div>
+          ) : null}
+        </div>
       </div>
     </Modal>
-  );
+  )
 }

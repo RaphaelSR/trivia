@@ -10,13 +10,20 @@
 ## Sessao
 - Uma sessão contém: metadados, tema, times, participantes, board, turno ativo e histórico de mímica.
 - A partida completa ativa pode ser restaurada do armazenamento local, independentemente de login.
-- O histórico mantém no máximo 20 sessões salvas.
-- Ao entrar em uma partida completa que possua estado salvo, o host escolhe explicitamente entre continuar uma sessão existente ou começar uma partida realmente nova. Nenhuma origem substitui outra antes dessa decisão.
+- O histórico mantém no máximo 20 sessões salvas. Rascunhos vazios não contam e nunca removem uma partida com conteúdo.
+- Se o navegador ficar sem espaço, os pontos de retorno são apagados para a partida caber. Se ainda assim não couber, um aviso fica na tela até uma gravação dar certo.
+- A tela inicial oferece `Continuar` (a partida ativa deste aparelho) e `Nova partida`. Se a ativa ainda nem começou, também oferece a última em andamento. Abrir ou recarregar o jogo sem pedido explícito continua a partida ativa.
+- O jogo só pergunta qual partida abrir quando há dúvida: a conta tem outra partida ativa, uma versão mais avançada ou divergente da mesma, ou não há partida ativa no aparelho mas existem outras salvas. Nenhuma origem substitui outra antes dessa decisão.
+- `Nova partida` guarda a atual antes de criar outra. O pedido vale uma vez: recarregar não cria mais uma.
 - Cada partida nova recebe um `TriviaSession.id` exclusivo. Criar uma partida não reseta nem reaproveita o ID da anterior; o estado anterior permanece como sessão salva.
 - Dispositivo e nuvem só representam versões comparáveis quando possuem o mesmo `TriviaSession.id`. IDs diferentes são partidas distintas e nunca são mesclados nem escolhidos por data automaticamente.
 - Para o mesmo ID, um `eventLog` que contém integralmente o outro é a versão mais avançada. Históricos divergentes exigem escolha humana; timestamp é contexto, não autorização para descartar progresso.
 - O seletor de entrada informa origem, atualização, perguntas respondidas, placar, times e última ação legível. Sessões locais e remotas arquivadas continuam disponíveis para retomada.
 - Se a listagem da nuvem falhar, o jogo local permanece intacto e a interface oferece nova tentativa. A falha não autoriza sobrescrever a nuvem nem oculta a incerteza.
+- Uma partida é salva assim que tiver qualquer conteúdo, mesmo sem times. Jogadas são gravadas na hora; as demais mudanças, em até 1 segundo ou ao sair da página.
+- Ao escolher entre versões diferentes da mesma partida, a versão preterida vira ponto de retorno em `Versões`. Se não houver espaço para guardá-la, a troca é cancelada.
+- Trocar de partida salva antes a que está aberta. `Sair da partida` salva e volta ao início.
+- Um registro local ilegível é copiado para uma chave de recuperação antes de qualquer nova gravação. Listas ausentes são completadas sem descartar o restante.
 
 ## Board
 - O board é formado por colunas de filmes.
@@ -44,6 +51,7 @@
 - Alterar times ou participantes durante o trivia preserva o turno atual e tudo que já foi jogado; somente a ordem futura é reconciliada.
 - Um participante adicionado durante o trivia entra na primeira posição futura justa do seu time. Se não houver perguntas suficientes até essa posição, ele não recebe turno retroativo.
 - A ação manual de reorganizar turnos nunca reescreve o passado da sessão.
+- Adicionar ou remover filmes e perguntas durante o trivia também preserva o turno atual e os já jogados; só os turnos futuros são encurtados ou completados.
 - Salvar uma alteração de times ou participantes durante uma partida ativa cria antes um checkpoint local `Antes de alterar times e participantes`, exceto em `Demo`.
 - Esse checkpoint guarda o elenco e a ordem anteriores; a sessão atualizada continua seguindo o autosave local e, com login, a sincronização online normal.
 
@@ -55,8 +63,18 @@
 - A alternância entre times tem prioridade; por isso integrantes de times menores podem repetir.
 
 ## Pontuacao de trivia
+- A carta abre com a pergunta à mostra e a resposta escondida. Fechar sem pontuar devolve a carta ao quadro e mantém a vez.
+- Um toque aplica o resultado, sem confirmação: `Acertou` (valor cheio), `Parcial` (metade), `Errou` (metade para cada um dos outros times), `Anular` (ninguém pontua) e `Dividir pontos` (livre). Em todos a vez avança.
 - Perguntas podem receber valor cheio, parcial ou nulo conforme a distribuição aplicada pelo controle.
 - Ao pontuar uma tile de trivia, ela passa para `answered` e registra quem respondeu, quantos pontos recebeu e quando.
+- Pontos dados a outro time pertencem ao time inteiro, nunca a quem errou. O registro guarda quem jogou em `actorId`, separado de quem recebeu.
+- Uma jogada pode ter vários recebedores. O `eventLog` é a fonte do detalhamento; `answeredBy` atende às partidas antigas sem esse registro.
+
+## Desfazer
+- `Desfazer` volta a última jogada, de pergunta ou de mímica, e pode ser repetido até o início da partida. Nunca refaz. Depois de recarregar, alcança as últimas 29 jogadas; ao reabrir uma partida deixada por outra, as últimas 5.
+- Voltam pontos, estado das cartas, registro de jogadas e a vez. Nomes, times, filmes e perguntas editados depois da jogada ficam como estão; se o elenco mudou, a vez atual não é mexida.
+- Uma mímica `everyone` conta como uma jogada só.
+- Nas partidas salvas, funciona também depois de recarregar, a partir dos pontos de retorno guardados neste aparelho.
 
 ## Pontuacao de mimica
 - Modos válidos:
@@ -66,6 +84,14 @@
   - `everyone`
   - `void`
 - A pontuação de mímica gera um registro próprio em `mimicaScores`.
+- No placar individual, a mímica conta para quem a fez somente quando os pontos foram para o time dessa pessoa.
+
+## Reset
+- `Jogar de novo`, a opção inicial, zera os pontos e reabre todas as cartas, com os mesmos times e perguntas.
+- Zerar uma partida encerrada abre outra, com `TriviaSession.id` novo: a que terminou continua em `Minhas partidas` e no histórico, e a nova rodada também poderá ser gravada. Na demo e em partidas em andamento, o ID é mantido.
+- Zerar só a pontuação limpa juntos o placar dos times, a mímica e o registro de jogadas. As cartas respondidas continuam respondidas.
+- Remover times remove também participantes, turnos e pontuação.
+- Remover times, participantes ou filmes leva de volta à preparação.
 
 ## Ordem da mimica
 - A mímica usa os mesmos times, participantes e regra de alternância balanceada do trivia.
@@ -86,6 +112,7 @@
 - `demo` usa PIN padrão fixo.
 - A partida completa pode sobrescrever o PIN pelo repositório correspondente.
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
+- Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
 
 ## Conta e reivindicação
 - Conta, claim e avatar não fazem parte de `TriviaSession` e nunca alteram pontuação, turnos ou alternância.
@@ -103,6 +130,10 @@
 - O mesmo token continua válido no histórico normalizado após o fim da partida.
 - Links antigos `/claim?token=` e `/claim?game=` permanecem compatíveis.
 - Finalizar novamente a mesma partida sincronizada deve devolver o mesmo jogo normalizado, sem duplicar histórico.
+- A partida encerrada vai para o histórico 30 segundos depois da última carta, ou na hora ao sair, fechar a página ou trocar de partida. Desfazer nesse tempo cancela o envio.
+- Um envio que falhou é repetido ao abrir o jogo com a mesma conta, mesmo que outra partida esteja aberta. Importar uma partida encerrada que já está no histórico não cria outro registro.
+- Depois de enviada, desfazer muda só a partida deste aparelho. Mímicas jogadas depois do fim são acrescentadas ao histórico; nenhuma jogada já gravada muda.
+- Se o envio ao histórico falhar, ele é tentado de novo quando a mesma conta reabrir a partida neste navegador.
 - Avatar é opcional, pertence à conta e não renomeia o participante dentro de uma partida.
 - Antes do upload, a pessoa pode reposicionar e aproximar a imagem. O arquivo final é WebP 512×512, busca ficar em até 350 KB e nunca ultrapassa 1 MB; a imagem fica no Storage, não em base64 dentro do banco.
 - A origem aceita JPEG, PNG ou WebP de até 5 MB; antes do upload, o navegador aplica o recorte escolhido, redimensiona para `512x512` e gera WebP de até 1 MB.
@@ -127,7 +158,7 @@
 
 ## Tema e interface
 - Temas válidos: `light`, `dark`, `cinema`, `retro`, `matrix`, `brazil`, `easter`, `world-cup-2026`, `kawaii`, `neon-city`, `storybook`, `web-city`, `deep-space`, `midnight-cinema`, `underwater`, `neon-grand-prix`, `pixel-bomb-arena`, `shadow-dojo`, `wasteland-rooftops`, `enchanted-kingdom`, `starfighter-battle`, `moonlit-liner`, `castaway-island` e `family-noir`.
-- `src/shared/constants/theme.ts` é o catálogo canônico consumido tanto pelo onboarding quanto pelas configurações; um tema não pode existir em apenas um dos fluxos.
+- `src/shared/constants/theme.ts` é o catálogo canônico de temas e a única fonte do seletor.
 - O catálogo separa explicitamente estilos `classic`, ambientes `animated`, mundos `game` e cenas `cinema`; nomes e arte dos cenários inspirados em gêneros devem permanecer originais, sem marcas, personagens ou retratos identificáveis de obras existentes.
 - Temas com cenário são decorativos, locais e independentes do estado do jogo. Falha visual ou movimento reduzido não altera board, pontuação, turnos ou persistência.
 - Animações devem respeitar `prefers-reduced-motion`, manter contraste das superfícies e não depender de assets remotos.
@@ -136,10 +167,13 @@
 - O tema inicial continua sendo `light`; a escolha explícita continua persistida localmente.
 - Avatar é identidade da conta, fora de `TriviaSession`: quando existir, aparece no acesso à conta e nos contextos compartilhados; sem foto ou em falha de rede, a interface usa iniciais.
 
-## Configuração inicial
-- O assistente da partida completa abre automaticamente na primeira vez, mas pode ser cancelado sem bloquear o painel.
-- O tema inicial selecionado é `light`; a Biblioteca deve preservar a escolha feita no assistente.
-- Após visto, o sistema pode sugerir o assistente novamente sem forçar a abertura.
+## Preparação
+- Times e perguntas são preparados em uma única tela, mostrada quando a partida não tem times ou quando ainda não teve jogadas e falta algo (menos de dois times, time sem jogador ou nenhuma pergunta).
+- Uma partida que já teve jogadas nunca volta sozinha para a preparação.
+- `Começar partida` exige dois times, todos com jogadores, e ao menos uma pergunta. Com os times prontos e sem perguntas, é possível `Jogar só mímica`.
+- Times e jogadores são guardados enquanto a pessoa digita. Um rascunho sem nenhum jogador não vira partida salva.
+- As perguntas podem vir dos filmes prontos, de texto colado, de um arquivo exportado ou ser escritas à mão.
+- No texto colado: nome do filme, uma linha `Nível N` (N são os pontos), pergunta numerada e resposta nas linhas seguintes. Perguntas sem resposta ficam de fora e são listadas.
 
 ## Idioma
 - Textos de interface, acessibilidade, confirmação, toast e erro operacional pertencem aos catálogos i18n.

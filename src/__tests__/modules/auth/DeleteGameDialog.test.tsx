@@ -115,11 +115,17 @@ describe('DeleteGameDialog', () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
-  it('overlay: clicar fora do card chama onClose', () => {
+  it('Voltar chama onClose e some enquanto a exclusão está em andamento', async () => {
     const { onClose } = setup()
-    // O overlay é o div pai com fixed inset-0
-    const overlay = document.querySelector('[class*="fixed inset-0"]')!
-    fireEvent.click(overlay)
-    expect(onClose).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    mockVerifyPassword.mockReturnValue(new Promise(() => undefined))
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'senha' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^excluir$/i }))
+    })
+    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
   })
 })

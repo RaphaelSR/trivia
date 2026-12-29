@@ -52,7 +52,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     removeQuestionTile,
   } = useBoardOperations(setSession)
 
-  const { awardPoints, voidQuestion, awardMimicaPoints } = useScoreOperations(setSession)
+  const { awardTile, voidQuestion, awardMimicaPoints } = useScoreOperations(setSession)
 
   const { user } = useAuth()
   useGameHistorySync({ session, gameMode, user })
@@ -87,7 +87,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     replaceColumnTiles,
     removeQuestionTile,
     updateTeamsAndParticipants,
-    awardPoints,
+    awardTile,
     voidQuestion,
     awardMimicaPoints,
     restoreSession,
@@ -110,7 +110,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     replaceColumnTiles,
     removeQuestionTile,
     updateTeamsAndParticipants,
-    awardPoints,
+    awardTile,
     voidQuestion,
     awardMimicaPoints,
     restoreSession,

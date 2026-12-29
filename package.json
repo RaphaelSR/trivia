@@ -15,11 +15,13 @@
     "test:security:db": "node scripts/test-supabase-security.mjs",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "i18n:check": "node scripts/check-static-ui-copy.mjs"
+    "i18n:check": "node scripts/check-static-ui-copy.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@supabase/supabase-js": "^2.108.1",
-    "@tanstack/react-query": "^5.89.0",
     "clsx": "^2.1.1",
     "i18next": "^26.3.6",
     "lucide-react": "^0.544.0",
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",

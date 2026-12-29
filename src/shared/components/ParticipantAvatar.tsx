@@ -23,7 +23,7 @@ export function ParticipantAvatar({
 
   const style = { width: size, height: size }
   const classes = clsx(
-    'shrink-0 overflow-hidden rounded-full border border-white/10 bg-[var(--color-primary)]/15 text-[var(--color-primary)]',
+    'shrink-0 overflow-hidden rounded-full bg-accent/15 text-accent-ink',
     className,
   )
 
@@ -47,7 +47,7 @@ export function ParticipantAvatar({
       role="img"
       aria-label={t('avatar.initialsLabel', { name })}
       className={clsx(classes, 'inline-flex items-center justify-center font-semibold')}
-      style={{ ...style, fontSize: Math.max(9, Math.round(size * 0.34)) }}
+      style={{ ...style, fontSize: Math.max(11, Math.round(size * 0.36)) }}
     >
       {getAvatarInitials(name)}
     </span>

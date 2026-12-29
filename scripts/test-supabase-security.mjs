@@ -26,6 +26,9 @@ try {
   const tests = readFileSync(resolve('supabase/tests/invite-and-snapshot-privacy.sql'), 'utf8')
   const assertionStart = tests.indexOf('\nset role authenticated;')
   if (assertionStart < 0) throw new Error('Missing database security assertions')
+  const hardening = readFileSync(resolve('supabase/tests/history-access-hardening.sql'), 'utf8')
+  const hardeningStart = hardening.indexOf('-- === DEPOIS DA 0014 ===')
+  if (hardeningStart < 0) throw new Error('Missing history hardening assertions')
   let seeded = false
   for (const file of readdirSync('supabase/migrations').filter(file => file.endsWith('.sql')).sort()) {
     if (file.startsWith('0012_')) {
@@ -33,9 +36,16 @@ try {
       seeded = true
     }
     if (process.env.SECURITY_BASELINE === '1' && Number.parseInt(file, 10) >= 12) continue
-    sql(readFileSync(resolve('supabase/migrations', file), 'utf8'))
+    const migration = readFileSync(resolve('supabase/migrations', file), 'utf8')
+    // As linhas antigas entram antes da 0014, que roda duas vezes: tem de ser idempotente.
+    if (file.startsWith('0014_')) {
+      sql(hardening.slice(0, hardeningStart))
+      sql(migration)
+    }
+    sql(migration)
   }
   if (!seeded) sql(tests.slice(0, assertionStart))
+  if (process.env.SECURITY_BASELINE !== '1') console.log(sql(hardening.slice(hardeningStart)).trim())
   console.log(sql(tests.slice(assertionStart)).trim())
 } finally {
   if (started) run('pg_ctl', ['-D', database, '-m', 'immediate', '-w', 'stop'])

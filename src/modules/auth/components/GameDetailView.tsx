@@ -1,96 +1,42 @@
-/**
- * GameDetailView — tela de detalhe de partida (read-only), modo online.
- *
- * Exibe:
- *  - Cabeçalho: título, data, duração, badge "importado", vencedor
- *  - Placar dos times (ordenado por final_score desc)
- *  - Ranking de participantes (trivia pts, mimica pts, total, badge "vinculado")
- *  - Board de filmes e perguntas (quem acertou quando answered)
- *  - Timeline compacta dos eventos
- *
- * Gateado por isSupabaseConfigured() e login (getGameDetail cuida disso).
- */
-
-import { useState, useEffect } from 'react'
-import { ArrowLeft, Trophy, Clock, Upload, UserCheck, Link2, CopyPlus, Loader2 } from 'lucide-react'
-import {
-  getGameDetail,
-  getNormalizedGameSnapshot,
-  buildSessionClaimUrl,
-} from '../services/normalized-history.service'
-import type { GameDetail, TimelineEntry } from '../services/normalized-history.service'
-import { InviteShare } from './InviteShare'
-import { ShareChannels } from './ShareChannels'
-import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
-import {
-  listGameParticipantIdentities,
-  type ParticipantIdentity,
-} from '../services/profile-avatar.service'
-import { useTranslation } from '@/shared/i18n'
+import { ChevronDown, CopyPlus, Loader2 } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { FinishedGameCopyModal } from '@/components/ui/FinishedGameCopyModal'
-import {
-  createFinishedGameCopy,
-  type FinishedGameCopyMode,
-} from '@/modules/game/domain/historical-game-copy'
+import { createFinishedGameCopy, type FinishedGameCopyMode } from '@/modules/game/domain/historical-game-copy'
 import type { TriviaSession } from '@/modules/trivia/types'
+import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
+import { useTranslation } from '@/shared/i18n'
+import {
+  buildSessionClaimUrl,
+  getGameDetail,
+  getNormalizedGameSnapshot,
+  type GameDetail,
+  type TimelineEntry,
+} from '../services/normalized-history.service'
+import { listGameParticipantIdentities, type ParticipantIdentity } from '../services/profile-avatar.service'
+import { formatGameDate } from '../utils/format-game-date'
+import { InviteShare } from './InviteShare'
+import { PanelShell } from './PanelShell'
+import { ShareChannels } from './ShareChannels'
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
-
-interface GameDetailViewProps {
+type GameDetailViewProps = {
   gameId: string
   onBack: () => void
+  onClose?: () => void
   onOpenCopy?: (session: TriviaSession) => boolean | Promise<boolean>
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(iso: string | null, locale: string): string {
-  if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleDateString(locale, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-  } catch {
-    return iso
-  }
-}
-
-function getDurationParts(startedAt: string | null, endedAt: string | null): { hours: number; minutes: number; seconds: number } | null {
+function getDuration(startedAt: string | null, endedAt: string | null) {
   if (!startedAt || !endedAt) return null
-  try {
-    const ms = new Date(endedAt).getTime() - new Date(startedAt).getTime()
-    if (ms <= 0) return null
-    const totalSec = Math.round(ms / 1000)
-    const h = Math.floor(totalSec / 3600)
-    const m = Math.floor((totalSec % 3600) / 60)
-    const s = totalSec % 60
-    return { hours: h, minutes: m, seconds: s }
-  } catch {
-    return null
-  }
+  const seconds = Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000)
+  if (!(seconds > 0)) return null
+  return { hours: Math.floor(seconds / 3600), minutes: Math.floor((seconds % 3600) / 60), seconds: seconds % 60 }
 }
 
-function formatTimeShort(iso: string, locale: string): string {
-  try {
-    return new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-  } catch {
-    return iso
-  }
-}
-
-// ---------------------------------------------------------------------------
-// GameDetailView
-// ---------------------------------------------------------------------------
-
-export function GameDetailView({ gameId, onBack, onOpenCopy }: GameDetailViewProps) {
-  const { t, i18n } = useTranslation(['auth', 'common', 'game'])
+/** Uma partida encerrada, só para consulta. Continuar abre sempre uma cópia. */
+export function GameDetailView({ gameId, onBack, onClose, onOpenCopy }: GameDetailViewProps) {
+  const { t, i18n } = useTranslation(['auth', 'game'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [detail, setDetail] = useState<GameDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -163,310 +109,125 @@ export function GameDetailView({ gameId, onBack, onOpenCopy }: GameDetailViewPro
     }
   }
 
+  const duration = detail ? getDuration(detail.started_at, detail.ended_at) : null
+  const durationLabel = () => {
+    if (!duration) return null
+    if (duration.hours) return t('gameDetail.durationHours', duration)
+    if (duration.minutes) return t('gameDetail.durationMinutes', duration)
+    return t('gameDetail.durationSeconds', duration)
+  }
+  const canInvitePeople = detail?.participants.some((person) => person.profile_id === null && person.claim_token !== null)
+
   return (
-    <div className="flex w-full max-w-sm flex-col rounded-2xl border border-white/10 bg-black/60 shadow-2xl backdrop-blur-xl">
-      {/* Header bar */}
-      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-        <button
-          onClick={onBack}
-          aria-label={t('actions.back', { ns: 'common' })}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-muted)] transition-colors hover:bg-white/5 hover:text-[var(--color-text)]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-text)]">
-          {loading ? t('gameDetail.loading', { ns: 'auth' }) : error ? t('gameDetail.fallbackTitle', { ns: 'auth' }) : (detail?.title ?? t('gameDetail.gameFallback', { ns: 'auth' }))}
-        </p>
-      </div>
+    <PanelShell
+      wide
+      title={detail?.title ?? t('gameDetail.fallbackTitle')}
+      onBack={onBack}
+      onClose={onClose}
+      footer={detail && onOpenCopy ? (
+        <>
+          {copyError && !copySource ? (
+            <p role="alert" className="min-w-0 flex-1 self-center text-sm text-bad">{copyError}</p>
+          ) : null}
+          <Button disabled={copyLoading} onClick={() => void handlePrepareCopy()}>
+            {copyLoading ? <Loader2 size={18} className="animate-spin" /> : <CopyPlus size={18} />}
+            {copyLoading ? t('gameDetail.preparingCopy') : t('gameDetail.openCopy')}
+          </Button>
+        </>
+      ) : undefined}
+    >
+      {loading ? <p role="status" className="py-6 text-soft">{t('gameDetail.loadingDetails')}</p> : null}
+      {!loading && error ? <p role="alert" className="py-6 text-bad">{t('gameDetail.loadError')}</p> : null}
+      {!loading && !error && detail ? (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+          <section aria-label={t('gameDetail.information')}>
+            {detail.winner_team_name || detail.teams.length ? (
+              <p className="text-lg font-bold">
+                {detail.winner_team_name ? t('gameDetail.winner', { name: detail.winner_team_name }) : t('gameDetail.tie')}
+              </p>
+            ) : null}
+            <p className="flex flex-wrap gap-x-3 text-sm text-soft">
+              <span>{formatGameDate(detail.played_at ?? detail.ended_at, locale)}</span>
+              {duration ? <span>{durationLabel()}</span> : null}
+              {detail.source === 'import' ? <span>{t('panel.imported')}</span> : null}
+            </p>
+          </section>
 
-      {/* Content */}
-      <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[70vh]">
-        {loading && (
-          <p className="text-xs text-[var(--color-muted)]" aria-live="polite">
-            {t('gameDetail.loadingDetails', { ns: 'auth' })}
-          </p>
-        )}
+          {detail.teams.length ? (
+            <Section title={t('gameDetail.scoreboard')}>
+              <ul className="divide-y divide-line">
+                {[...detail.teams].sort((a, b) => b.final_score - a.final_score).map((team) => (
+                  <li key={team.id} className="flex min-h-12 items-center gap-3">
+                    <span className="h-3 w-3 shrink-0 rounded-full bg-line" style={{ backgroundColor: team.color ?? undefined }} />
+                    <span className="min-w-0 flex-1 truncate font-medium">{team.name}</span>
+                    <span className="display-font text-2xl font-bold tabular-nums">{team.final_score}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
 
-        {!loading && error && (
-          <p className="text-xs text-[var(--color-muted)]" aria-live="polite">
-            {t('gameDetail.loadError', { ns: 'auth' })}
-          </p>
-        )}
-
-        {!loading && !error && detail && (
-          <>
-            {/* ── Cabeçalho ───────────────────────────────────────────── */}
-            <section aria-label={t('gameDetail.information', { ns: 'auth' })}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-xs text-[var(--color-muted)]">
-                  {formatDate(detail.played_at ?? detail.ended_at, i18n.resolvedLanguage ?? i18n.language)}
-                </span>
-                {getDurationParts(detail.started_at, detail.ended_at) && (
-                  <span className="inline-flex items-center gap-1 text-xs text-[var(--color-muted)]">
-                    <Clock className="h-3 w-3" />
-                    {(() => {
-                      const duration = getDurationParts(detail.started_at, detail.ended_at)!
-                      if (duration.hours > 0) return t('gameDetail.durationHours', { ns: 'auth', hours: duration.hours, minutes: duration.minutes })
-                      if (duration.minutes > 0) return t('gameDetail.durationMinutes', { ns: 'auth', minutes: duration.minutes, seconds: duration.seconds })
-                      return t('gameDetail.durationSeconds', { ns: 'auth', seconds: duration.seconds })
-                    })()}
-                  </span>
-                )}
-                {detail.source === 'import' && (
-                  <span
-                    aria-label={t('gameDetail.importedGame', { ns: 'auth' })}
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium bg-white/10 text-[var(--color-muted)]"
-                  >
-                    <Upload className="h-2.5 w-2.5" />
-                    {t('gameDetail.imported', { ns: 'auth' })}
-                  </span>
-                )}
-              </div>
-              {detail.winner_team_name && (
-                <div className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--color-primary)]">
-                  <Trophy className="h-3 w-3" />
-                  {t('gameDetail.winner', { ns: 'auth', name: detail.winner_team_name })}
-                </div>
-              )}
-              {!detail.winner_team_name && detail.teams.length > 0 && (
-                <p className="mt-1 text-xs text-[var(--color-muted)]">{t('gameDetail.tie', { ns: 'auth' })}</p>
-              )}
-              {onOpenCopy ? (
-                <div className="mt-3 border-t border-white/10 pt-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={copyLoading}
-                    onClick={() => void handlePrepareCopy()}
-                    className="h-11 w-full"
-                  >
-                    {copyLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CopyPlus className="h-4 w-4" />}
-                    {copyLoading
-                      ? t('gameDetail.preparingCopy', { ns: 'auth' })
-                      : t('gameDetail.openCopy', { ns: 'auth' })}
-                  </Button>
-                  <p className="mt-2 text-[10px] leading-4 text-[var(--color-muted)]">
-                    {t('gameDetail.openCopyDescription', { ns: 'auth' })}
-                  </p>
-                  {copyError && !copySource ? (
-                    <p role="status" className="mt-2 text-xs text-red-400">{copyError}</p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-
-            {/* ── Placar dos times ─────────────────────────────────────── */}
-            {detail.teams.length > 0 && (
-              <section aria-label={t('gameDetail.scoreboardLabel', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.scoreboard', { ns: 'auth' })}</SectionTitle>
-                <ul className="flex flex-col gap-1.5" role="list">
-                  {[...detail.teams]
-                    .sort((a, b) => b.final_score - a.final_score)
-                    .map((team) => (
-                      <li
-                        key={team.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/5 px-3 py-1.5"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          {team.color && (
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: team.color }}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="truncate text-xs text-[var(--color-text)]">
-                            {team.name}
+          {detail.ranking.length ? (
+            <Section title={t('gameDetail.ranking')}>
+              <ul className="divide-y divide-line">
+                {detail.ranking.map((person) => (
+                  <li key={person.participant_id} className="flex min-h-14 items-center gap-3 py-1.5">
+                    <ParticipantAvatar
+                      name={person.display_name}
+                      src={person.participant_client_id ? identities[person.participant_client_id]?.avatarUrl : null}
+                      size={32}
+                    />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="truncate font-medium">{person.display_name}</p>
+                      <p className="flex flex-wrap gap-x-3 text-sm text-soft">
+                        {person.team_name ? <span>{person.team_name}</span> : null}
+                        {person.mimica_points ? (
+                          <span>
+                            {t('gameDetail.pointsSplit', { trivia: person.trivia_points, mimica: person.mimica_points })}
                           </span>
-                          {detail.winner_team_id === team.id && (
-                            <Trophy className="h-3 w-3 shrink-0 text-[var(--color-primary)]" aria-label={t('gameDetail.winnerLabel', { ns: 'auth' })} />
-                          )}
-                        </div>
-                        <span className="shrink-0 text-sm font-semibold text-[var(--color-text)]">
-                          {team.final_score}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            )}
-
-            {/* ── Ranking de participantes ─────────────────────────────── */}
-            {detail.ranking.length > 0 && (
-              <section aria-label={t('gameDetail.rankingLabel', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.ranking', { ns: 'auth' })}</SectionTitle>
-                <ul className="flex flex-col gap-1.5" role="list">
-                  {detail.ranking.map((stat, idx) => (
-                    <li
-                      key={stat.participant_id}
-                      className="rounded-lg border border-white/5 bg-white/5 px-3 py-2"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-4 shrink-0 text-center text-[10px] text-[var(--color-muted)]">
-                          {idx + 1}
-                        </span>
-                        <ParticipantAvatar
-                          name={stat.display_name}
-                          src={stat.participant_client_id ? identities[stat.participant_client_id]?.avatarUrl : null}
-                          size={28}
-                        />
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--color-text)]">
-                          {stat.display_name}
-                        </span>
-                        {stat.profile_id && (
-                          <span
-                            aria-label={t('gameDetail.linkedParticipant', { ns: 'auth' })}
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-medium bg-[var(--color-primary)]/15 text-[var(--color-primary)]"
-                          >
-                            <UserCheck className="h-2.5 w-2.5" aria-hidden="true" />
-                            {t('gameDetail.linked', { ns: 'auth' })}
-                          </span>
-                        )}
-                        <span className="shrink-0 text-xs font-semibold text-[var(--color-text)]">
-                          {t('gameDetail.pointsShort', { ns: 'auth', points: stat.total_points })}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 pl-6">
-                        {stat.team_name && (
-                          <span className="text-[10px] text-[var(--color-muted)]">
-                            {stat.team_name}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-[var(--color-muted)]">
-                          {t('gameDetail.triviaPoints', { ns: 'auth', points: stat.trivia_points })}
-                        </span>
-                        <span className="text-[10px] text-[var(--color-muted)]">
-                          {t('gameDetail.mimicaPoints', { ns: 'auth', points: stat.mimica_points })}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {/* ── Convite genérico da sessão (só para o dono) ─────────── */}
-            {detail.isOwner && detail.joinToken && (
-              <section aria-label={t('gameDetail.inviteLabel', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.inviteTitle', { ns: 'auth' })}</SectionTitle>
-                <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-3 backdrop-blur-sm">
-                  <div className="flex items-center gap-1.5">
-                    <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 text-xs font-medium text-[var(--color-text)]">
-                      {t('gameDetail.oneLink', { ns: 'auth' })}
+                        ) : null}
+                        {person.profile_id ? <span className="text-good">{t('gameDetail.linked')}</span> : null}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-bold tabular-nums">
+                      {t('gameDetail.pointsShort', { points: person.total_points })}
                     </span>
-                  </div>
-                  <p className="text-[10px] text-[var(--color-muted)]">
-                    {t('gameDetail.inviteDescription', { ns: 'auth' })}
-                  </p>
-                  <ShareChannels
-                    url={buildSessionClaimUrl(detail.joinToken)}
-                    label={t('gameDetail.sessionShareLabel', { ns: 'auth' })}
-                  />
-                </div>
-              </section>
-            )}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
 
-            {/* ── Convites por participante ────────────────────────────── */}
-            {detail.participants.some((p) => p.profile_id === null && p.claim_token !== null) && (
-              <section aria-label={t('gameDetail.participantInviteLabel', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.participantInviteTitle', { ns: 'auth' })}</SectionTitle>
-                <ul className="flex flex-col gap-2" role="list">
-                  {detail.participants.map((p) => (
-                    <li key={p.id}>
-                      <InviteShare participant={p} />
-                    </li>
-                  ))}
+          {detail.isOwner && detail.joinToken ? (
+            <Section title={t('gameDetail.inviteTitle')}>
+              <p className="mb-3 text-soft">{t('gameDetail.inviteDescription')}</p>
+              <ShareChannels url={buildSessionClaimUrl(detail.joinToken)} label={t('gameDetail.sessionShareLabel')} />
+            </Section>
+          ) : null}
+
+          <div className="divide-y divide-line border-t border-line">
+            {canInvitePeople ? (
+              <Disclosure title={t('gameDetail.participantInviteTitle')}>
+                <ul className="grid gap-5">
+                  {detail.participants.map((person) => <li key={person.id}><InviteShare participant={person} /></li>)}
                 </ul>
-              </section>
-            )}
-
-            {/* ── Board: filmes e perguntas ────────────────────────────── */}
-            {detail.films.length > 0 && (
-              <section aria-label={t('gameDetail.questionsByFilm', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.questions', { ns: 'auth' })}</SectionTitle>
-                <div className="flex flex-col gap-3">
-                  {[...detail.films]
-                    .sort((a, b) => a.order - b.order)
-                    .map((film) => {
-                      const filmQuestions = detail.questions.filter(
-                        (q) => q.film_id === film.id,
-                      )
-                      if (filmQuestions.length === 0) return null
-                      return (
-                        <div key={film.id}>
-                          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                            {film.name}
-                          </p>
-                          <ul className="flex flex-col gap-1" role="list">
-                            {filmQuestions.map((q) => {
-                              // find who answered
-                              const answerEvent = detail.timeline.find(
-                                (e) => e.question_id === q.id && !e.voided,
-                              )
-                              const answererName = answerEvent?.actor_name ?? null
-                              return (
-                                <li
-                                  key={q.id}
-                                  className={[
-                                    'rounded-lg border px-2.5 py-1.5',
-                                    q.state === 'answered'
-                                      ? 'border-white/10 bg-white/5'
-                                      : 'border-white/5 bg-white/3',
-                                  ].join(' ')}
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <p className="min-w-0 flex-1 text-[11px] text-[var(--color-text)]">
-                                      {q.question ?? '—'}
-                                    </p>
-                                    <span
-                                      className={[
-                                        'shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold',
-                                        q.state === 'answered'
-                                          ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-                                          : 'bg-white/5 text-[var(--color-muted)]',
-                                      ].join(' ')}
-                                    >
-                                      {t('gameDetail.pointsShort', { ns: 'auth', points: q.points })}
-                                    </span>
-                                  </div>
-                                  {q.answer && (
-                                    <p className="mt-0.5 text-[10px] text-[var(--color-muted)]">
-                                      {t('gameDetail.answerPrefix', { ns: 'auth', answer: q.answer })}
-                                    </p>
-                                  )}
-                                  {answererName && (
-                                    <p className="mt-0.5 text-[10px] text-[var(--color-primary)]">
-                                      {t('gameDetail.answeredBy', { ns: 'auth', name: answererName })}
-                                    </p>
-                                  )}
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        </div>
-                      )
-                    })}
-                </div>
-              </section>
-            )}
-
-            {/* ── Timeline ─────────────────────────────────────────────── */}
-            {detail.timeline.length > 0 && (
-              <section aria-label={t('gameDetail.timelineLabel', { ns: 'auth' })}>
-                <SectionTitle>{t('gameDetail.timeline', { ns: 'auth' })}</SectionTitle>
-                <div className="overflow-x-auto">
-                  <ul className="flex min-w-0 flex-col gap-1" role="list">
-                    {detail.timeline.map((entry) => (
-                      <TimelineRow key={entry.event_id} entry={entry} />
-                    ))}
-                  </ul>
-                </div>
-              </section>
-            )}
-          </>
-        )}
-      </div>
+              </Disclosure>
+            ) : null}
+            {detail.questions.length ? (
+              <Disclosure title={t('gameDetail.questions')}>
+                <QuestionsByFilm detail={detail} />
+              </Disclosure>
+            ) : null}
+            {detail.timeline.length ? (
+              <Disclosure title={t('gameDetail.timeline')}>
+                <ul className="divide-y divide-line">
+                  {detail.timeline.map((entry) => <TimelineRow key={entry.event_id} entry={entry} locale={locale} />)}
+                </ul>
+              </Disclosure>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {copySource ? (
         <FinishedGameCopyModal
@@ -482,60 +243,81 @@ export function GameDetailView({ gameId, onBack, onOpenCopy }: GameDetailViewPro
           onChoose={(mode) => void handleOpenCopy(mode)}
         />
       ) : null}
+    </PanelShell>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="mb-1 text-lg font-bold">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+        {title}
+        <ChevronDown size={18} className="shrink-0 text-soft transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  )
+}
+
+function QuestionsByFilm({ detail }: { detail: GameDetail }) {
+  const { t } = useTranslation('auth')
+  const films = [...detail.films]
+    .sort((a, b) => a.order - b.order)
+    .map((film) => ({ ...film, questions: detail.questions.filter((question) => question.film_id === film.id) }))
+    .filter((film) => film.questions.length)
+
+  return (
+    <div className="grid gap-4">
+      {films.map((film) => (
+        <section key={film.id}>
+          <h4 className="font-bold">{film.name}</h4>
+          <ul className="divide-y divide-line">
+            {film.questions.map((question) => {
+              const scorer = detail.timeline.find((entry) => entry.question_id === question.id && !entry.voided)?.actor_name
+              return (
+                <li key={question.id} className="flex gap-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p>{question.question ?? '—'}</p>
+                    {question.answer ? <p className="text-sm text-soft">{question.answer}</p> : null}
+                    {scorer ? <p className="text-sm text-good">{t('gameDetail.answeredBy', { name: scorer })}</p> : null}
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold text-soft">
+                    {t('gameDetail.pointsShort', { points: question.points })}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
+function TimelineRow({ entry, locale }: { entry: TimelineEntry; locale: string }) {
+  const { t } = useTranslation('auth')
   return (
-    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-      {children}
-    </p>
-  )
-}
-
-function TimelineRow({ entry }: { entry: TimelineEntry }) {
-  const { t, i18n } = useTranslation('auth')
-  const label = entry.type === 'trivia' ? t('gameDetail.trivia') : t('gameDetail.mimica')
-  const pts = entry.voided ? t('gameDetail.voided') : `+${t('gameDetail.pointsShort', { points: entry.points })}`
-  return (
-    <li
-      className={[
-        'flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[10px]',
-        entry.voided ? 'opacity-50' : '',
-        'border border-white/5 bg-white/5',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      <span className="shrink-0 text-[var(--color-muted)]">{formatTimeShort(entry.occurred_at, i18n.resolvedLanguage ?? i18n.language)}</span>
-      <span
-        className={[
-          'shrink-0 rounded px-1 py-0.5 font-medium',
-          entry.type === 'trivia'
-            ? 'bg-blue-500/15 text-blue-400'
-            : 'bg-purple-500/15 text-purple-400',
-        ].join(' ')}
-      >
-        {label}
+    <li className={`flex gap-3 py-2 ${entry.voided ? 'text-soft' : ''}`}>
+      <span className="shrink-0 text-sm tabular-nums text-soft">
+        {new Date(entry.occurred_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
       </span>
-      <span className="min-w-0 flex-1 text-[var(--color-text)]">
-        {entry.actor_name ?? (entry.team_name ?? '—')}
-        {entry.question_text && (
-          <span className="text-[var(--color-muted)]"> · {entry.question_text}</span>
-        )}
+      <span className="min-w-0 flex-1">
+        <span className="font-medium">{entry.actor_name ?? entry.team_name ?? '—'}</span>
+        <span className="block text-sm text-soft">
+          {entry.question_text ?? (entry.type === 'mimica' ? t('gameDetail.mimica') : null)}
+        </span>
       </span>
-      <span
-        className={[
-          'shrink-0 font-semibold',
-          entry.voided ? 'text-[var(--color-muted)]' : 'text-[var(--color-primary)]',
-        ].join(' ')}
-      >
-        {pts}
+      <span className="shrink-0 text-sm font-semibold">
+        {entry.voided ? t('gameDetail.voided') : `+${t('gameDetail.pointsShort', { points: entry.points })}`}
       </span>
     </li>
   )

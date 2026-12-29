@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import type { TriviaTeam, TriviaParticipant, TriviaSession, TriviaColumn } from '@/modules/trivia/types'
 import { countTotalTiles } from '@/modules/game/domain/board.utils'
 import type { ResetGameOptions } from '../types/control.types'
+import { resetSession } from '@/modules/game/domain/session-reset'
 import { buildTurnSequence } from '@/modules/game/domain/turn-order'
 import { storageService } from '@/shared/services/storage.service'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
@@ -21,10 +22,8 @@ export function useSessionManagement(
     participants: TriviaParticipant[],
     turnSequence?: string[]
   ) => void,
-  removeQuestionTile: (columnId: string, tileId: string) => void,
-  removeFilmColumn: (columnId: string) => void,
+  session: TriviaSession,
   setTheme: (theme: ThemeMode) => void,
-  _saveCustomPin: (pin: string) => void,
   loadSession: (sessionId: string) => TriviaSession | null,
   restoreSession: (session: TriviaSession) => void,
   setGameEndNotified: (value: boolean) => void
@@ -37,8 +36,6 @@ export function useSessionManagement(
     try {
       const loadedSession = loadSession(sessionId)
       if (loadedSession) {
-        toast.info(t('dashboard.notifications.loadingSession', { title: loadedSession.title }))
-        
         restoreSession(loadedSession)
 
         const filmsCount = loadedSession.board?.length || 0
@@ -69,44 +66,20 @@ export function useSessionManagement(
     }
   }
 
-  const resetGame = (options: ResetGameOptions) => {
+  /** `openAsNew` abre o resultado como outra partida; false se não couber no aparelho. */
+  const resetGame = (options: ResetGameOptions, openAsNew?: (next: TriviaSession) => boolean) => {
     try {
-      if (options.points) {
-        const resetTeams = teams.map((team) => ({
-          ...team,
-          score: 0,
-        }))
-        updateTeamsAndParticipants(resetTeams, participants, undefined)
+      const next = resetSession(session, options)
+      if (next !== session) {
+        if (!openAsNew) restoreSession(next)
+        else if (!openAsNew(next)) return
       }
-
-      if (options.questions) {
-        board.forEach((column) => {
-          const tilesToRemove = [...column.tiles]
-          tilesToRemove.forEach((tile) => {
-            removeQuestionTile(column.id, tile.id)
-          })
-        })
-        setGameEndNotified(false)
-      }
-
-      if (options.films) {
-        const columnsToRemove = [...board]
-        columnsToRemove.forEach((column) => {
-          removeFilmColumn(column.id)
-        })
-        storageService.remove(STORAGE_KEYS.customFilms)
-        setGameEndNotified(false)
-      }
-
-      if (options.themes) {
-        setTheme(getDefaultThemeMode())
-      }
-
-      if (options.teams || options.participants) {
-        updateTeamsAndParticipants([], [], undefined)
-      }
+      if (options.cards || options.questions || options.films) setGameEndNotified(false)
+      if (options.films) storageService.remove(STORAGE_KEYS.customFilms)
+      if (options.themes) setTheme(getDefaultThemeMode())
 
       const resetItems: string[] = []
+      if (options.cards) resetItems.push(tGame('reset.options.cards.title'))
       if (options.points) resetItems.push(tGame('reset.options.points.title'))
       if (options.questions) resetItems.push(tGame('reset.options.questions.title'))
       if (options.films) resetItems.push(tGame('reset.options.films.title'))
@@ -132,7 +105,6 @@ export function useSessionManagement(
     const newTurnSequence = buildTurnSequence(sortedTeams, totalQuestions)
 
     updateTeamsAndParticipants(teams, participants, newTurnSequence)
-    toast.success(t('dashboard.notifications.turnsRegenerated'))
   }
 
   return {

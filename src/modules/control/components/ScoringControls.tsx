@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Ban, Check, Percent, Split, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
-import type { PointDistribution } from '../types/control.types'
-import { ScoreRecipientEditor } from './ScoreRecipientEditor'
 import { useTranslation } from '@/shared/i18n'
+import type { PointDistribution } from '../types/control.types'
 
 type ScoringControlsProps = {
   teams: TriviaTeam[]
@@ -11,350 +11,143 @@ type ScoringControlsProps = {
   activeTeamId: string | null
   activeParticipantId: string | null
   basePoints: number
-  onConfirm: (distributions: PointDistribution[]) => void
-  onClose: () => void
+  /** Lista vazia anula a pergunta. */
+  onScore: (distributions: PointDistribution[]) => void
 }
 
-type ScoreOutcome = 'full' | 'half' | 'missed' | 'none' | 'custom'
-
-type OutcomeOption = {
-  id: ScoreOutcome
-  title: string
-  description: string
-}
-
-function getParticipantsByTeam(participants: TriviaParticipant[], teamId: string) {
-  return participants.filter((participant) => participant.teamId === teamId)
-}
-
-function buildDistribution(
-  teamId: string,
-  points: number,
-  participantId?: string | null,
-): PointDistribution {
-  return {
-    teamId,
-    points,
-    participantId: participantId ?? undefined,
-    percentage: undefined,
-  }
-}
-
+/** Um toque decide a rodada; "Dividir pontos" abre a divisão livre. */
 export function ScoringControls({
   teams,
   participants,
   activeTeamId,
   activeParticipantId,
   basePoints,
-  onConfirm,
-  onClose,
+  onScore,
 }: ScoringControlsProps) {
-  const { t } = useTranslation(['control', 'common'])
-  const outcomeOptions: OutcomeOption[] = [
-    { id: 'full', title: t('scoring.outcomes.full.title', { ns: 'control' }), description: t('scoring.outcomes.full.description', { ns: 'control' }) },
-    { id: 'half', title: t('scoring.outcomes.half.title', { ns: 'control' }), description: t('scoring.outcomes.half.description', { ns: 'control' }) },
-    { id: 'missed', title: t('scoring.outcomes.missed.title', { ns: 'control' }), description: t('scoring.outcomes.missed.description', { ns: 'control' }) },
-    { id: 'none', title: t('scoring.outcomes.none.title', { ns: 'control' }), description: t('scoring.outcomes.none.description', { ns: 'control' }) },
-    { id: 'custom', title: t('scoring.outcomes.custom.title', { ns: 'control' }), description: t('scoring.outcomes.custom.description', { ns: 'control' }) },
+  const { t } = useTranslation('play')
+  const [dividing, setDividing] = useState(false)
+  const half = Math.round(basePoints / 2)
+  const others = teams.filter((team) => team.id !== activeTeamId)
+  const toActive = (points: number): PointDistribution[] => activeTeamId
+    ? [{ teamId: activeTeamId, points, participantId: activeParticipantId ?? undefined }]
+    : []
+
+  if (dividing) {
+    return (
+      <DividePoints
+        teams={teams}
+        participants={participants}
+        activeTeamId={activeTeamId}
+        half={half}
+        onCancel={() => setDividing(false)}
+        onScore={onScore}
+      />
+    )
+  }
+
+  const outcomes: Array<{ id: string; icon: LucideIcon; hint: string; tone: string; onClick: () => void }> = [
+    { id: 'full', icon: Check, hint: t('outcome.plus', { points: basePoints }), tone: 'bg-good text-on-good hover:bg-good/90', onClick: () => onScore(toActive(basePoints)) },
+    { id: 'half', icon: Percent, hint: t('outcome.plus', { points: half }), tone: 'bg-good/15 text-ink hover:bg-good/25', onClick: () => onScore(toActive(half)) },
+    // Sem outro time não há quem receba: resta anular.
+    ...(others.length ? [{ id: 'missed', icon: X, hint: t('outcome.others', { points: half }), tone: 'bg-bad/15 text-ink hover:bg-bad/25', onClick: () => onScore(others.map(({ id }) => ({ teamId: id, points: half }))) }] : []),
+    { id: 'none', icon: Ban, hint: t('outcome.noPoints'), tone: 'bg-raised text-ink hover:bg-line', onClick: () => onScore([]) },
+    { id: 'custom', icon: Split, hint: t('outcome.choose'), tone: 'bg-raised text-ink hover:bg-line max-sm:col-span-2', onClick: () => setDividing(true) },
   ]
-  const [selectedOutcome, setSelectedOutcome] = useState<ScoreOutcome | null>(null)
-  const [customModeOpen, setCustomModeOpen] = useState(false)
-  const [suggestedPoints, setSuggestedPoints] = useState(basePoints)
-  const [customPointsInput, setCustomPointsInput] = useState(String(basePoints))
-  const [distributions, setDistributions] = useState<PointDistribution[]>([])
-
-  const activeTeam = useMemo(
-    () => teams.find((team) => team.id === activeTeamId) ?? null,
-    [activeTeamId, teams],
-  )
-
-  useEffect(() => {
-    setSelectedOutcome(null)
-    setCustomModeOpen(false)
-    setSuggestedPoints(basePoints)
-    setCustomPointsInput(String(basePoints))
-    setDistributions([])
-  }, [activeParticipantId, activeTeamId, basePoints])
-
-  const applyOutcome = (outcome: ScoreOutcome) => {
-    setSelectedOutcome(outcome)
-
-    if (outcome === 'custom') {
-      setCustomModeOpen(true)
-      setDistributions([])
-      setSuggestedPoints(Math.max(0, Number(customPointsInput) || basePoints))
-      return
-    }
-
-    if (outcome === 'none') {
-      setCustomModeOpen(false)
-      setDistributions([])
-      return
-    }
-
-    if (outcome === 'missed') {
-      const halfPoints = Math.round(basePoints / 2)
-      setSuggestedPoints(halfPoints)
-      setCustomModeOpen(false)
-      setDistributions(
-        teams
-          .filter((team) => team.id !== activeTeamId)
-          .map((team) => buildDistribution(team.id, halfPoints)),
-      )
-      return
-    }
-
-    const nextSuggestedPoints =
-      outcome === 'full'
-        ? basePoints
-        : outcome === 'half'
-          ? Math.round(basePoints / 2)
-          : Math.max(0, Number(customPointsInput) || 0)
-
-    setSuggestedPoints(nextSuggestedPoints)
-    setCustomModeOpen(false)
-
-    if (!activeTeamId) {
-      setDistributions([])
-      return
-    }
-
-    setDistributions([
-      buildDistribution(activeTeamId, nextSuggestedPoints, activeParticipantId),
-    ])
-  }
-
-  const updateDistribution = (teamId: string, updater: (current?: PointDistribution) => PointDistribution | null) => {
-    setDistributions((current) => {
-      const existing = current.find((distribution) => distribution.teamId === teamId)
-      const next = updater(existing)
-      const remaining = current.filter((distribution) => distribution.teamId !== teamId)
-
-      if (!next || next.points <= 0) {
-        return remaining
-      }
-
-      return [...remaining, next]
-    })
-  }
-
-  const handleSuggestedPointsSelect = (points: number) => {
-    setSuggestedPoints(points)
-    setCustomPointsInput(String(points))
-
-    setDistributions((current) =>
-      current.map((distribution) => ({
-        ...distribution,
-        points,
-      })),
-    )
-  }
-
-  const handleCustomPointsChange = (rawValue: string) => {
-    setCustomPointsInput(rawValue)
-    const nextValue = Math.max(0, Number(rawValue) || 0)
-    setSuggestedPoints(nextValue)
-
-    setDistributions((current) =>
-      current.map((distribution) => ({
-        ...distribution,
-        points: nextValue,
-      })),
-    )
-  }
-
-  const isValid =
-    selectedOutcome === 'none'
-      ? true
-      : distributions.some((distribution) => distribution.points > 0)
-
-  const totalPoints = distributions.reduce((sum, distribution) => sum + distribution.points, 0)
-  const confirmLabel = selectedOutcome === 'none' ? t('scoring.voidQuestion', { ns: 'control' }) : t('scoring.apply', { ns: 'control' })
-  const selectedSummary =
-    selectedOutcome === null
-      ? t('scoring.chooseOutcome', { ns: 'control' })
-      : selectedOutcome === 'none'
-        ? t('scoring.noPoints', { ns: 'control' })
-        : customModeOpen
-          ? t('scoring.customSummary', { ns: 'control', destinations: distributions.length, points: totalPoints })
-          : selectedOutcome === 'missed'
-            ? t('scoring.missedSummary', { ns: 'control', team: activeTeam?.name ?? t('scoring.currentTeamFallback', { ns: 'control' }), teams: distributions.length, points: suggestedPoints })
-            : t('scoring.receivedSummary', { ns: 'control', team: activeTeam?.name ?? t('scoring.currentTeamFallback', { ns: 'control' }), points: totalPoints })
 
   return (
-    <div className="space-y-3">
-      {customModeOpen ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-          <div className="grid gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
-                {t('scoring.customize', { ns: 'control' })}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomModeOpen(false)
-                  setSelectedOutcome(null)
-                  setDistributions([])
-                }}
-                className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
-              >
-                {t('actions.back', { ns: 'common' })}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={customPointsInput}
-                onChange={(event) => handleCustomPointsChange(event.target.value)}
-                aria-label={t('scoring.customValue', { ns: 'control' })}
-                className="h-9 w-20 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-sm font-semibold text-[var(--color-text)] outline-none transition focus:border-[var(--color-primary)]"
-              />
-              {[
-                { label: t('scoring.fullPreset', { ns: 'control' }), points: basePoints },
-                { label: t('scoring.halfPreset', { ns: 'control' }), points: Math.round(basePoints / 2) },
-              ].map((preset) => (
-                <button
-                  key={`${preset.label}-${preset.points}`}
-                  type="button"
-                  onClick={() => handleSuggestedPointsSelect(preset.points)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    suggestedPoints === preset.points
-                      ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
-                      : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
-                  {t('scoring.recipients', { ns: 'control' })}
-                </p>
-                {/* Atalho para o roubo em cadeia: preenche todos exceto o time
-                    da vez com metade; daí é só remover quem errou por último. */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const halfPoints = Math.round(basePoints / 2)
-                    setSuggestedPoints(halfPoints)
-                    setCustomPointsInput(String(halfPoints))
-                    setDistributions(
-                      teams
-                        .filter((team) => team.id !== activeTeamId)
-                        .map((team) => buildDistribution(team.id, halfPoints)),
-                    )
-                  }}
-                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)]/40"
-                >
-                  {t('scoring.otherTeamsHalf', { ns: 'control' })}
-                </button>
-              </div>
-
-              <div className="mt-2 space-y-2">
-                {teams.map((team) => {
-                  const distribution = distributions.find((item) => item.teamId === team.id)
-                  const teamParticipants = getParticipantsByTeam(participants, team.id)
-
-                  return (
-                    <ScoreRecipientEditor
-                      key={team.id}
-                      team={team}
-                      participants={teamParticipants}
-                      distribution={distribution}
-                      suggestedPoints={suggestedPoints}
-                      isActiveTeam={team.id === activeTeamId}
-                      onToggle={(enabled) => {
-                        updateDistribution(team.id, () =>
-                          enabled
-                            ? buildDistribution(
-                                team.id,
-                                suggestedPoints,
-                              )
-                            : null,
-                        )
-                      }}
-                      onPointsChange={(points) => {
-                        updateDistribution(team.id, (current) =>
-                          buildDistribution(
-                            team.id,
-                            points,
-                            current?.participantId,
-                          )
-                        )
-                      }}
-                      onParticipantChange={(participantId) => {
-                        updateDistribution(team.id, (current) =>
-                          buildDistribution(team.id, current?.points ?? suggestedPoints, participantId),
-                        )
-                      }}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
-              {t('scoring.result', { ns: 'control' })}
-            </p>
-            <span className="text-xs font-semibold text-[var(--color-primary)]">{t('entities.pointsShort', { ns: 'common', count: basePoints })}</span>
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {outcomeOptions.map((option) => {
-              const isSelected = selectedOutcome === option.id
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => applyOutcome(option.id)}
-                  className={`rounded-xl border px-3 py-2 text-left transition ${
-                    option.id === 'custom' ? 'col-span-2 ' : ''
-                  }${
-                    isSelected
-                      ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--color-text)]">{option.title}</span>
-                    {isSelected ? (
-                      <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" aria-label={t('scoring.selected', { ns: 'control' })} />
-                    ) : null}
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted)]">{option.description}</p>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2">
-        <Button
-          variant={isValid ? 'secondary' : 'outline'}
-          disabled={!isValid || selectedOutcome === null}
-          onClick={() => onConfirm(distributions)}
-          className="flex-1"
-          size="sm"
+    <div role="group" aria-label={t('question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {outcomes.map(({ id, icon: Icon, hint, tone, onClick }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={onClick}
+          className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 ${tone}`}
         >
-          {confirmLabel}
-        </Button>
-        <Button variant="ghost" onClick={onClose} size="sm">
-          {t('actions.close', { ns: 'common' })}
+          <Icon size={22} className="shrink-0" />
+          <span className="text-left leading-tight">
+            <span className="block font-bold lg:text-lg">{t(`outcome.${id as 'full'}`)}</span>
+            <span className="block text-sm">{hint}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+type DividePointsProps = {
+  teams: TriviaTeam[]
+  participants: TriviaParticipant[]
+  activeTeamId: string | null
+  half: number
+  onCancel: () => void
+  onScore: (distributions: PointDistribution[]) => void
+}
+
+function DividePoints({ teams, participants, activeTeamId, half, onCancel, onScore }: DividePointsProps) {
+  const { t } = useTranslation(['play', 'common'])
+  const [shares, setShares] = useState<Record<string, { points: number; participantId?: string }>>({})
+  // O botão que abriu esta divisão saiu da tela; sem isto o foco se perderia.
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => sectionRef.current?.focus({ preventScroll: true }), [])
+  const update = (teamId: string, change: Partial<{ points: number; participantId?: string }>) =>
+    setShares((current) => ({ ...current, [teamId]: { ...(current[teamId] ?? { points: 0 }), ...change } }))
+  const distributions = teams.flatMap(({ id }) => {
+    const share = shares[id]
+    return share?.points > 0 ? [{ teamId: id, points: share.points, participantId: share.participantId }] : []
+  })
+
+  return (
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-label={t('custom.title')}
+      className="flex max-h-[68dvh] min-h-0 flex-col rounded-2xl bg-panel p-4 outline-none [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:p-2"
+    >
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 [@media(max-height:480px)]:mb-1">
+        <h3 className="mr-auto text-lg font-bold">{t('custom.title')}</h3>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShares(Object.fromEntries(
+            teams.filter(({ id }) => id !== activeTeamId).map(({ id }) => [id, { points: half }]),
+          ))}
+        >
+          {t('custom.othersHalf')}
         </Button>
       </div>
-      <p className="text-center text-[11px] font-medium text-[var(--color-muted)]">{selectedSummary}</p>
-    </div>
+      <ul className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 overflow-y-auto p-1 md:landscape:grid-cols-2 lg:grid-cols-2">
+        {teams.map((team) => (
+          <li key={team.id} className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
+            <span className="min-w-0 flex-1 truncate font-medium max-sm:basis-[calc(100%-2rem)]">{team.name}</span>
+            <select
+              aria-label={t('custom.credit', { team: team.name })}
+              value={shares[team.id]?.participantId ?? ''}
+              onChange={(event) => update(team.id, { participantId: event.target.value || undefined })}
+              className="field min-w-0 max-sm:basis-[calc(100%-5.5rem)] sm:w-36"
+            >
+              <option value="">{t('custom.wholeTeam')}</option>
+              {participants.filter(({ teamId }) => teamId === team.id).map(({ id, name }) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              aria-label={t('custom.points', { team: team.name })}
+              value={shares[team.id]?.points || ''}
+              placeholder="0"
+              onChange={(event) => update(team.id, { points: Math.max(0, Math.round(Number(event.target.value) || 0)) })}
+              className="field w-20 shrink-0 text-center font-bold"
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex shrink-0 justify-end gap-2 [@media(max-height:480px)]:mt-1">
+        <Button variant="ghost" onClick={onCancel}>{t('common:actions.back')}</Button>
+        <Button disabled={!distributions.length} onClick={() => onScore(distributions)}>{t('custom.apply')}</Button>
+      </div>
+    </section>
   )
 }
