@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openRemoteLink, type RemoteLink } from '@/modules/remote/infrastructure/remote-link'
 import type { RatingValue } from '@/modules/trivia/types'
+import { STORAGE_KEYS } from '@/shared/constants/storage'
+import { storageService } from '@/shared/services/storage.service'
 import { createId } from '@/shared/utils/id'
 import { readAudienceHostMessage, type AudienceState } from '../domain/audience-protocol'
 import { AUDIENCE_BEAT_MS, AUDIENCE_GONE_MS } from './useAudienceHost'
@@ -12,9 +14,18 @@ const TRIES = 4
 export type AudienceStatus = 'connecting' | 'live' | 'lost' | 'ended'
 type Rating = { tileId: string; value: RatingValue; status: 'sending' | 'saved' | 'failed' }
 
+/** O mesmo aparelho é sempre a mesma pessoa: recarregar não dá outro voto. */
+function phoneFor(room: string): string {
+  const saved = storageService.getJson<{ room?: unknown; phone?: unknown } | null>(STORAGE_KEYS.audiencePhone, null)
+  if (saved?.room === room && typeof saved.phone === 'string' && saved.phone) return saved.phone
+  const phone = createId('audience')
+  storageService.setJson(STORAGE_KEYS.audiencePhone, { room, phone })
+  return phone
+}
+
 /** O lado de quem está na turma: acompanha a pergunta e envia a avaliação. */
 export function useAudiencePhone(room: string) {
-  const [phone] = useState(() => createId('audience'))
+  const [phone] = useState(() => phoneFor(room))
   const [state, setState] = useState<AudienceState | null>(null)
   const [status, setStatus] = useState<AudienceStatus>('connecting')
   const [rating, setRating] = useState<Rating | null>(null)

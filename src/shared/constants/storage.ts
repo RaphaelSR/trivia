@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   audienceRoom: 'trivia-audience-room',
   /** No celular da turma: quem a pessoa disse ser nesta partida. */
   audienceIdentity: 'trivia-audience-identity',
+  audiencePhone: 'trivia-audience-phone',
   mimicaWords: 'trivia-mimica-words',
   onboardingSeen: 'trivia-onboarding-seen',
   customFilms: 'trivia-custom-films',
