@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - main
+  # Também nos PRs empilhados; só um push na main publica.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

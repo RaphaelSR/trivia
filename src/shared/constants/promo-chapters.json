@@ -13,30 +13,38 @@
   },
   {
     "id": "question",
-    "start": 35.2
+    "start": 35.6
   },
   {
     "id": "remote",
-    "start": 61.5
+    "start": 61.9
   },
   {
     "id": "mimica",
-    "start": 81
+    "start": 81.5
+  },
+  {
+    "id": "audience",
+    "start": 99.2
   },
   {
     "id": "extras",
-    "start": 98.7
+    "start": 115
+  },
+  {
+    "id": "bet",
+    "start": 139.7
   },
   {
     "id": "final",
-    "start": 123.3
+    "start": 158.2
   },
   {
     "id": "themes",
-    "start": 130.7
+    "start": 165.7
   },
   {
     "id": "end",
-    "start": 140.2
+    "start": 175.1
   }
 ]

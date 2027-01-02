@@ -129,6 +129,31 @@ const scenes = {
       await click(page.getByRole('dialog').getByRole('button', { name: 'Fechar' }))
     },
   },
+  bet: {
+    before: async (page) => {
+      await openDemo(page)
+      for (let index = 0; index < 3; index += 1) {
+        await page.locator('.board-card[data-state="default"]').first().click()
+        await pause(600)
+        await page.getByRole('button', { name: /^Acertou/ }).click()
+        await pause(600)
+      }
+      await button(page, 'Menu').click()
+      await button(page, 'Aposta final').click()
+      await page.getByText('Pergunta em voz alta').waitFor()
+    },
+    play: async ({ page, click, type }) => {
+      const dialog = page.getByRole('dialog', { name: 'Aposta final' })
+      await click(dialog.getByRole('button', { name: 'Os Incríveis' }), 1000)
+      await type(dialog.getByRole('spinbutton').nth(0), '5')
+      await click(dialog.getByRole('button', { name: /^Apostar tudo/ }).nth(1), 700)
+      await click(button(page, 'Ver a pergunta'), 1300)
+      await click(button(page, 'Mostrar resposta'), 1000)
+      await click(dialog.getByRole('button', { name: 'Errou' }).nth(0))
+      await click(dialog.getByRole('button', { name: 'Acertou' }).nth(1), 900)
+      await click(button(page, 'Fechar aposta'), 1100)
+    },
+  },
   orderEdit: {
     before: openDemo,
     play: async (tools) => {

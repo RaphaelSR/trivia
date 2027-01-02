@@ -14,7 +14,7 @@ export const HELP_GROUPS: ReadonlyArray<{ id: HelpGroup; topics: readonly HelpTo
 
 /** Gravados por scripts/record-help-videos.mjs em public/help. */
 export const HELP_VIDEOS = [
-  'setup', 'drawTeams', 'questions', 'question', 'split', 'mimica', 'orderEdit', 'playerLeft', 'playerJoined', 'undo', 'theme',
+  'setup', 'drawTeams', 'questions', 'question', 'split', 'mimica', 'bet', 'orderEdit', 'playerLeft', 'playerJoined', 'undo', 'theme',
 ] as const satisfies readonly HelpTopic[]
 
 export const hasHelpVideo = (topic: HelpTopic): boolean => (HELP_VIDEOS as readonly string[]).includes(topic)
