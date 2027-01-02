@@ -106,6 +106,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: controle da partida pelo celular de quem conduz, por QR, sem conta
 - `ativo`: lista secreta de mímica guardada só no celular
 - `ativo`: ritmo da rodada em três níveis (`Como antes`, `Discreto`, `Expressivo`)
+- `ativo`: no `Discreto` e no `Expressivo`, animações na abertura do tabuleiro, na resposta, no fim do tempo (também na mímica), na troca da vez e no resultado; um toque conclui o movimento e a jogada nunca espera por ele
+- `ativo`: sem essas animações em `Como antes`, com movimento reduzido no aparelho ou com os efeitos visuais parados
 - `ativo`: placar final só com a confirmação de quem conduz
 
 ## Conta e recursos conectados

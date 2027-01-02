@@ -154,7 +154,7 @@ export const help = {
     },
     pace: {
       title: 'Ritmo da rodada',
-      text: 'Ao pontuar, o jogo mostra primeiro quem ganhou e depois de quem é a vez. Um toque pula a animação.',
+      text: 'Anima a abertura do tabuleiro, a resposta, o fim do tempo, a troca da vez e o resultado. Ao pontuar, mostra primeiro quem ganhou e depois de quem é a vez. Discreto é mais curto; Expressivo faz mais festa. Um toque pula a animação.',
       steps: 'Abra Menu, Sons.\nEm Ritmo da rodada, escolha Como antes, Discreto ou Expressivo.',
     },
     tv: {

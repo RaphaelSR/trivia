@@ -287,6 +287,121 @@
   animation: pace-suspense 900ms ease-in-out infinite alternate;
 }
 
+/* A cortina: a cor do filme sobe e vira o título da coluna, ou abre a resposta. */
+.pace-curtain {
+  position: relative;
+  --curtain-folds: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0, rgba(0, 0, 0, 0) 1.1rem, rgba(255, 255, 255, 0.12) 2rem, rgba(0, 0, 0, 0) 2.7rem, rgba(0, 0, 0, 0.2) 3.5rem);
+}
+
+.pace-curtain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: var(--curtain-folds), var(--film);
+  transform-origin: 50% 0;
+  pointer-events: none;
+  animation: pace-curtain 420ms cubic-bezier(0.55, 0, 0.1, 1) calc(var(--pace-wait, 0ms) * 0.5) both;
+}
+
+.pace-curtain-bold::after {
+  animation-duration: 760ms;
+  animation-delay: calc(var(--pace-wait, 0ms) + 160ms);
+}
+
+.pace-curtain-answer::after {
+  animation-duration: 460ms;
+  animation-delay: 200ms;
+}
+
+.board-column.pace-curtain {
+  border-radius: 0.75rem;
+}
+
+.board-column.pace-curtain .board-film {
+  position: relative;
+  z-index: 2;
+}
+
+.pace-answer {
+  overflow: hidden;
+  animation: pace-answer 300ms var(--ease-out) both;
+}
+
+/* Quem chega tem peso: cai, amassa um pouco e assenta. */
+.pace-land {
+  animation: pace-land 440ms cubic-bezier(0.35, 0, 0.3, 1) both;
+}
+
+.pace-podium {
+  transform-origin: 50% 100%;
+  animation: pace-podium 620ms cubic-bezier(0.25, 1.1, 0.4, 1) both;
+}
+
+.pace-beat-soft,
+.pace-beat-bold {
+  transform-origin: 100% 50%;
+  animation: pace-beat-soft 260ms var(--ease-out);
+}
+
+.pace-beat-bold {
+  animation: pace-beat-bold 420ms var(--ease-out);
+}
+
+.pace-stamp {
+  transform-origin: 100% 50%;
+  animation: pace-stamp 420ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+/* Moldura, não faixa: a pergunta continua legível. Dois pulsos lentos, longe de piscar. */
+.pace-alarm {
+  box-shadow: inset 0 0 0 clamp(6px, 0.8vw, 16px) var(--color-danger);
+  animation: pace-alarm 900ms ease-in-out both;
+}
+
+.pace-alarm-bold {
+  animation-iteration-count: 2;
+}
+
+@keyframes pace-curtain {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); }
+}
+
+@keyframes pace-answer {
+  from { opacity: 0; transform: scale(0.82, 0.6); }
+}
+
+@keyframes pace-land {
+  0% { opacity: 0; transform: translateY(-22px); }
+  55% { opacity: 1; transform: translateY(3px) scale(1.03, 0.94); }
+  100% { transform: none; }
+}
+
+@keyframes pace-podium {
+  from { transform: scaleY(0); }
+}
+
+@keyframes pace-beat-soft {
+  from { transform: scale(1.14); }
+}
+
+@keyframes pace-beat-bold {
+  from { transform: scale(1.5); }
+}
+
+@keyframes pace-stamp {
+  0% { opacity: 0; transform: scale(2.1); }
+  60% { opacity: 1; transform: scale(0.94); }
+  100% { transform: none; }
+}
+
+@keyframes pace-alarm {
+  0%, 100% { opacity: 0; }
+  35% { opacity: 1; }
+}
+
 @keyframes pace-open {
   from { transform: translate(var(--from-x), var(--from-y)) scale(var(--from-w), var(--from-h)); }
 }

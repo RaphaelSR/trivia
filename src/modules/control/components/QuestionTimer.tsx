@@ -1,6 +1,7 @@
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { usePace } from '@/hooks/usePace'
 import { useStagePart } from '@/modules/remote/application/stage'
 import { playSound } from '@/shared/services/audio.service'
 import { useTranslation } from '@/shared/i18n'
@@ -28,6 +29,10 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
   const [seconds, setSeconds] = useState(initialSeconds)
   const [running, setRunning] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
+  const pace = usePace()
+  const over = seconds === 0
+  const hurry = running && seconds <= 5
+  const left = (running ? seconds - 1 : seconds) / initialSeconds
 
   useEffect(() => setSeconds(initialSeconds), [initialSeconds])
 
@@ -60,7 +65,7 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
   }
 
   return (
-    <div className={`flex items-center ${large ? 'flex-wrap justify-center gap-2' : 'gap-1'}`}>
+    <div className={`flex items-center ${large ? 'relative flex-wrap justify-center gap-2' : 'gap-1'}`}>
       {draft !== null ? (
         <input
           autoFocus
@@ -85,7 +90,10 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
           onClick={() => setDraft(clock(seconds))}
           className={`display-font min-h-11 min-w-20 rounded-xl px-2 font-bold tabular-nums hover:bg-raised ${large ? 'w-full text-[clamp(4.5rem,9vw,10rem)] leading-none' : 'text-3xl lg:text-4xl'} ${seconds <= 5 ? 'text-bad' : ''}`}
         >
-          {seconds === 0 ? t('timer.over') : clock(seconds)}
+          {/* A chave recomeça a batida a cada segundo sem trocar o botão, que pode estar com o foco. */}
+          <span key={hurry || over ? seconds : 'calm'} className={`inline-block ${pace === 'off' ? '' : over ? 'pace-stamp' : hurry ? `pace-beat-${pace}` : ''}`}>
+            {over ? t('timer.over') : clock(seconds)}
+          </span>
         </button>
       )}
       <Button
@@ -106,6 +114,19 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
       >
         <RotateCcw size={18} />
       </Button>
+      {pace === 'off' ? null : (
+        <span
+          aria-hidden="true"
+          data-testid="timer-bar"
+          className={`pointer-events-none absolute inset-x-0 top-full mt-1 h-1.5 overflow-hidden [@media(max-height:480px)]:mt-0.5 [@media(max-height:480px)]:h-1 rounded-full bg-raised transition-opacity ${running || seconds < initialSeconds ? '' : 'opacity-0'}`}
+        >
+          <span
+            className={`block h-full origin-left rounded-full transition-transform ease-linear ${seconds <= 5 ? 'bg-bad' : 'bg-[var(--film,var(--color-primary))]'}`}
+            style={{ transform: `scaleX(${Math.min(1, Math.max(0, left))})`, transitionDuration: running ? '1s' : '200ms' }}
+          />
+        </span>
+      )}
+      {over && pace !== 'off' ? <span aria-hidden="true" data-testid="time-over" className={`pace-alarm pace-alarm-${pace} pointer-events-none fixed inset-0 z-20`} /> : null}
     </div>
   )
 }

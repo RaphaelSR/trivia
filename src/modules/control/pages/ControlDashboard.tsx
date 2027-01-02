@@ -9,6 +9,7 @@ import { FinishedGameCopyModal } from '@/components/ui/FinishedGameCopyModal'
 import { TriviaBoard } from '@/components/ui/TriviaBoard'
 import { useGameMode } from '@/hooks/useGameMode'
 import { useOfflineSession } from '@/hooks/useOfflineSession'
+import { usePace } from '@/hooks/usePace'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { usePinManagement } from '@/hooks/usePinManagement'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
@@ -34,6 +35,7 @@ import { ScoreboardDialog } from '../components/ScoreboardDialog'
 import { SessionStartModal } from '../components/SessionStartModal'
 import { applyUpcomingTurns, currentTurnIndex } from '@/modules/game/domain/turn-order-edit'
 import { TurnOrderDialog } from '../components/TurnOrderDialog'
+import { useBoardEntrance } from '../hooks/useBoardEntrance'
 import { dismissLastMove, ORDER_TOAST, useGamePlay } from '../hooks/useGamePlay'
 import { useGameStart } from '../hooks/useGameStart'
 import { useGameSwitching } from '../hooks/useGameSwitching'
@@ -110,6 +112,7 @@ export function ControlDashboard() {
   })
   const { identities } = useLiveParticipantIdentities(session.id, sync.enabled)
   const play = useGamePlay(gameMode)
+  const { entering, startEntrance } = useBoardEntrance(usePace())
   const library = useQuestionLibrary(gameMode, setConfirmation)
   const teams = useTeamManagement(session.id, orderedTeams, participants, session.board, updateTeamsAndParticipants)
   const { loadSessionById, resetGame, regenerateTurnSequence } = useSessionManagement(
@@ -219,6 +222,7 @@ export function ControlDashboard() {
     }
     storageService.set(STORAGE_KEYS.onboardingSeen, 'true')
     setSettingUp(false)
+    startEntrance()
   }
 
   const saveRoster = () => {
@@ -353,6 +357,7 @@ export function ControlDashboard() {
               teams={orderedTeams}
               participantIdentities={identities}
               beat={play.beat}
+              entering={entering}
               scoresVisible={play.scoresVisible}
               onScoresVisibleChange={play.setScoresVisible}
               onOpenOrder={() => setDialog('order')}
@@ -363,6 +368,7 @@ export function ControlDashboard() {
                 columns={session.board}
                 teams={orderedTeams}
                 litTileId={play.litTileId}
+                entering={entering}
                 onSelectTile={play.openCard}
                 onAddQuestions={(filmId) => openDialog('library', filmId)}
               />
