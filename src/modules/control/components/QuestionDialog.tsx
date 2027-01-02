@@ -1,12 +1,15 @@
 import { ArrowLeft, Eye } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { useDialogBehavior } from '@/components/ui/useDialogBehavior'
 import type { TriviaColumn, TriviaParticipant, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
 import { useStagePart } from '@/modules/remote/application/stage'
+import { usePace } from '@/hooks/usePace'
+import { playSound } from '@/shared/services/audio.service'
 import { readableOn } from '@/shared/theme/color'
 import { filmColor } from '@/shared/theme/interface-tokens'
+import { travelFrom } from '@/shared/theme/pace-motion'
 import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
 import { QuestionTimer } from './QuestionTimer'
@@ -54,7 +57,22 @@ export function QuestionDialog({
   onClose,
 }: QuestionDialogProps) {
   const { t } = useTranslation('play')
-  const [answerVisible, setAnswerVisible] = useState(false)
+  const pace = usePace()
+  const [answerVisible, setVisible] = useState(false)
+  // A resposta empurra a pergunta: quem está lendo acompanha o texto até o lugar novo.
+  const questionRef = useRef<HTMLParagraphElement>(null)
+  const readingAt = useRef<DOMRect | null>(null)
+  const setAnswerVisible = (visible: boolean) => {
+    if (visible === answerVisible) return
+    readingAt.current = questionRef.current?.getBoundingClientRect() ?? null
+    setVisible(visible)
+    if (visible && pace !== 'off') playSound('reveal')
+  }
+  useLayoutEffect(() => {
+    travelFrom(questionRef.current, readingAt.current, pace)
+    // Só mostrar ou esconder a resposta move o texto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answerVisible])
   useStagePart('answer', { visible: answerVisible, show: setAnswerVisible })
   const ref = useDialogBehavior({ isOpen: true, onClose })
   const film = filmColor(column.theme?.primary, columnIndex)
@@ -90,7 +108,7 @@ export function QuestionDialog({
       </header>
 
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-1">
-        <div className="flex items-center justify-between gap-3">
+        <div className="relative flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2.5">
             {activeTeam ? <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: activeTeam.color }} /> : null}
             <span className="min-w-0 leading-tight">
@@ -105,6 +123,7 @@ export function QuestionDialog({
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto text-center">
           <div className="my-auto flex flex-col items-center gap-6 py-3 [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:py-1">
           <p
+            ref={questionRef}
             data-testid="question-text"
             className={`display-font whitespace-pre-line text-balance font-bold ${textSize(tile.question)}`}
           >
@@ -116,7 +135,7 @@ export function QuestionDialog({
               type="button"
               onClick={() => setAnswerVisible(false)}
               title={t('question.hideAnswer')}
-              className="enter-rise rounded-2xl bg-accent/15 px-6 py-4 [@media(max-height:480px)]:py-1.5"
+              className={`${pace === 'bold' ? 'pace-answer pace-curtain pace-curtain-answer' : 'enter-rise'} rounded-2xl bg-accent/15 px-6 py-4 [@media(max-height:480px)]:py-1.5`}
             >
               <span className="block font-semibold">{t('question.answer')}</span>
               <span data-testid="answer-text" className={`display-font block whitespace-pre-line text-balance font-bold ${textSize(`${tile.question}${tile.answer}`)}`}>

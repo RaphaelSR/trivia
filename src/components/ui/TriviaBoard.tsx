@@ -4,18 +4,21 @@ import type { TriviaColumn, TriviaQuestionTile, TriviaTeam } from '@/modules/tri
 import { readableOn } from '@/shared/theme/color'
 import { filmColor } from '@/shared/theme/interface-tokens'
 import { useTranslation } from '@/shared/i18n'
+import type { Pace } from '@/shared/theme/pace'
 
 type TriviaBoardProps = {
   columns: TriviaColumn[]
   teams?: TriviaTeam[]
   /** Carta em destaque durante o sorteio. */
   litTileId?: string | null
+  /** Começo da partida: cada coluna abre como uma cortina da cor do filme. */
+  entering?: Pace | null
   onSelectTile: (tile: TriviaQuestionTile, column: TriviaColumn) => void
   onAddQuestions?: (filmId?: string) => void
 }
 
 /** O quadro ocupa a tela: uma coluna por filme no computador, uma faixa no celular. */
-export function TriviaBoard({ columns, teams = [], litTileId = null, onSelectTile, onAddQuestions }: TriviaBoardProps) {
+export function TriviaBoard({ columns, teams = [], litTileId = null, entering = null, onSelectTile, onAddQuestions }: TriviaBoardProps) {
   const { t } = useTranslation('play')
   const rows = Math.max(1, ...columns.map((column) => column.tiles.length))
 
@@ -36,8 +39,8 @@ export function TriviaBoard({ columns, teams = [], litTileId = null, onSelectTil
           <section
             key={column.id}
             aria-label={column.film}
-            className="board-column"
-            style={{ '--film': film, '--film-ink': readableOn(film) } as CSSProperties}
+            className={`board-column ${entering ? `pace-curtain pace-curtain-${entering}` : ''}`}
+            style={{ '--film': film, '--film-ink': readableOn(film), '--pace-wait': `${index * Math.min(80, 480 / columns.length)}ms` } as CSSProperties}
           >
             <h2 className="board-film" title={column.film}><span>{column.film}</span></h2>
             <div className="board-cards">

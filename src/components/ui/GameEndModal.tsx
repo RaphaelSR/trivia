@@ -1,11 +1,13 @@
 import { QrCode } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useCountUp } from '@/hooks/useCountUp'
 import { usePace } from '@/hooks/usePace'
 import { LiveSessionInviteModal } from '@/modules/control/components/LiveSessionInviteModal'
 import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
 import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
+import { playSound } from '@/shared/services/audio.service'
 import { readableOn } from '@/shared/theme/color'
 import { emitThemeMoment } from '@/shared/theme/theme-moments'
 import { Button } from './Button'
@@ -45,9 +47,17 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
     return () => window.clearTimeout(timer)
   }, [championDelay, crowned, isOpen])
   useEffect(() => {
-    if (isOpen && crowned) emitThemeMoment('game-end')
+    if (!isOpen || !crowned) return
+    emitThemeMoment('game-end')
+    if (pace !== 'off') playSound('fanfare')
+    // Trocar o ritmo com o resultado na tela não repete a festa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crowned, isOpen])
+  const landing = pace === 'bold' ? 'pace-land' : pace === 'soft' ? 'enter-rise' : ''
   const delay = (time: number) => ({ animationDelay: `${waits ? time : 0}ms` })
+
+  const counted = useCountUp(ranking[0]?.points ?? 0, pace === 'bold' && crowned && !skipped, 420)
+  const counting = counted !== (ranking[0]?.points ?? 0)
 
   const players = teams.flatMap((team) => buildParticipantScoreBreakdown(team, participants, entries))
   const best = Math.max(0, ...players.map(({ points }) => points))
@@ -82,18 +92,30 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
               {t('end.suspense')}
             </p>
           ) : null}
-          {champions.map(({ team, points }, index) => (
+          {/* Empatados sobem juntos: ninguém ganhou por aparecer antes. */}
+          {champions.map(({ team, points }) => (
             <div
               key={team.id}
-              className="enter-rise flex min-w-0 flex-col items-center justify-center rounded-3xl px-4 py-8 text-center"
-              style={{ backgroundColor: team.color, color: readableOn(team.color), ...delay(championDelay + index * 120), animationDuration: '600ms' }}
+              className={`relative isolate flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-3xl px-4 py-8 text-center ${pace === 'off' ? 'enter-rise' : ''}`}
+              style={{ color: readableOn(team.color), animationDuration: '600ms' }}
             >
-              <p className="text-xl font-semibold sm:text-3xl">{t(tied ? 'end.tie' : 'end.champion')}</p>
-              <h3 className={`max-w-full py-2 font-bold leading-none [overflow-wrap:anywhere] ${tied ? 'text-[clamp(2.5rem,5vw,5.5rem)]' : 'text-[clamp(3.5rem,11vw,11rem)]'}`}>
+              <span
+                aria-hidden="true"
+                className={`absolute inset-0 -z-10 rounded-[inherit] ${pace === 'off' ? '' : 'pace-podium'}`}
+                style={{ backgroundColor: team.color, ...delay(championDelay) }}
+              />
+              <p className={`text-xl font-semibold sm:text-3xl ${pace === 'off' ? '' : 'enter-rise'}`} style={delay(championDelay + 260)}>{t(tied ? 'end.tie' : 'end.champion')}</p>
+              <h3
+                className={`max-w-full py-2 font-bold leading-none [overflow-wrap:anywhere] ${tied ? 'text-[clamp(2.5rem,5vw,5.5rem)]' : 'text-[clamp(3.5rem,11vw,11rem)]'} ${landing}`}
+                style={delay(championDelay + 340)}
+              >
                 {team.name}
               </h3>
-              <p className="display-font text-3xl font-bold tabular-nums sm:text-5xl">{t('common:entities.point', { count: points })}</p>
-              <p className="mt-3 text-lg sm:text-xl">{membersOf(team)}</p>
+              <p className={`display-font text-3xl font-bold tabular-nums sm:text-5xl ${pace === 'off' ? '' : 'enter-rise'}`} style={delay(championDelay + 420)}>
+                {counting ? <span className="sr-only">{t('common:entities.point', { count: points })}</span> : null}
+                <span aria-hidden={counting || undefined}>{t('common:entities.point', { count: counted })}</span>
+              </p>
+              <p className={`mt-3 text-lg sm:text-xl ${pace === 'off' ? '' : 'enter-rise'}`} style={delay(championDelay + 520)}>{membersOf(team)}</p>
             </div>
           ))}
         </section>
@@ -104,8 +126,9 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
               {others.map(({ team, points }, index) => (
                 <li
                   key={team.id}
-                  className="enter-rise flex min-h-14 items-center gap-3 text-xl sm:text-2xl"
+                  className={`flex min-h-14 items-center gap-3 text-xl sm:text-2xl ${landing || 'enter-rise'}`}
                   style={delay((others.length - 1 - index) * step + 150)}
+                  onAnimationStart={() => { if (pace === 'bold' && !skipped) playSound('land') }}
                 >
                   <span className="w-9 shrink-0 tabular-nums text-soft">
                     {t('end.position', { position: ranking.findIndex((entry) => entry.points === points) + 1 })}

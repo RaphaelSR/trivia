@@ -18,6 +18,10 @@ export type SoundName =
   | 'timeUp'
   | 'correct'
   | 'wrong'
+  | 'curtain'
+  | 'reveal'
+  | 'land'
+  | 'fanfare'
   | 'rouletteTick'
   | 'rouletteVictory'
   | 'uiHover'
@@ -45,6 +49,10 @@ const SOUND_CATEGORY: Record<SoundName, SoundCategory> = {
   timeUp: 'timer',
   correct: 'feedback',
   wrong: 'feedback',
+  curtain: 'feedback',
+  reveal: 'feedback',
+  land: 'feedback',
+  fanfare: 'feedback',
   rouletteTick: 'roulette',
   rouletteVictory: 'roulette',
   uiHover: 'ui',
@@ -719,6 +727,27 @@ export function playSound(name: SoundName) {
       case 'wrong':
         tone(destination, { frequency: 190, endFrequency: 118, duration: 0.32, volume: 0.11, type: 'sawtooth' })
         noiseBurst(destination, { duration: 0.16, volume: 0.035, filterFrequency: 700 })
+        break
+      case 'curtain':
+        noiseBurst(destination, { color: 'pink', duration: 0.75, volume: 0.11, filterFrequency: 900, filterType: 'bandpass' })
+        tone(destination, { frequency: 150, endFrequency: 320, duration: 0.6, volume: 0.05 })
+        break
+      case 'reveal':
+        noiseBurst(destination, { color: 'pink', duration: 0.24, volume: 0.06, filterFrequency: 1400, filterType: 'bandpass' })
+        ;[587, 880].forEach((frequency, index) => tone(destination, { frequency, duration: 0.22, delay: 0.12 + index * 0.09, volume: 0.08 }))
+        break
+      case 'land':
+        tone(destination, { frequency: 170, endFrequency: 78, duration: 0.16, volume: 0.14 })
+        break
+      case 'fanfare':
+        ;[392, 523, 659, 784].forEach((frequency, index) => tone(destination, {
+          frequency,
+          duration: index === 3 ? 0.75 : 0.18,
+          delay: index * 0.12,
+          volume: 0.1,
+          type: 'triangle',
+        }))
+        ;[523, 659].forEach((frequency) => tone(destination, { frequency, duration: 0.7, delay: 0.36, volume: 0.05, type: 'triangle' }))
         break
       case 'rouletteTick':
         tone(destination, { frequency: 900 + Math.random() * 180, duration: 0.035, volume: 0.075 })
