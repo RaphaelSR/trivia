@@ -11,7 +11,8 @@ import { emitThemeMoment } from '@/shared/theme/theme-moments'
 import { usePace } from '@/hooks/usePace'
 import type { MimicaScoringMode } from '@/shared/types/game'
 import { useTranslation } from '@/shared/i18n'
-import type { PointDistribution } from '../types/control.types'
+import { getDrawBonus } from '@/modules/game/domain/draw-bonus'
+import type { CardBonus, PointDistribution } from '../types/control.types'
 import { useCardDraw } from './useCardDraw'
 import { useTurnBeat } from './useTurnBeat'
 
@@ -102,13 +103,17 @@ export function useGamePlay(gameMode: GameMode) {
     return column && tile ? { column, tile } : null
   }, [selectedIds, session.board])
 
+  /** Só carta sorteada tem bônus. */
+  const [bonus, setBonus] = useState<CardBonus | null>(null)
+  const setBonusActive = (active: boolean) => setBonus((current) => current && { ...current, active })
+
   const { litTileId, draw, cancelDraw } = useCardDraw(pace, (tileId) => {
     const column = sessionRef.current.board.find(({ tiles }) => tiles.some(({ id }) => id === tileId))
     const tile = column?.tiles.find(({ id }) => id === tileId)
-    if (column && tile?.state === 'available') openCard(tile, column)
+    if (column && tile?.state === 'available') showCard(tile, column, getDrawBonus(sessionRef.current))
   })
 
-  const openCard = (tile: TriviaQuestionTile, column: TriviaColumn) => {
+  const showCard = (tile: TriviaQuestionTile, column: TriviaColumn, bonusPoints: number) => {
     dismissLastMove()
     cancelDraw()
     finishBeat()
@@ -118,8 +123,10 @@ export function useGamePlay(gameMode: GameMode) {
     setOpenedFrom(pace === 'bold' ? place ?? null : null)
     emitThemeMoment('card-open', place && { x: place.left + place.width / 2, y: place.top + place.height / 2 })
     updateTileState(tile.id, 'active')
+    setBonus(bonusPoints ? { points: bonusPoints, active: true } : null)
     setSelectedIds({ tileId: tile.id, columnId: column.id })
   }
+  const openCard = (tile: TriviaQuestionTile, column: TriviaColumn) => showCard(tile, column, 0)
 
   const closeCard = () => {
     if (selected) updateTileState(selected.tile.id, 'available')
@@ -224,6 +231,8 @@ export function useGamePlay(gameMode: GameMode) {
     scoresVisible,
     setScoresVisible,
     selected,
+    bonus,
+    setBonusActive,
     openedFrom,
     beat,
     litTileId,

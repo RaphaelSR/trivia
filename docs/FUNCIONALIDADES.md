@@ -30,6 +30,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: criacao, edicao e remocao de tiles de perguntas
 - `ativo`: exibicao de status da sessao, turno atual e progresso do board
 - `ativo`: sortear pergunta, desfazer e placar sempre à mão; o resto fica em um único menu
+- `ativo`: regras da partida para ler na TV, na preparação e no menu
+- `ativo`: bônus opcional para carta sorteada, definido por quem conduz; começa desligado
 
 ## Ajuda
 - `ativo`: assuntos em grupos, com busca, passos e vídeos curtos, no menu do jogo e na preparação

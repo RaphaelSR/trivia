@@ -11,7 +11,7 @@ import type { RemoteCommand, RemoteScreen } from '../domain/protocol'
 import { useRemoteHost, type RemotePicture } from './useRemoteHost'
 
 /** Janelas só de leitura: uma jogada pelo celular pode fechá-las. */
-const PASSIVE: readonly DialogId[] = ['menu', 'scoreboard', 'help', 'remote']
+const PASSIVE: readonly DialogId[] = ['menu', 'scoreboard', 'help', 'rules', 'remote']
 
 type UseRemoteHostingOptions = {
   /** A partida aberta; `null` enquanto ainda se decide qual será. */
@@ -79,6 +79,7 @@ export function useRemoteHosting({
         text: play.selected.tile.question,
         answer: play.selected.tile.answer,
         answerVisible: answer?.visible ?? false,
+        ...(play.bonus ? { bonus: play.bonus } : {}),
       } : null,
       timer: timer && (current === 'question' || current === 'mimica')
         ? { seconds: timer.seconds, running: timer.running }
@@ -123,6 +124,10 @@ export function useRemoteHosting({
       case 'answer':
         if (!isOpen(command.tileId) || !answer) return false
         answer.show(command.visible)
+        return true
+      case 'bonus':
+        if (!isOpen(command.tileId) || !play.bonus) return false
+        play.setBonusActive(command.active)
         return true
       case 'score':
         if (!isOpen(command.tileId) || !canAward(command.distributions)) return false

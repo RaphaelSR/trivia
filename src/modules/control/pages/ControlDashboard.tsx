@@ -14,6 +14,7 @@ import { usePinManagement } from '@/hooks/usePinManagement'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useLiveParticipantIdentities } from '@/modules/auth/hooks/useLiveParticipantIdentities'
 import { countAnsweredTiles, countTotalTiles, isGameFinished, releaseActiveTiles } from '@/modules/game/domain/board.utils'
+import { getDrawBonus } from '@/modules/game/domain/draw-bonus'
 import { buildScoreEntries } from '@/modules/game/domain/score-entries'
 import { needsTeams } from '@/modules/game/domain/session-start'
 import { canDrawTeamsBeforePlay } from '@/modules/game/domain/team-draw'
@@ -58,6 +59,7 @@ const MimicaModal = lazy(() => import('@/components/ui/MimicaModal').then((m) =>
 const QuestionImportModal = lazy(() => import('@/components/ui/QuestionImportModal').then((m) => ({ default: m.QuestionImportModal })))
 const QuestionLibraryModal = lazy(() => import('@/components/ui/QuestionLibraryModal').then((m) => ({ default: m.QuestionLibraryModal })))
 const ResetGameModal = lazy(() => import('@/components/ui/ResetGameModal').then((m) => ({ default: m.ResetGameModal })))
+const RulesDialog = lazy(() => import('../components/RulesDialog').then((m) => ({ default: m.RulesDialog })))
 const ScoreDetailView = lazy(() => import('@/components/ui/ScoreDetailView').then((m) => ({ default: m.ScoreDetailView })))
 const SessionManager = lazy(() => import('@/components/ui/SessionManager').then((m) => ({ default: m.SessionManager })))
 const SetupScreen = lazy(() => import('../components/SetupScreen').then((m) => ({ default: m.SetupScreen })))
@@ -170,6 +172,8 @@ export function ControlDashboard() {
     if (filledSession.current === session.id) saveDraftsRef.current({ silent: true })
   }, [hasDraftPlayers, session.id, settingUp, teamDrafts])
 
+  const drawBonus = getDrawBonus(session)
+  const changeDrawBonus = (points: number) => updateSessionInfo({ drawBonus: points })
   const answered = countAnsweredTiles(session.board)
   const total = countTotalTiles(session.board)
   const finished = isGameFinished(session.board)
@@ -339,6 +343,9 @@ export function ControlDashboard() {
               onImport: library.importFilms,
               onPaste: () => openDialog('import'),
             }}
+            drawBonus={drawBonus}
+            onDrawBonusChange={changeDrawBonus}
+            onRules={() => setDialog('rules')}
             onStart={finishSetup}
             onExit={() => navigate('/')}
             onHelp={() => setDialog('help')}
@@ -370,6 +377,7 @@ export function ControlDashboard() {
             <GameActions
               answered={answered}
               total={total}
+              drawBonus={drawBonus}
               canUndo={play.canUndo}
               onDraw={play.drawCard}
               onMimica={() => setDialog('mimica')}
@@ -394,6 +402,8 @@ export function ControlDashboard() {
           activeTeam={activeTeam}
           activeParticipant={activeParticipant}
           timerSeconds={timerOverrides[play.selected.tile.points] ?? getDefaultTimerForPoints(play.selected.tile.points)}
+          bonus={play.bonus}
+          onBonusChange={play.setBonusActive}
           openedFrom={play.openedFrom}
           onTimeEdit={(seconds) => {
             const points = play.selected?.tile.points
@@ -567,6 +577,7 @@ export function ControlDashboard() {
         ) : null}
         {dialog === 'reset' ? <ResetGameModal isOpen onClose={closeDialog} onConfirmReset={reset} /> : null}
         {dialog === 'themes' || dialog === 'sounds' ? <AppearanceDialog initialTab={dialog} onClose={closeDialog} /> : null}
+        {dialog === 'rules' ? <RulesDialog drawBonus={drawBonus} onDrawBonusChange={changeDrawBonus} onClose={closeDialog} /> : null}
         {dialog === 'help' ? <HelpDialog onClose={closeDialog} /> : null}
         {dialog === 'account' && accountAvailable ? (
           <AccountDialog onClose={closeDialog} onOpenHistoricalCopy={switching.openCopy} />

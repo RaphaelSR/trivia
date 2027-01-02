@@ -57,7 +57,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
   const { user } = useAuth()
   useGameHistorySync({ session, gameMode, user })
 
-  const updateSessionInfo = useCallback((updates: Partial<Pick<TriviaSession, 'title' | 'scheduledAt'>>) => {
+  const updateSessionInfo = useCallback((updates: Partial<Pick<TriviaSession, 'title' | 'scheduledAt' | 'drawBonus'>>) => {
     setSession((prev) => ({ ...prev, ...updates }))
   }, [])
 

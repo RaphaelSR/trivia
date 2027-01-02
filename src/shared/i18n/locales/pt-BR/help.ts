@@ -62,6 +62,11 @@ export const help = {
       text: 'Acertou: valor cheio da carta.\nParcial: metade.\nErrou: metade para cada um dos outros times.\nAnular: ninguém pontua.',
       steps: '',
     },
+    rules: {
+      title: 'Regras e bônus do sorteio',
+      text: 'Mostre as regras na TV para todo mundo começar sabendo. Se quiser, dê pontos a mais para quem acertar uma carta sorteada. O bônus começa desligado.',
+      steps: 'Na preparação, em Filmes, veja a parte Regras. Durante o jogo, abra Menu, Regras do jogo.\nEm Bônus do sorteio, escolha quantos pontos a mais.\nAo sortear, o bônus aparece no alto da pergunta e já entra em Acertou.\nNão quer dar o bônus naquela carta? Toque nele para tirar.',
+    },
     split: {
       title: 'Dividir os pontos',
       text: 'Para quando dois times acertaram juntos ou você quer dar um valor diferente.',

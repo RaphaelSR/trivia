@@ -6,6 +6,8 @@ import { useTranslation } from '@/shared/i18n'
 type GameActionsProps = {
   answered: number
   total: number
+  /** Aparece no botão de sortear, para o time saber o que ganha. */
+  drawBonus?: number
   canUndo: boolean
   onDraw: () => void
   onMimica: () => void
@@ -17,7 +19,7 @@ type GameActionsProps = {
 }
 
 /** As quatro ações da rodada, ao alcance do polegar. */
-export function GameActions({ answered, total, canUndo, onDraw, onMimica, onUndo, onMenu, onResult, status }: GameActionsProps) {
+export function GameActions({ answered, total, drawBonus = 0, canUndo, onDraw, onMimica, onUndo, onMenu, onResult, status }: GameActionsProps) {
   const { t } = useTranslation('play')
   const finished = total > 0 && answered === total
   const compact = 'max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:px-1 max-md:text-xs'
@@ -41,7 +43,7 @@ export function GameActions({ answered, total, canUndo, onDraw, onMimica, onUndo
         {finished ? (
           <Button data-focus-home onClick={onResult} className={compact}><Trophy size={20} />{t('actions.result')}</Button>
         ) : (
-          <Button data-focus-home onClick={onDraw} disabled={total === 0} className={compact}><Dices size={20} /><span>{t('actions.drawShort')}<span className="max-md:sr-only"> {t('actions.drawRest')}</span></span></Button>
+          <Button data-focus-home onClick={onDraw} disabled={total === 0} className={compact}><Dices size={20} /><span>{t('actions.drawShort')}<span className="max-md:sr-only"> {t('actions.drawRest')}</span>{drawBonus ? <span className="tabular-nums"> {t('outcome.plus', { points: drawBonus })}</span> : null}</span></Button>
         )}
         <Button variant="secondary" onClick={onMimica} className={compact}><Theater size={20} />{t('actions.mimica')}</Button>
         <span className="hidden min-w-0 flex-1 items-center justify-center overflow-hidden gap-4 whitespace-nowrap text-sm tabular-nums text-soft md:flex">

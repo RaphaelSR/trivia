@@ -77,6 +77,13 @@
 - Pontos dados a outro time pertencem ao time inteiro, nunca a quem errou. O registro guarda quem jogou em `actorId`, separado de quem recebeu.
 - Uma jogada pode ter vários recebedores. O `eventLog` é a fonte do detalhamento; `answeredBy` atende às partidas antigas sem esse registro.
 
+### Bonus do sorteio
+- Começa desligado: sem ele, carta sorteada e carta escolhida valem o mesmo. Partidas antigas continuam sem bônus.
+- Quem conduz define o valor na preparação ou em Menu, `Regras do jogo`, de 0 a 50, de 5 em 5. Fica em `TriviaSession.drawBonus` e vale para as próximas cartas; jogadas feitas não mudam.
+- Só vale para carta aberta pelo sorteio e só soma em `Acertou`. `Parcial`, `Errou` e a sugestão de `Dividir pontos` usam o valor da carta.
+- Com a pergunta aberta, um toque tira ou devolve o bônus daquela carta, na TV ou no celular.
+- O registro guarda o valor da carta em `basePoints` e o total recebido em `pointsAwarded`. Desfazer devolve os dois juntos.
+
 ## Desfazer
 - `Desfazer` volta a última jogada, de pergunta ou de mímica, e pode ser repetido até o início da partida. Nunca refaz. Depois de recarregar, alcança as últimas 29 jogadas; ao reabrir uma partida deixada por outra, as últimas 5.
 - Voltam pontos, estado das cartas, registro de jogadas e a vez. Nomes, times, filmes e perguntas editados depois da jogada ficam como estão; se o elenco mudou, a vez atual não é mexida.

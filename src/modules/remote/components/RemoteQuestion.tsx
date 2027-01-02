@@ -1,6 +1,7 @@
 import { ArrowLeft, Eye, EyeOff, Tv } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { DrawBonusChip } from '@/components/ui/DrawBonusChip'
 import { ScoringControls } from '@/modules/control/components/ScoringControls'
 import { useTranslation } from '@/shared/i18n'
 import { readableOn } from '@/shared/theme/color'
@@ -17,7 +18,7 @@ export function RemoteQuestion({ state, onSend }: RemoteScreenProps) {
   const column = state.board.find(({ tiles }) => tiles.some(({ id }) => id === question?.tileId))
   const tile = column?.tiles.find(({ id }) => id === question?.tileId)
   if (!question || !column || !tile) return null
-  const { tileId, answerVisible } = question
+  const { tileId, answerVisible, bonus } = question
 
   return (
     <>
@@ -31,7 +32,8 @@ export function RemoteQuestion({ state, onSend }: RemoteScreenProps) {
           <ArrowLeft size={22} />
         </button>
         <p className="display-font min-w-0 flex-1 truncate text-lg font-bold">{column.film}</p>
-        <p className="display-font pr-2 text-lg font-bold tabular-nums">{t('play:question.points', { count: tile.points })}</p>
+        {bonus ? <DrawBonusChip {...bonus} onChange={(active) => onSend({ type: 'bonus', tileId, active })} /> : null}
+        <p className="display-font shrink-0 pr-2 text-lg font-bold tabular-nums">{t('play:question.points', { count: tile.points })}</p>
       </div>
       <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4">
         <p data-testid="remote-question" className="display-font whitespace-pre-line text-balance text-2xl font-bold leading-snug">
@@ -62,6 +64,7 @@ export function RemoteQuestion({ state, onSend }: RemoteScreenProps) {
           activeTeamId={state.activeTeamId}
           activeParticipantId={state.activeParticipantId}
           basePoints={tile.points}
+          bonus={bonus?.active ? bonus.points : 0}
           onScore={(distributions) => onSend({ type: 'score', tileId, distributions })}
         />
       </div>

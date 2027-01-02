@@ -129,6 +129,8 @@ export type TriviaSession = {
   activeTurnIndex: number;
   turnSequence: string[];
   mimicaScores?: MimicaScore[];
+  /** Pontos a mais por acertar uma carta sorteada. Ausente ou zero: sem bônus. */
+  drawBonus?: number;
   /**
    * Log append-only de ações de pontuação (acertos, anulações, mímica).
    * Nunca sobrescrito — auditoria e recuperação do andamento da partida.
