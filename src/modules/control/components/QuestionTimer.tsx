@@ -1,6 +1,7 @@
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { useStagePart } from '@/modules/remote/application/stage'
 import { playSound } from '@/shared/services/audio.service'
 import { useTranslation } from '@/shared/i18n'
 
@@ -41,6 +42,13 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1000)
     return () => window.clearTimeout(timer)
   }, [running, seconds])
+
+  const reset = () => {
+    setSeconds(initialSeconds)
+    setRunning(false)
+  }
+  useStagePart('timer', { seconds, running, run: (next) => setRunning(next && seconds > 0), reset })
+  useStagePart('editing', draft !== null ? true : null)
 
   const commit = () => {
     const parsed = parseClock(draft ?? '')
@@ -94,10 +102,7 @@ export function QuestionTimer({ initialSeconds, onTimeEdit, large = false }: Que
         variant="ghost"
         size="icon"
         aria-label={t('timer.reset')}
-        onClick={() => {
-          setSeconds(initialSeconds)
-          setRunning(false)
-        }}
+        onClick={reset}
       >
         <RotateCcw size={18} />
       </Button>

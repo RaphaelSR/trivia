@@ -1,9 +1,10 @@
 import { ChevronDown, Play } from 'lucide-react'
-import { useId, type KeyboardEvent } from 'react'
+import { useId, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useSoundSettings } from '@/hooks/useSoundSettings'
 import { useTranslation } from '@/shared/i18n'
 import { playSound, previewThemeAudio, unlockAudio } from '@/shared/services/audio.service'
 import type { SoundMode, VisualEffectsMode } from '@/shared/services/sound-settings'
+import { getPace, PACES, setPace, subscribePace } from '@/shared/theme/pace'
 import type { ThemeMode } from '@/shared/types/game'
 import { Button } from './Button'
 
@@ -116,6 +117,7 @@ function Switch({ label, checked, disabled, onChange }: SwitchProps) {
 export function SoundSettingsPanel({ currentTheme }: { currentTheme: ThemeMode }) {
   const { t } = useTranslation('control')
   const { settings, update } = useSoundSettings()
+  const pace = useSyncExternalStore(subscribePace, getPace)
   const themeOff = settings.mode === 'off'
   const gameOff = settings.mode !== 'all'
 
@@ -147,6 +149,13 @@ export function SoundSettingsPanel({ currentTheme }: { currentTheme: ThemeMode }
         value={settings.visualEffects}
         options={visualModes.map((value) => ({ value, label: t(`sound.motionModes.${value}`) }))}
         onChange={(visualEffects) => update({ visualEffects })}
+      />
+
+      <Choice
+        title={t('sound.pace')}
+        value={pace}
+        options={PACES.map((value) => ({ value, label: t(`sound.paces.${value}`) }))}
+        onChange={setPace}
       />
 
       <details className="group border-t border-line">

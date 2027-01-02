@@ -116,11 +116,11 @@ export function ThemeCelebration({ theme }: { theme: ThemeMode }) {
       frame = window.requestAnimationFrame(draw)
     }
 
-    const unsubscribe = onThemeMoment((moment) => {
+    const unsubscribe = onThemeMoment((moment, place = pointer) => {
       if (reducedMotion.matches || document.hidden || moment === 'wrong') return
       if (moment === 'card-open') {
         for (let index = 0; index < 14; index += 1) {
-          add(pointer.x, pointer.y, (index / 14) * TAU, 220 + Math.random() * 240)
+          add(place.x, place.y, (index / 14) * TAU, 220 + Math.random() * 240)
         }
       } else if (moment === 'correct') {
         cannons(0, 90)

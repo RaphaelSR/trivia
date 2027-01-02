@@ -1,0 +1,42 @@
+[
+  {
+    "id": "intro",
+    "start": 0
+  },
+  {
+    "id": "setup",
+    "start": 3.2
+  },
+  {
+    "id": "films",
+    "start": 9.5
+  },
+  {
+    "id": "question",
+    "start": 35.2
+  },
+  {
+    "id": "remote",
+    "start": 61.5
+  },
+  {
+    "id": "mimica",
+    "start": 81
+  },
+  {
+    "id": "extras",
+    "start": 98.7
+  },
+  {
+    "id": "final",
+    "start": 123.3
+  },
+  {
+    "id": "themes",
+    "start": 130.7
+  },
+  {
+    "id": "end",
+    "start": 140.2
+  }
+]

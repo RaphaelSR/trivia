@@ -94,6 +94,18 @@ export function calculateMimicaPoints(
   }
 }
 
+/** Cada mímica pontuada conta uma vez, mesmo quando todos os times ganham. */
+export function countMimicaPlays(scores: MimicaScore[] = []): number {
+  return scores.filter((score, index) => {
+    const before = scores[index - 1]
+    return !(before && score.mode === 'everyone' && before.mode === 'everyone'
+      && before.participantId === score.participantId
+      && before.turnNumber === score.turnNumber
+      && before.roundNumber === score.roundNumber
+      && before.teamId !== score.teamId)
+  }).length
+}
+
 export function createMimicaScoreEntry(params: {
   participantId: string
   teamId: string

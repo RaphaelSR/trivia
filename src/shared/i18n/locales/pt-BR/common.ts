@@ -9,6 +9,16 @@ export const common = {
     retry: 'Tentar novamente',
     saving: 'Salvando…',
   },
+  install: {
+    open: 'Instalar o app',
+    title: 'Instalar o Trivia',
+    why: 'O jogo ganha um ícone, abre em tela cheia e funciona sem internet. Não ocupa quase nada e não passa por loja.',
+    steps: {
+      ios: 'Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, está no menu ao lado do endereço.\nRole a lista, ou toque em Ver Mais, e escolha Adicionar à Tela de Início.\nDeixe Abrir como app web ligado e toque em Adicionar.',
+      android: 'Abra o menu do navegador, o botão com três pontos.\nToque em Instalar app ou Adicionar à tela inicial.\nConfirme em Instalar.',
+      mac: 'No menu do Safari, abra Arquivo.\nEscolha Adicionar ao Dock.\nConfirme em Adicionar.',
+    },
+  },
   crash: {
     title: 'Algo deu errado',
     description: 'As jogadas salvas continuam neste navegador. Recarregue a página para voltar ao jogo.',

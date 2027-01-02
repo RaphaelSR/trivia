@@ -40,7 +40,12 @@ test('demo: pontos cheios, parciais, erro e anulação', async ({ game }) => {
 test('demo: vai até o fim, mostra o resultado e não grava a partida', async ({ game, page }) => {
   await game.openDemo({ questions: 9 })
   for (let index = 0; index < 9; index += 1) await game.answerCard()
-  await expect(page.getByRole('dialog')).toContainText(/Absolute Cinema|Darth Aperol|Pipoca & Caos/)
+  await expect(page.getByText('Perguntas encerradas')).toBeVisible()
+  // Mais que o segundo em que o resultado antes abria sozinho.
+  await page.waitForTimeout(1_500)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await game.showFinalScore()
+  await expect(page.getByRole('region', { name: /Campeão|Empate/ })).toContainText(/Absolute Cinema|Darth Aperol|Pipoca & Caos/)
   expect(Object.keys(await game.gameStorage())).toEqual([])
 })
 
@@ -52,7 +57,9 @@ const twoTeams = [
 test('partida nova: preparar, jogar, sair e continuar @celular', async ({ game, page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Nova partida' }).click()
-  await expect(game.startButton()).toBeDisabled()
+  await expect(game.nextButton()).toBeDisabled()
+  // Os filmes de exemplo são só da demonstração.
+  await expect(page.getByText('Princesa Mononoke')).toHaveCount(0)
   await game.setupTeams(twoTeams)
   await game.importQuestions(libraryFile)
   await game.startButton().click()
@@ -78,9 +85,57 @@ test('recarregar no meio da preparação não perde os times', async ({ game, pa
   await game.setupTeams(twoTeams)
   await page.waitForTimeout(1_300)
   await page.reload()
+  await expect(game.startButton()).toBeEnabled()
+  await page.getByRole('button', { name: 'Voltar aos times' }).click()
   await expect(page.getByLabel('Nome do time 1')).toHaveValue('Pipoca')
   await expect(page.getByRole('button', { name: 'Remover Caio' })).toBeVisible()
-  await expect(game.startButton()).toBeDisabled()
+})
+
+test('filmes com perguntas e pontos na hora, e outras depois de começar @celular', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.nextButton().click()
+  const film = page.getByLabel('Nome do filme', { exact: true })
+  for (const name of ['Duna', 'O Bom, o Mau e o Feio']) {
+    await film.fill(name)
+    await film.press('Enter')
+  }
+  await page.getByRole('button', { name: 'Adicionar perguntas em Duna' }).click()
+  await page.keyboard.type('Que planeta é esse?')
+  await page.getByLabel('Resposta').fill('Arrakis')
+  await page.getByLabel('Pontos').fill('15')
+  await page.getByRole('button', { name: 'Adicionar pergunta', exact: true }).click()
+  await expect(page.getByLabel('Pontos').last()).toHaveValue('25')
+  await game.startButton().click()
+  await expect(game.availableCards()).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'Adicionar perguntas em O Bom, o Mau e o Feio' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Adicionar pergunta', exact: true }).click()
+  await page.keyboard.type('Quem dirigiu?')
+  await page.keyboard.press('Escape')
+  await expect(game.availableCards()).toHaveCount(3)
+  expect(await game.activePlayer()).toBe('Ana')
+  await page.getByRole('button', { name: 'Duna, 15 pontos' }).click()
+  await expect(page.getByTestId('question-text')).toHaveText('Que planeta é esse?')
+})
+
+test('começa sem perguntas e o PIN esconde as que já existem na preparação', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams(twoTeams)
+  await game.nextButton().click()
+  await page.getByText('Proteger perguntas com PIN').click()
+  await page.getByLabel('Proteger perguntas com PIN').fill('4321')
+  await game.startButton().click()
+  await expect(page.getByText('Esta partida ainda não tem perguntas.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sortear pergunta' })).toBeDisabled()
+  await page.waitForTimeout(1_300)
+  await page.reload()
+  const film = page.getByLabel('Nome do filme', { exact: true })
+  await film.fill('Duna')
+  await film.press('Enter')
+  await page.getByRole('button', { name: 'Adicionar perguntas em Duna' }).click()
+  await expect(page.getByRole('dialog').getByLabel('Digite o PIN')).toBeVisible()
+  await expect(page.getByLabel('Resposta')).toHaveCount(0)
 })
 
 test('nova partida guarda a anterior e não traz os times dela', async ({ game, page }) => {
@@ -98,7 +153,7 @@ test('nova partida guarda a anterior e não traz os times dela', async ({ game, 
   // Recarregar a preparação não cria mais uma partida.
   const second = (await game.activeRecord())!.session.id
   await page.reload()
-  await expect(game.startButton()).toBeVisible()
+  await expect(game.nextButton()).toBeVisible()
   expect((await game.activeRecord())!.session.id).toBe(second)
   expect(second).not.toBe(first)
   expect(Object.keys(await game.gameStorage())).toContain(`trivia-session-${first}`)
@@ -195,7 +250,7 @@ test('sortear pergunta funciona no computador', async ({ game, page }) => {
 test('registro corrompido não derruba o jogo nem é perdido', async ({ game, page }) => {
   await game.seedStorage({ 'trivia-active-session': '{"metadata":{"id":"x"},"session":{"id":"x"' })
   await game.openGame()
-  await expect(page.locator('body')).toContainText(/Começar partida|Continuar/)
+  await expect(page.locator('body')).toContainText(/Escolher filmes|Continuar/)
   const saved = await page.evaluate(() => localStorage.getItem('trivia-unreadable-trivia-active-session'))
   expect(saved).toContain('"id":"x"')
 })
@@ -264,7 +319,6 @@ test('jogar de novo guarda a partida encerrada e abre outra', async ({ game, pag
   const total = await game.availableCards().count()
   for (let card = 0; card < total; card += 1) await game.answerCard()
   const finished = (await game.activeRecord())!.session
-  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).first().click()
   await game.openMenu('Zerar partida')
   await page.getByRole('checkbox').last().check()
   await page.getByRole('dialog').getByRole('button', { name: /^Zerar/ }).click()
@@ -333,4 +387,23 @@ test('ponto de retorno estragado ou armazenamento bloqueado não derrubam a tela
   })
   await page.goto('/')
   await expect(page.getByRole('heading').first()).toBeVisible()
+})
+
+test('placar escondido: o aviso confirma a jogada sem contar os pontos', async ({ game, page }) => {
+  await game.openDemo()
+  await page.getByRole('button', { name: 'Esconder pontos' }).click()
+  await game.answerCard()
+  await expect(page.getByText('Jogada registrada')).toBeVisible()
+  await expect(page.getByText(/^\+\d+ para/)).toHaveCount(0)
+})
+
+test('preparação: apagar o último jogador fica guardado', async ({ game, page }) => {
+  await game.openGame()
+  await game.setupTeams([{ name: 'Pipoca', players: ['Ana'] }])
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Remover Ana' }).click()
+  await page.waitForTimeout(800)
+  await page.reload()
+  await expect(page.getByLabel('Nome do time 1')).toHaveValue('Pipoca')
+  await expect(page.getByText('Ana', { exact: true })).toHaveCount(0)
 })

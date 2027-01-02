@@ -69,6 +69,22 @@
 - `useMyProfileIdentity` projeta a identidade da própria conta no menu do jogo e na tela inicial. Upload e remoção notificam esses consumidores pela callback do `AuthPanel`, sem copiar avatar para `TriviaSession`.
 - Detalhes: [`docs/online/ARQUITETURA-ONLINE.md`](./online/ARQUITETURA-ONLINE.md).
 
+## Controle pelo celular
+- Fica em `src/modules/remote`. `/remote#<código>` é a tela do celular; o código vai no fragmento para não chegar ao servidor nem à análise de acessos.
+- `infrastructure/remote-link.ts` usa o Broadcast público do Supabase Realtime com uma conexão anônima própria. Nada é gravado, e não há tabela, migration nem login. Em desenvolvimento sem Supabase, usa `BroadcastChannel` entre abas.
+- `domain/protocol.ts` define e valida as mensagens: retrato do notebook para o celular, pedidos do celular para o notebook, cada pedido com ID e confirmação. O retrato tem uma versão que muda a cada mudança na tela; o pedido leva a versão que a pessoa via e só vale se ela ainda for a atual. Cada pedido redesenha a tela antes do próximo (`flushSync`), e uma trava do navegador (`navigator.locks`) deixa uma aba só atender cada sala.
+- `application/stage.ts` é por onde a pergunta, o relógio e a mímica abertos publicam o que o celular vê e aciona. `hooks/useRemoteHosting.ts` traduz os pedidos para as mesmas funções usadas pelo mouse.
+- O celular dá sinal a cada 4 segundos e refaz a conexão ao voltar para a tela.
+- `/remote` sem código é a entrada do app instalado (`RemoteConnect`): lê o QR com `jsqr`, carregado só nessa hora, ou aceita o link colado. Apenas o código de 40 caracteres é aproveitado; o endereço lido nunca é aberto. O último código fica em `trivia-last-remote-room` e some quando o notebook desliga o controle.
+
+## App instalável
+- `public/manifest.webmanifest` e `public/icons` descrevem o app; `node scripts/make-app-icons.mjs` refaz ícones e imagens de apresentação.
+- `pwa/plugin.ts` gera `sw.js` em cada build com a lista exata de arquivos. Programa, estilos e fontes latinas são guardados de uma vez; cenários e sons, conforme aparecem. Vídeos ficam de fora. Em desenvolvimento não há service worker.
+- A página guardada e o programa são sempre da mesma versão. Uma versão nova é baixada em segundo plano e assume na próxima vez que o jogo abrir sem outra janela aberta, nunca no meio da partida.
+- `install.service.ts` guarda o convite de instalação do navegador e diz quais instruções mostrar quando não há convite.
+- `viewport-fit=cover` liga as margens `env(safe-area-inset-*)`. Toda tela encostada na borda precisa delas: em cima (barra de status), embaixo (barra de navegação do Android e traço do iPhone) e dos lados (`safe-x`, celular deitado). `applyTheme` pinta a barra de status com o fundo do tema. As telas do controle usam `RemoteFrame`, que é `fixed`: sem isso o iPhone desfoca o que fica perto da barra de status.
+- `useBackButton` faz o voltar do Android fechar a janela aberta (`CloseWatcher`); toda janela que usa `useDialogBehavior` já tem isso.
+
 ## Temas e cenários
 
 - `THEME_OPTIONS` é o catálogo canônico e define a ordem e os grupos do `ThemePicker`. `themeTokens.ts` guarda as cores de cada tema.

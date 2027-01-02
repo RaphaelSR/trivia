@@ -6,6 +6,8 @@ const ControlDashboard = lazy(() => import('../../modules/control/pages/ControlD
   .then((module) => ({ default: module.ControlDashboard })))
 const ClaimPage = lazy(() => import('../../modules/auth/pages/ClaimPage')
   .then((module) => ({ default: module.ClaimPage })))
+const RemotePage = lazy(() => import('../../modules/remote/pages/RemotePage')
+  .then((module) => ({ default: module.RemotePage })))
 
 export function AppRouter() {
   return (
@@ -14,6 +16,7 @@ export function AppRouter() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/control" element={<ControlDashboard />} />
         <Route path="/claim" element={<ClaimPage />} />
+        <Route path="/remote" element={<RemotePage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </Suspense>

@@ -26,7 +26,6 @@ export function useSessionManagement(
   setTheme: (theme: ThemeMode) => void,
   loadSession: (sessionId: string) => TriviaSession | null,
   restoreSession: (session: TriviaSession) => void,
-  setGameEndNotified: (value: boolean) => void
 ) {
   const { t } = useTranslation('control')
   const { t: tCommon } = useTranslation('common')
@@ -74,7 +73,6 @@ export function useSessionManagement(
         if (!openAsNew) restoreSession(next)
         else if (!openAsNew(next)) return
       }
-      if (options.cards || options.questions || options.films) setGameEndNotified(false)
       if (options.films) storageService.remove(STORAGE_KEYS.customFilms)
       if (options.themes) setTheme(getDefaultThemeMode())
 

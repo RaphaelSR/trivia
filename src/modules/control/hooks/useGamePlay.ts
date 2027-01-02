@@ -8,9 +8,12 @@ import { findUndoTarget, undoLastMove } from '@/modules/game/domain/undo'
 import { listCheckpoints } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { playSound } from '@/shared/services/audio.service'
 import { emitThemeMoment } from '@/shared/theme/theme-moments'
+import { usePace } from '@/hooks/usePace'
 import type { MimicaScoringMode } from '@/shared/types/game'
 import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
+import { useCardDraw } from './useCardDraw'
+import { useTurnBeat } from './useTurnBeat'
 
 /** O segundo clique de um duplo clique cairia em um botão de pontos. */
 const DOUBLE_TAP_MS = 400
@@ -32,6 +35,7 @@ export function useGamePlay(gameMode: GameMode) {
     participants,
     activeTeam,
     activeParticipant,
+    nextParticipant,
     updateTileState,
     awardTile,
     voidQuestion,
@@ -39,6 +43,8 @@ export function useGamePlay(gameMode: GameMode) {
     advanceTurn,
     restoreSession,
   } = useTriviaSession()
+  const pace = usePace()
+  const { beat, startBeat, finishBeat } = useTurnBeat(pace)
 
   // Estados antes de cada jogada. Na demo é a única memória; nas partidas
   // salvas, os pontos de retorno cobrem também o que veio antes de recarregar.
@@ -56,30 +62,39 @@ export function useGamePlay(gameMode: GameMode) {
     }
   }, [session])
 
-  const undo = () => {
+  /** Falso quando não há para onde voltar. */
+  const undo = (): boolean => {
     const current = sessionRef.current
+    // Do mais recente para o mais antigo: zerar os pontos deixa dois momentos com
+    // o mesmo histórico, e só o mais novo vale.
     const target = findUndoTarget(current, [
-      ...pastRef.current,
+      ...[...pastRef.current].reverse(),
       ...(gameMode === 'demo' ? [] : listCheckpoints(current.id).map((checkpoint) => checkpoint.session)),
     ])
     dismissLastMove()
+    cancelDraw()
+    finishBeat()
     if (!target) {
       toast.info(t('undo.nothing'))
-      return
+      return false
     }
     setSelectedIds(null)
     restoreSession(undoLastMove(current, target))
     toast.success(t('undo.done'), { id: UNDONE_TOAST })
+    return true
   }
 
-  const announce = (message: string, position?: 'top-center') => toast.success(message, {
+  const [scoresVisible, setScoresVisible] = useState(true)
+  /** Com o placar escondido, o aviso confirma a jogada sem contar quem ganhou o quê. */
+  const announce = (message: string, position?: 'top-center') => toast.success(scoresVisible ? message : t('score.noted'), {
     id: LAST_MOVE_TOAST,
     duration: 7000,
     position,
-    action: { label: t('actions.undo'), onClick: undo },
+    action: { label: t('actions.undo'), onClick: () => { undo() } },
   })
 
   const openedAtRef = useRef(0)
+  const [openedFrom, setOpenedFrom] = useState<DOMRect | null>(null)
   const [selectedIds, setSelectedIds] = useState<{ tileId: string; columnId: string } | null>(null)
   const selected = useMemo(() => {
     const column = session.board.find(({ id }) => id === selectedIds?.columnId)
@@ -87,10 +102,21 @@ export function useGamePlay(gameMode: GameMode) {
     return column && tile ? { column, tile } : null
   }, [selectedIds, session.board])
 
+  const { litTileId, draw, cancelDraw } = useCardDraw(pace, (tileId) => {
+    const column = sessionRef.current.board.find(({ tiles }) => tiles.some(({ id }) => id === tileId))
+    const tile = column?.tiles.find(({ id }) => id === tileId)
+    if (column && tile?.state === 'available') openCard(tile, column)
+  })
+
   const openCard = (tile: TriviaQuestionTile, column: TriviaColumn) => {
     dismissLastMove()
+    cancelDraw()
+    finishBeat()
     openedAtRef.current = Date.now()
-    emitThemeMoment('card-open')
+    const card = [...document.querySelectorAll<HTMLElement>('[data-tile-id]')].find(({ dataset }) => dataset.tileId === tile.id)
+    const place = card?.getBoundingClientRect()
+    setOpenedFrom(pace === 'bold' ? place ?? null : null)
+    emitThemeMoment('card-open', place && { x: place.left + place.width / 2, y: place.top + place.height / 2 })
     updateTileState(tile.id, 'active')
     setSelectedIds({ tileId: tile.id, columnId: column.id })
   }
@@ -101,20 +127,21 @@ export function useGamePlay(gameMode: GameMode) {
   }
 
   const drawCard = () => {
-    const available = session.board.flatMap((column) => (
-      column.tiles.filter((tile) => tile.state === 'available').map((tile) => ({ tile, column }))
-    ))
-    const drawn = available[Math.floor(Math.random() * available.length)]
-    if (drawn) openCard(drawn.tile, drawn.column)
+    finishBeat()
+    const available = session.board.flatMap(({ tiles }) => tiles.filter(({ state }) => state === 'available').map(({ id }) => id))
+    if (available.length) draw(available)
     else toast.info(t('control:dashboard.notifications.noAvailableCards'))
   }
 
-  const score = (distributions: PointDistribution[]) => {
-    if (Date.now() - openedAtRef.current < DOUBLE_TAP_MS) return
+  /** Falso quando o toque não valeu. */
+  const score = (distributions: PointDistribution[]): boolean => {
+    if (!openedAtRef.current || Date.now() - openedAtRef.current < DOUBLE_TAP_MS) return false
     if (!selected || !activeParticipant) {
       toast.info(t('control:dashboard.notifications.noScoringContext'))
-      return
+      return false
     }
+    // Cada carta aberta pontua uma vez só.
+    openedAtRef.current = 0
     if (distributions.length === 0) {
       voidQuestion(selected.tile.id, activeParticipant.id, activeParticipant.teamId ?? activeTeam?.id ?? '')
       playSound('wrong')
@@ -132,8 +159,19 @@ export function useGamePlay(gameMode: GameMode) {
           ?? '',
       })).join(' · '))
     }
+    startBeat({
+      tileId: selected.tile.id,
+      gains: distributions.map(({ teamId, points }) => ({ teamId, points })),
+      before: {
+        participant: activeParticipant,
+        team: activeTeam,
+        next: nextParticipant,
+        scores: Object.fromEntries(orderedTeams.map(({ id, score: total }) => [id, total])),
+      },
+    })
     advanceTurn()
     setSelectedIds(null)
+    return true
   }
 
   const scoreMimica = (
@@ -143,12 +181,12 @@ export function useGamePlay(gameMode: GameMode) {
     points: number,
     turnNumber: number,
     roundNumber: number,
-  ) => {
+  ): boolean => {
     const performer = participants.find(({ id }) => id === participantId)
     const team = orderedTeams.find(({ id }) => id === performer?.teamId)
     if (!team) {
       toast.error(t('control:dashboard.notifications.noMimicaParticipant'))
-      return
+      return false
     }
     const award = (teamId: string, value: number, target?: string) =>
       awardMimicaPoints(participantId, teamId, value, turnNumber, roundNumber, mode, target)
@@ -165,7 +203,7 @@ export function useGamePlay(gameMode: GameMode) {
         break
       case 'steal': {
         const target = orderedTeams.find(({ id }) => id === targetTeamId)
-        if (!target) return
+        if (!target) return false
         award(target.id, points, target.id)
         announceMimica(t('control:dashboard.notifications.mimicaTransferred', { points: amount, team: target.name }))
         break
@@ -179,10 +217,17 @@ export function useGamePlay(gameMode: GameMode) {
         announceMimica(t('control:dashboard.notifications.mimicaVoid'))
         break
     }
+    return true
   }
 
   return {
+    scoresVisible,
+    setScoresVisible,
     selected,
+    openedFrom,
+    beat,
+    litTileId,
+    cancelDraw,
     openCard,
     closeCard,
     drawCard,

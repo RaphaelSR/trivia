@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { useTranslation } from '@/shared/i18n'
+import { PromoDialog } from '@/shared/components/PromoDialog'
 import { HELP_GROUPS, hasHelpVideo, type HelpTopic } from './help-topics'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -11,6 +12,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('help')
   const [topic, setTopic] = useState<HelpTopic | null>(null)
   const [search, setSearch] = useState('')
+  const [promo, setPromo] = useState(false)
   const lastTopicRef = useRef<HelpTopic | null>(null)
 
   // Ao voltar para a lista, o foco e a rolagem voltam ao assunto que estava aberto.
@@ -18,6 +20,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
     if (topic || !lastTopicRef.current) return
     document.getElementById(`help-${lastTopicRef.current}`)?.focus()
   }, [topic])
+
+  if (promo) return <PromoDialog onClose={() => setPromo(false)} />
 
   if (topic) {
     return (
@@ -44,8 +48,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         aria-label={t('search')}
         placeholder={t('search')}
         onChange={(event) => setSearch(event.target.value)}
-        className="field mb-4"
+        className="field mb-3"
       />
+      {words.length ? null : (
+        <Button variant="secondary" onClick={() => setPromo(true)} className="mb-4 w-full"><CirclePlay size={20} />{t('promo.open')}</Button>
+      )}
       {groups.length ? (
         <div className="grid items-start gap-x-8 gap-y-5 sm:grid-cols-2">
           {groups.map((group) => (

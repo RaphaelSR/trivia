@@ -3,6 +3,7 @@ import {
   CircleHelp,
   CircleUser,
   Disc3,
+  Flag,
   FolderOpen,
   History,
   ListOrdered,
@@ -10,6 +11,7 @@ import {
   Palette,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   Trophy,
   UsersRound,
   Volume2,
@@ -26,6 +28,7 @@ type GameMenuProps = {
   title: string
   isDemo: boolean
   accountAvailable: boolean
+  remoteAvailable?: boolean
   onClose: () => void
   onOpen: (dialog: DialogId) => void
   onExit: () => void
@@ -33,7 +36,7 @@ type GameMenuProps = {
 }
 
 /** Tudo o que não é a rodada, em quatro grupos. */
-export function GameMenu({ isOpen, title, isDemo, accountAvailable, onClose, onOpen, onExit, status }: GameMenuProps) {
+export function GameMenu({ isOpen, title, isDemo, accountAvailable, remoteAvailable = false, onClose, onOpen, onExit, status }: GameMenuProps) {
   const { t } = useTranslation(['play', 'common'])
   type Item = { icon: LucideIcon; label: string; dialog: DialogId; hidden?: boolean }
   const groups: Array<{ title: string; items: Item[] }> = [
@@ -54,7 +57,9 @@ export function GameMenu({ isOpen, title, isDemo, accountAvailable, onClose, onO
     {
       title: t('menu.game'),
       items: [
+        { icon: Smartphone, label: t('menu.remote'), dialog: 'remote', hidden: !remoteAvailable },
         { icon: Trophy, label: t('menu.scoreboard'), dialog: 'scoreboard' },
+        { icon: Flag, label: t('menu.final'), dialog: 'end' },
         { icon: FolderOpen, label: t('menu.games'), dialog: 'sessions', hidden: isDemo },
         { icon: History, label: t('menu.versions'), dialog: 'versions', hidden: isDemo },
         { icon: RotateCcw, label: t('menu.reset'), dialog: 'reset' },

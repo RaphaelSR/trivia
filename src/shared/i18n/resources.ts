@@ -5,6 +5,7 @@ import { game } from './locales/pt-BR/game'
 import { help } from './locales/pt-BR/help'
 import { landing } from './locales/pt-BR/landing'
 import { play } from './locales/pt-BR/play'
+import { remote } from './locales/pt-BR/remote'
 
 export const DEFAULT_LANGUAGE = 'pt-BR' as const
 export const SUPPORTED_LANGUAGES = [DEFAULT_LANGUAGE] as const
@@ -19,7 +20,8 @@ export const resources = {
     help,
     landing,
     play,
+    remote,
   },
 } as const
 
-export const namespaces = ['auth', 'common', 'control', 'game', 'help', 'landing', 'play'] as const
+export const namespaces = ['auth', 'common', 'control', 'game', 'help', 'landing', 'play', 'remote'] as const

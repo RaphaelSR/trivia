@@ -17,7 +17,7 @@ export function AccountDialog(props: ComponentProps<typeof AuthPanel>) {
       aria-modal="true"
       aria-label={t('account.label')}
       tabIndex={-1}
-      className="enter-fade fixed inset-0 z-50 flex items-end justify-center bg-[rgba(2,6,23,0.62)] text-ink outline-none sm:items-center sm:p-6"
+      className="enter-fade fixed inset-0 z-50 flex items-end justify-center bg-[rgba(2,6,23,0.62)] text-ink outline-none sm:items-center sm:py-6 sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) props.onClose()
       }}

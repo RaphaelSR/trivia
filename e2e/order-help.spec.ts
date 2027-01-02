@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/test'
 
@@ -61,7 +62,7 @@ test('a ordem ajustada continua depois de recarregar, jogar e desfazer', async (
   await page.goto('/')
   await page.getByRole('link', { name: 'Nova partida' }).click()
   await game.setupTeams([{ name: 'Pipoca', players: ['Ana', 'Leo'] }, { name: 'Guaraná', players: ['Bia', 'Rui'] }])
-  await page.getByRole('button', { name: /^Adicionar (?!time|jogador)/ }).first().click()
+  await game.importQuestions(path.resolve('src/__tests__/fixtures/legacy-library-export.json'))
   await game.startButton().click()
   await openEditor(page)
   await page.getByLabel('Quem joga na posição 1').selectOption({ label: 'Rui' })
@@ -112,4 +113,20 @@ test('a ajuda abre na preparação e no jogo, busca e toca o vídeo @celular', a
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0)
   const overflow = await page.getByRole('dialog').evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)
   expect(overflow).toBe(0)
+})
+
+test('o vídeo de apresentação abre na tela inicial e na Ajuda @celular', async ({ game, page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver como funciona' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Como funciona' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Fechar' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await game.openDemo()
+  await game.openMenu('Ajuda')
+  await page.getByRole('button', { name: 'Ver como funciona' }).click()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Ajuda' })).toBeVisible()
 })

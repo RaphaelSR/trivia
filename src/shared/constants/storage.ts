@@ -4,6 +4,11 @@ export const STORAGE_KEYS = {
   language: 'trivia-language',
   themeMode: 'trivia-theme-mode',
   soundSettings: 'trivia-sound-settings',
+  pace: 'trivia-pace',
+  remoteRoom: 'trivia-remote-room',
+  /** No celular: a última partida controlada, para voltar depois que o app fecha. */
+  lastRemoteRoom: 'trivia-last-remote-room',
+  mimicaWords: 'trivia-mimica-words',
   onboardingSeen: 'trivia-onboarding-seen',
   customFilms: 'trivia-custom-films',
   rouletteHistory: 'trivia-roulette-history',

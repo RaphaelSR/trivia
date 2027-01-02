@@ -1152,4 +1152,6 @@ export function applyTheme(mode: ThemeMode) {
   })
   root.dataset.theme = mode
   root.style.colorScheme = colorSchemeOf(mode)
+  // A barra de status do celular acompanha o fundo do tema.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tokens['--color-surface'])
 }

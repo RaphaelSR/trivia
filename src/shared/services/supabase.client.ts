@@ -65,3 +65,10 @@ export function getSupabaseRestConfig(): { restUrl: string; anonKey: string } | 
   const anonKey = readViteEnv('VITE_SUPABASE_ANON_KEY') as string
   return { restUrl: `${url}/rest/v1`, anonKey }
 }
+
+/** Endereço do Realtime + anon key, para o canal anônimo do controle pelo celular. */
+export function getSupabaseRealtimeConfig(): { url: string; anonKey: string } | null {
+  if (!isSupabaseConfigured()) return null
+  const url = (readViteEnv('VITE_SUPABASE_URL') as string).trim().replace(/\/+$/, '')
+  return { url: `${url}/realtime/v1`, anonKey: (readViteEnv('VITE_SUPABASE_ANON_KEY') as string).trim() }
+}

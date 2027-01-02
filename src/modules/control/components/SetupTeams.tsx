@@ -17,20 +17,19 @@ export function SetupTeams({ management }: SetupTeamsProps) {
 
   return (
     <section aria-label={t('setup.teams')}>
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="mr-auto text-2xl font-bold">{t('setup.teams')}</h2>
-        <Button variant="ghost" size="sm" onClick={() => setDrawing(true)}>
-          <Shuffle size={16} />{t('setup.drawTeams')}
-        </Button>
-      </div>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {teamDrafts.map((team, index) => (
           <SetupTeam key={team.id} team={team} number={index + 1} management={management} />
         ))}
       </ul>
-      <Button variant="outline" className="mt-3 w-full" onClick={management.addTeam}>
-        <Plus size={18} />{t('setup.addTeam')}
-      </Button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" className="flex-1" onClick={management.addTeam}>
+          <Plus size={18} />{t('setup.addTeam')}
+        </Button>
+        <Button variant="outline" className="flex-1" onClick={() => setDrawing(true)}>
+          <Shuffle size={18} />{t('setup.drawTeams')}
+        </Button>
+      </div>
       <TeamRandomizerModal
         isOpen={drawing}
         onClose={() => setDrawing(false)}

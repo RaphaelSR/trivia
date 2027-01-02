@@ -16,6 +16,7 @@ export type AskConfirmation = (config: {
   title: string
   description: string
   confirmLabel?: string
+  cancelLabel?: string
   onConfirm: () => void
   variant?: 'danger' | 'warning' | 'info'
 }) => void
@@ -36,7 +37,7 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
     if (gameMode !== 'demo') saveCheckpoint(releaseActiveTiles(session), label)
   }
 
-  const addFilm = () => addFilmColumn(t('dashboard.question.newFilm'))
+  const addFilm = (name?: string) => addFilmColumn(name ?? t('dashboard.question.newFilm'))
 
   const removeFilm = (columnId: string, film: string) => {
     const remove = () => {
@@ -56,11 +57,15 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
     })
   }
 
-  const addQuestion = (columnId: string) => addQuestionTile(columnId, {
-    points: 10,
-    question: t('dashboard.question.newQuestion'),
-    answer: '',
-  })
+  /** A pergunta nova vale dez pontos a mais que a maior do filme. */
+  const addQuestion = (columnId: string) => {
+    const tiles = session.board.find(({ id }) => id === columnId)?.tiles ?? []
+    addQuestionTile(columnId, {
+      points: Math.max(0, ...tiles.map(({ points }) => points)) + 10,
+      question: t('dashboard.question.newQuestion'),
+      answer: '',
+    })
+  }
 
   const removeQuestion = (columnId: string, tileId: string) => {
     const film = session.board.find(({ id }) => id === columnId)?.film ?? ''
@@ -76,7 +81,7 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
   }
 
   /** Filme com o mesmo nome é atualizado; só nomes novos viram colunas novas. */
-  const importFilms = (films: ImportedFilm[], { silent = false } = {}) => {
+  const importFilms = (films: ImportedFilm[]) => {
     if (session.board.length > 0) remember(t('dashboard.checkpoints.beforeImport'))
     const plan = planImport(session.board, films)
     plan.updates.forEach(({ columnId, tiles }) => replaceColumnTiles(columnId, tiles))
@@ -84,7 +89,6 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
       const columnId = addFilmColumn(film)
       tiles.forEach(({ points, question, answer }) => addQuestionTile(columnId, { points, question, answer }))
     })
-    if (silent) return
     const parts = [
       ...(plan.additions.length ? [t('dashboard.import.added', { count: plan.additions.length })] : []),
       ...(plan.updates.length ? [t('dashboard.import.updated', { count: plan.updates.length })] : []),

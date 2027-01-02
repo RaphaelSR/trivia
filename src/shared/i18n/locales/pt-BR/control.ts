@@ -61,6 +61,8 @@ export const control = {
     test: 'Testar',
     motion: 'Movimento do cenário',
     motionModes: { full: 'Vivo', ambient: 'Suave', still: 'Parado' },
+    pace: 'Ritmo da rodada',
+    paces: { off: 'Como antes', soft: 'Discreto', bold: 'Expressivo' },
     fineTune: 'Escolher cada som',
     theme: 'Volume do tema',
     ambience:'Som ambiente',
