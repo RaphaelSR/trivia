@@ -4,6 +4,7 @@ describe('protocolo do controle pelo celular', () => {
   it.each([
     { type: 'draw' },
     { type: 'open', tileId: 'a' },
+    { type: 'bonus', tileId: 'a', active: false },
     { type: 'score', tileId: 'a', distributions: [] },
     { type: 'score', tileId: 'a', distributions: [{ teamId: 't', points: 10 }] },
     { type: 'undo' },
@@ -16,6 +17,7 @@ describe('protocolo do controle pelo celular', () => {
     'draw',
     { type: 'reset' },
     { type: 'open' },
+    { type: 'bonus', tileId: 'a' },
     { type: 'score', tileId: 'a', distributions: [{ teamId: 't', points: -5 }] },
     { type: 'score', tileId: 'a', distributions: [{ teamId: 't', points: Infinity }] },
     { type: 'score', tileId: 'a', distributions: [{ teamId: 't', points: 1.5 }] },
@@ -54,6 +56,7 @@ describe('protocolo do controle pelo celular', () => {
   it('aceita um retrato inteiro, mesmo com um tema que este celular não conhece', () => {
     expect(read(picture)).toMatchObject({ state: picture })
     expect(read({ ...picture, theme: 'tema-do-futuro' })).not.toBeNull()
+    expect(read({ ...picture, question: { ...picture.question, bonus: { points: 5, active: true } } })).not.toBeNull()
   })
 
   it.each([
@@ -64,6 +67,7 @@ describe('protocolo do controle pelo celular', () => {
     ['com time que não é time', { teams: ['t'] }],
     ['com pessoa sem nome', { participants: [{ id: 'p' }] }],
     ['com relógio quebrado', { timer: { seconds: 'dez', running: true } }],
+    ['com bônus torto', { question: { ...picture.question, bonus: { points: 'dez', active: true } } }],
     ['com pergunta pela metade', { question: { tileId: 'a' } }],
     ['com mímica pela metade', { mimica: { points: 10 } }],
   ])('recusa um retrato %s', (_, change) => {

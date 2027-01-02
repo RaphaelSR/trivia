@@ -6,7 +6,7 @@ const team = (id: string, name: string, order: number): TriviaTeam => (
   { id, name, color: '#818cf8', order, score: 0, members: [] }
 )
 
-function setup() {
+function setup(bonus?: number) {
   const onScore = jest.fn()
   render(
     <ScoringControls
@@ -15,6 +15,7 @@ function setup() {
       activeTeamId="t2"
       activeParticipantId="p1"
       basePoints={15}
+      bonus={bonus}
       onScore={onScore}
     />,
   )
@@ -31,6 +32,14 @@ it.each([
   const { onScore, press } = setup()
   press(name)
   expect(onScore.mock.calls).toEqual([[distributions]])
+})
+
+it('bônus do sorteio soma só em Acertou', () => {
+  const { onScore, press } = setup(10)
+  press(/^Acertou/)
+  press(/^Parcial/)
+  press(/^Errou/)
+  expect(onScore.mock.calls.map(([distributions]) => distributions[0].points)).toEqual([25, 8, 8])
 })
 
 it('dividir pontos: metade para os outros times', () => {

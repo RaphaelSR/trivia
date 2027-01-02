@@ -2,13 +2,14 @@ import { ArrowLeft, Eye } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/Button'
+import { DrawBonusChip } from '@/components/ui/DrawBonusChip'
 import { useDialogBehavior } from '@/components/ui/useDialogBehavior'
 import type { TriviaColumn, TriviaParticipant, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
 import { useStagePart } from '@/modules/remote/application/stage'
 import { readableOn } from '@/shared/theme/color'
 import { filmColor } from '@/shared/theme/interface-tokens'
 import { useTranslation } from '@/shared/i18n'
-import type { PointDistribution } from '../types/control.types'
+import type { CardBonus, PointDistribution } from '../types/control.types'
 import { QuestionTimer } from './QuestionTimer'
 import { ScoringControls } from './ScoringControls'
 
@@ -21,6 +22,9 @@ type QuestionDialogProps = {
   activeTeam: TriviaTeam | null
   activeParticipant: TriviaParticipant | null
   timerSeconds: number
+  /** Presente só em carta sorteada, quando a partida tem bônus. */
+  bonus?: CardBonus | null
+  onBonusChange?: (active: boolean) => void
   /** Lugar da carta no quadro, de onde a pergunta cresce. */
   openedFrom?: DOMRect | null
   onTimeEdit: (seconds: number) => void
@@ -48,6 +52,8 @@ export function QuestionDialog({
   activeTeam,
   activeParticipant,
   timerSeconds,
+  bonus = null,
+  onBonusChange = () => undefined,
   openedFrom = null,
   onTimeEdit,
   onScore,
@@ -86,6 +92,7 @@ export function QuestionDialog({
           <ArrowLeft size={24} />
         </button>
         <p className="display-font min-w-0 flex-1 truncate text-lg font-bold sm:text-2xl">{column.film}</p>
+        {bonus ? <DrawBonusChip {...bonus} onChange={onBonusChange} /> : null}
         <p className="display-font shrink-0 pr-2 text-lg font-bold tabular-nums sm:text-3xl">{t('question.points', { count: tile.points })}</p>
       </header>
 
@@ -139,6 +146,7 @@ export function QuestionDialog({
           activeTeamId={activeTeam?.id ?? null}
           activeParticipantId={activeParticipant?.id ?? null}
           basePoints={tile.points}
+          bonus={bonus?.active ? bonus.points : 0}
           onScore={onScore}
         />
       </div>

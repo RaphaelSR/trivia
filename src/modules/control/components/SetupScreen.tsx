@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, CircleHelp, Play } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleHelp, Play, ScrollText } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { countTotalTiles } from '@/modules/game/domain/board.utils'
 import { useTranslation } from '@/shared/i18n'
 import type { useTeamManagement } from '../hooks/useTeamManagement'
+import { DrawBonusField } from './DrawBonusField'
 import { SetupFilms, type SetupFilmActions } from './SetupFilms'
 import { SetupTeams } from './SetupTeams'
 
@@ -17,13 +18,16 @@ type SetupScreenProps = {
   initialStep: SetupStep
   management: ReturnType<typeof useTeamManagement>
   films: SetupFilmActions
+  drawBonus: number
+  onDrawBonusChange: (points: number) => void
+  onRules: () => void
   onStart: (pin: string) => void
   onExit: () => void
   onHelp: () => void
 }
 
 /** Primeiro os times, depois os filmes. Perguntas podem ficar para durante a partida. */
-export function SetupScreen({ title, onTitleChange, initialStep, management, films, onStart, onExit, onHelp }: SetupScreenProps) {
+export function SetupScreen({ title, onTitleChange, initialStep, management, films, drawBonus, onDrawBonusChange, onRules, onStart, onExit, onHelp }: SetupScreenProps) {
   const { t } = useTranslation(['play', 'common'])
   const [pin, setPin] = useState('')
   const [step, setStep] = useState<SetupStep>(initialStep)
@@ -72,6 +76,17 @@ export function SetupScreen({ title, onTitleChange, initialStep, management, fil
           {step === 'teams' ? <SetupTeams management={management} /> : (
             <>
               <SetupFilms {...films} />
+              <section aria-labelledby="setup-rules" className="mt-6">
+                <h3 id="setup-rules" className="mb-2 font-semibold text-soft">{t('setup.rules')}</h3>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-panel px-4 py-3">
+                  <div className="min-w-[13rem] flex-1">
+                    <p className="font-semibold">{t('bonus.title')}</p>
+                    <p className="text-sm text-soft">{t('bonus.hint')}</p>
+                  </div>
+                  <DrawBonusField value={drawBonus} onChange={onDrawBonusChange} />
+                </div>
+                <Button variant="outline" className="mt-2" onClick={onRules}><ScrollText size={18} />{t('setup.showRules')}</Button>
+              </section>
               {/* Com PIN valendo, trocar por outro sem saber o atual abriria as respostas. */}
               {films.locked ? null : <details className="mt-6">
                 <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-soft hover:text-ink">{t('setup.protect')}</summary>
@@ -102,7 +117,7 @@ export function SetupScreen({ title, onTitleChange, initialStep, management, fil
         ) : (
           <>
             <Button variant="ghost" size="lg" aria-label={t('setup.backToTeams')} onClick={() => setStep('teams')}><ArrowLeft size={20} />{t('setup.teams')}</Button>
-            <Button size="lg" className="max-sm:flex-1" disabled={missing !== null} onClick={() => onStart(pin)}>
+            <Button size="lg" className="whitespace-nowrap max-sm:flex-1 max-sm:px-3" disabled={missing !== null} onClick={() => onStart(pin)}>
               <Play size={20} />{t('setup.start')}
             </Button>
           </>

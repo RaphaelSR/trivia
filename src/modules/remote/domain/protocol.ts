@@ -1,4 +1,4 @@
-import type { PointDistribution } from '@/modules/control/types/control.types'
+import type { CardBonus, PointDistribution } from '@/modules/control/types/control.types'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 import { getDefaultThemeMode, THEME_MODES } from '@/shared/constants/theme'
 import type { MimicaScoringMode, ThemeMode, TileState } from '@/shared/types/game'
@@ -32,7 +32,14 @@ export type RemoteState = {
   moves: number
   /** Quantas mímicas já foram pontuadas: é o que faz a lista secreta andar. */
   plays: number
-  question: { tileId: string; text: string; answer: string; answerVisible: boolean } | null
+  question: {
+    tileId: string
+    text: string
+    answer: string
+    answerVisible: boolean
+    /** Ausente em carta escolhida e em notebook com versão antiga. */
+    bonus?: CardBonus
+  } | null
   timer: RemoteTimer | null
   mimica: {
     participantId: string
@@ -47,6 +54,7 @@ export type RemoteCommand =
   | { type: 'open'; tileId: string }
   | { type: 'close'; tileId: string }
   | { type: 'answer'; tileId: string; visible: boolean }
+  | { type: 'bonus'; tileId: string; active: boolean }
   | { type: 'score'; tileId: string; distributions: PointDistribution[] }
   | { type: 'timer'; action: 'start' | 'pause' | 'reset' }
   | { type: 'undo' }
@@ -94,6 +102,8 @@ export function isRemoteCommand(value: unknown): value is RemoteCommand {
       return isText(value.tileId)
     case 'answer':
       return isText(value.tileId) && typeof value.visible === 'boolean'
+    case 'bonus':
+      return isText(value.tileId) && typeof value.active === 'boolean'
     case 'score':
       return isText(value.tileId)
         && Array.isArray(value.distributions)
@@ -137,7 +147,8 @@ function isRemoteState(value: unknown): value is RemoteState {
     && isCount(value.moves)
     && isCount(value.plays)
     && (question === null || (isFields(question) && isString(question.tileId) && isString(question.text)
-      && isString(question.answer) && typeof question.answerVisible === 'boolean'))
+      && isString(question.answer) && typeof question.answerVisible === 'boolean'
+      && (question.bonus === undefined || (isFields(question.bonus) && isPoints(question.bonus.points) && typeof question.bonus.active === 'boolean'))))
     && (timer === null || (isFields(timer) && isCount(timer.seconds) && typeof timer.running === 'boolean'))
     && (mimica === null || (isFields(mimica) && isString(mimica.participantId) && isIdOrNull(mimica.teamId)
       && isIdOrNull(mimica.nextParticipantId) && isCount(mimica.points)))

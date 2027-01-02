@@ -8,12 +8,17 @@ for (const pace of ['soft', 'bold'] as const) {
     })
 
     test('conta os pontos antes de passar a vez @celular', async ({ game, page }) => {
+      // Relógio na mão: em máquina lenta, o instante entre os pontos e a vez passaria sem ser visto.
+      await page.clock.install()
       await game.openDemo()
       const first = await game.activePlayer()
       const points = await game.openCard()
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
       await game.applyOutcome('Errou')
+      await page.clock.runFor(pace === 'bold' ? 700 : 100)
       await expect(page.getByTestId('score-gain')).toHaveCount(2)
       expect(await game.activePlayer()).toBe(first)
+      await page.clock.runFor(2_000)
       await expect(page.getByTestId('active-player')).not.toHaveText(first)
       await expect(page.getByTestId('score-gain')).toHaveCount(0)
       expect(await game.score('Darth Aperol')).toBe(Math.round(points / 2))

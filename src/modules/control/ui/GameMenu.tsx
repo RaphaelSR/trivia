@@ -10,6 +10,7 @@ import {
   LogOut,
   Palette,
   RotateCcw,
+  ScrollText,
   ShieldCheck,
   Smartphone,
   Trophy,
@@ -57,6 +58,7 @@ export function GameMenu({ isOpen, title, isDemo, accountAvailable, remoteAvaila
     {
       title: t('menu.game'),
       items: [
+        { icon: ScrollText, label: t('menu.rules'), dialog: 'rules' },
         { icon: Smartphone, label: t('menu.remote'), dialog: 'remote', hidden: !remoteAvailable },
         { icon: Trophy, label: t('menu.scoreboard'), dialog: 'scoreboard' },
         { icon: Flag, label: t('menu.final'), dialog: 'end' },

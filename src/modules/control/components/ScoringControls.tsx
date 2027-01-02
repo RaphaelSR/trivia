@@ -12,6 +12,8 @@ type ScoringControlsProps = {
   activeTeamId: string | null
   activeParticipantId: string | null
   basePoints: number
+  /** Só para quem acerta: parcial, erro e divisão seguem o valor da carta. */
+  bonus?: number
   /** Lista vazia anula a pergunta. */
   onScore: (distributions: PointDistribution[]) => void
 }
@@ -23,10 +25,12 @@ export function ScoringControls({
   activeTeamId,
   activeParticipantId,
   basePoints,
+  bonus = 0,
   onScore,
 }: ScoringControlsProps) {
   const { t } = useTranslation('play')
   const [dividing, setDividing] = useState(false)
+  const full = basePoints + bonus
   const half = Math.round(basePoints / 2)
   const others = teams.filter((team) => team.id !== activeTeamId)
   const toActive = (points: number): PointDistribution[] => activeTeamId
@@ -47,7 +51,7 @@ export function ScoringControls({
   }
 
   const outcomes: Array<{ id: string; icon: LucideIcon; hint: string; tone: string; onClick: () => void }> = [
-    { id: 'full', icon: Check, hint: t('outcome.plus', { points: basePoints }), tone: 'bg-good text-on-good hover:bg-good/90', onClick: () => onScore(toActive(basePoints)) },
+    { id: 'full', icon: Check, hint: t('outcome.plus', { points: full }), tone: 'bg-good text-on-good hover:bg-good/90', onClick: () => onScore(toActive(full)) },
     { id: 'half', icon: Percent, hint: t('outcome.plus', { points: half }), tone: 'bg-good/15 text-ink hover:bg-good/25', onClick: () => onScore(toActive(half)) },
     // Sem outro time não há quem receba: resta anular.
     ...(others.length ? [{ id: 'missed', icon: X, hint: t('outcome.others', { points: half }), tone: 'bg-bad/15 text-ink hover:bg-bad/25', onClick: () => onScore(others.map(({ id }) => ({ teamId: id, points: half }))) }] : []),

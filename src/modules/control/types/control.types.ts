@@ -22,6 +22,9 @@ export type PointDistribution = {
   points: number
 }
 
+/** O bônus do sorteio na carta aberta; quem conduz pode tirar. */
+export type CardBonus = { points: number; active: boolean }
+
 /** Janela aberta no painel. Só uma por vez. */
 export type DialogId =
   | 'menu'
@@ -39,6 +42,7 @@ export type DialogId =
   | 'sounds'
   | 'account'
   | 'help'
+  | 'rules'
   | 'mimica'
   | 'remote'
   | 'end'
