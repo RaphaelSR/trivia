@@ -126,7 +126,12 @@
 - `demo` usa PIN padrão fixo.
 - A partida completa pode sobrescrever o PIN pelo repositório correspondente.
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
-- Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
+- Abrir um arquivo com um filme que já está no quadro troca as perguntas ainda não jogadas dele. Colar texto soma: nada some, e uma pergunta repetida só tem a resposta e os pontos atualizados. Cartas já jogadas nunca são reabertas nem removidas pela importação.
+
+### Ideias com IA
+- O Trivia não conversa com nenhuma IA. Ele monta um pedido, a pessoa leva à IA que já usa e cola a resposta em `Colar texto`.
+- O que volta é tratado como texto comum: nada é executado, e só vira pergunta o que estiver no formato de filme, nível, pergunta e resposta.
+- Antes de ir ao quadro, toda pergunta colada pode ser lida e desmarcada. `Conferir na Wikipédia` só abre uma busca: o jogo não afirma que a resposta está certa.
 
 ## Controle pelo celular
 - É opcional e vale em qualquer estilo de partida, inclusive `Demo`, somente depois que alguém abre Menu, `Controlar pelo celular`. Sem isso, nenhuma conexão é aberta.

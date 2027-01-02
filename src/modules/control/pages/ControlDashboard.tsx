@@ -552,7 +552,7 @@ export function ControlDashboard() {
           />
         ) : null}
         {dialog === 'import' ? (
-          <QuestionImportModal isOpen onClose={closeDialog} onImport={library.importFilms} />
+          <QuestionImportModal isOpen boardFilms={session.board.map(({ film }) => film)} onClose={closeDialog} onImport={(films) => library.importFilms(films, { append: true })} />
         ) : null}
         {dialog === 'roulette' ? (
           <FilmRoulette isOpen onClose={closeDialog} teams={orderedTeams} participants={participants} />

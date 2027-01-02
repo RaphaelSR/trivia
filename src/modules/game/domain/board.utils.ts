@@ -86,3 +86,6 @@ export function dedupeTileIds<T extends { board: TriviaColumn[] }>(session: T): 
 
   return changed ? { ...session, board } : session
 }
+
+/** A mesma pergunta, sem olhar caixa nem espaços. */
+export const questionKey = (question: string) => question.trim().toLowerCase().replace(/\s+/g, ' ')
