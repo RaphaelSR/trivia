@@ -106,6 +106,9 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: foto da conta no cabeçalho e na landing, com fallback por iniciais
 
 ## Controle e ritmo da rodada
+- `ativo`: cartas em dobro, secretas, de zero a cinco por partida
+- `ativo`: aposta final com carta do quadro ou pergunta em voz alta
+- `ativo`: indicação do Joguntô como outros jogos, no início e no placar final
 - `ativo`: controle da partida pelo celular de quem conduz, por QR, sem conta
 - `ativo`: lista secreta de mímica guardada só no celular
 - `ativo`: turma no celular, sem conta, para avaliar as perguntas; nota de quem conduziu e pergunta favorita no placar final

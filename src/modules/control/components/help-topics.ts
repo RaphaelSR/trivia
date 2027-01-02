@@ -5,7 +5,7 @@ type HelpGroup = keyof typeof help.groups
 
 export const HELP_GROUPS: ReadonlyArray<{ id: HelpGroup; topics: readonly HelpTopic[] }> = [
   { id: 'prepare', topics: ['setup', 'drawTeams', 'questions', 'ideas', 'pin', 'install'] },
-  { id: 'play', topics: ['question', 'score', 'rules', 'split', 'mimica', 'remote', 'audience', 'scoreboard', 'roulette'] },
+  { id: 'play', topics: ['question', 'score', 'rules', 'double', 'bet', 'split', 'mimica', 'remote', 'audience', 'scoreboard', 'roulette'] },
   { id: 'order', topics: ['orderHow', 'orderEdit', 'playerLeft', 'playerJoined'] },
   { id: 'fix', topics: ['undo', 'versions', 'reset'] },
   { id: 'save', topics: ['saved', 'account', 'invite'] },

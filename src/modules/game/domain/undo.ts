@@ -1,3 +1,4 @@
+import { dropSpokenBets } from './final-bet'
 import type { GameEvent, TriviaSession } from '../../trivia/types'
 
 const logOf = (session: TriviaSession): GameEvent[] => session.eventLog ?? []
@@ -38,7 +39,7 @@ export function undoLastMove(current: TriviaSession, before: TriviaSession): Tri
 
   return {
     ...current,
-    board: current.board.map((column) => ({
+    board: dropSpokenBets(current.board, before.board).map((column) => ({
       ...column,
       tiles: column.tiles.map((tile) => {
         const past = tiles.get(tile.id)

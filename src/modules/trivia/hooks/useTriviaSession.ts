@@ -24,7 +24,8 @@ export function useTriviaSession() {
     awardMimicaPoints,
     restoreSession,
     updateSessionInfo,
-    rateQuestion
+    rateQuestion,
+    playFinalBet
   } = useTriviaSessionContext();
 
   return {
@@ -51,6 +52,7 @@ export function useTriviaSession() {
     awardMimicaPoints,
     restoreSession,
     updateSessionInfo,
-    rateQuestion
+    rateQuestion,
+    playFinalBet
   };
 }

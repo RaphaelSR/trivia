@@ -128,6 +128,21 @@
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
 - Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
 
+### Cartas em dobro
+- É opcional e começa em zero. Quem conduz escolhe de 1 a 5 cartas na preparação ou em `Regras do jogo`.
+- O jogo sorteia quais são e não as marca no quadro, no celular de controle nem no arquivo da partida. Só se descobre ao abrir. Recarregar não muda quais são; jogar de novo muda.
+- Só `Acertou` leva o dobro. Parcial, erro e divisão seguem o valor da carta. Se a carta também foi sorteada, os dois valores somam.
+- Com a pergunta aberta, um toque tira ou devolve o valor a mais daquela carta.
+
+### Aposta final
+- É opcional, fica no menu e não faz parte da vez: todos os times jogam uma pergunta juntos, e a ordem das jogadas não muda.
+- Entra a carta disponível mais valiosa do filme escolhido ou uma `Pergunta em voz alta`, que não precisa estar no quadro.
+- Cada time aposta até os pontos que tem. Quem tem menos de 10 pode apostar 10. Time sem aposta não participa.
+- Acertou, soma a aposta. Errou, perde a aposta, sem ficar abaixo de zero. Os pontos são do time inteiro, não de uma pessoa.
+- É uma jogada só: `Desfazer` devolve os pontos de todos e a carta. A pergunta em voz alta fica no histórico da partida e sai ao desfazer ou jogar de novo.
+- O valor da carta e as cartas em dobro não contam na aposta.
+- Enquanto a aposta está aberta, o controle pelo celular espera.
+
 ### Ideias com IA
 - O Trivia não conversa com nenhuma IA. Ele monta um pedido, a pessoa leva à IA que já usa e cola a resposta em `Colar texto`.
 - O que volta é tratado como texto comum: nada é executado, e só vira pergunta o que estiver no formato de filme, nível, pergunta e resposta.

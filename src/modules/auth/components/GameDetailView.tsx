@@ -317,7 +317,7 @@ function TimelineRow({ entry, locale }: { entry: TimelineEntry; locale: string }
         </span>
       </span>
       <span className="shrink-0 text-sm font-semibold">
-        {entry.voided ? t('gameDetail.voided') : `+${t('gameDetail.pointsShort', { points: entry.points })}`}
+        {entry.voided ? t('gameDetail.voided') : `${entry.points < 0 ? '' : '+'}${t('gameDetail.pointsShort', { points: entry.points })}`}
       </span>
     </li>
   )

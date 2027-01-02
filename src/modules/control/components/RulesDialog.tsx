@@ -1,16 +1,22 @@
-import { Ban, Check, Dices, Flag, ListChecks, Percent, Theater, UsersRound, X, type LucideIcon } from 'lucide-react'
+import { Ban, Check, Dices, Coins, Flag, ListChecks, Percent, Sparkles, Theater, UsersRound, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { useTranslation } from '@/shared/i18n'
-import { DrawBonusField } from './DrawBonusField'
+import { DoubleCardsField, DrawBonusField } from './StepperField'
 
-type RulesDialogProps = { drawBonus: number; onDrawBonusChange: (points: number) => void; onClose: () => void }
+type RulesDialogProps = {
+  drawBonus: number
+  onDrawBonusChange: (points: number) => void
+  doubleCards: number
+  onDoubleCardsChange: (count: number) => void
+  onClose: () => void
+}
 
 /** Carta usada nos exemplos de pontos. */
 const EXAMPLE = 20
 
 /** As regras desta partida, para o grupo ler na TV antes de jogar ou tirar uma dúvida. */
-export function RulesDialog({ drawBonus, onDrawBonusChange, onClose }: RulesDialogProps) {
+export function RulesDialog({ drawBonus, onDrawBonusChange, doubleCards, onDoubleCardsChange, onClose }: RulesDialogProps) {
   const { t } = useTranslation('play')
   const outcomes: Array<{ icon: LucideIcon; label: string; points: string; tone: string }> = [
     { icon: Check, label: t('outcome.full'), points: t('outcome.plus', { points: EXAMPLE }), tone: 'bg-good text-on-good' },
@@ -40,7 +46,14 @@ export function RulesDialog({ drawBonus, onDrawBonusChange, onClose }: RulesDial
             <DrawBonusField value={drawBonus} onChange={onDrawBonusChange} />
           </div>
         </Rule>
+        <Rule icon={Sparkles} title={t('double.title')}>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="min-w-[16rem] flex-1">{doubleCards ? t('double.rule', { count: doubleCards }) : t('double.ruleOff')}</p>
+            <DoubleCardsField value={doubleCards} onChange={onDoubleCardsChange} />
+          </div>
+        </Rule>
         <Rule icon={Theater} title={t('rules.mimica')}>{t('rules.mimicaText')}</Rule>
+        <Rule icon={Coins} title={t('bet.title')}>{t('bet.rule')}</Rule>
         <Rule icon={Flag} title={t('rules.end')}>{t('rules.endText')}</Rule>
       </ul>
     </Modal>

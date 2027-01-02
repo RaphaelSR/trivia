@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useGameMode } from '../../../hooks/useGameMode'
 import { useBoardOperations } from '../../game/application/useBoardOperations'
+import { applyFinalBet, type FinalBet } from '../../game/domain/final-bet'
 import { addRating } from '../../game/domain/question-ratings'
 import { restorePersistedSession } from '../../game/domain/session'
 import { useScoreOperations } from '../../game/application/useScoreOperations'
@@ -58,12 +59,16 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
   const { user } = useAuth()
   useGameHistorySync({ session, gameMode, user })
 
-  const updateSessionInfo = useCallback((updates: Partial<Pick<TriviaSession, 'title' | 'scheduledAt' | 'drawBonus'>>) => {
+  const updateSessionInfo = useCallback((updates: Partial<Pick<TriviaSession, 'title' | 'scheduledAt' | 'drawBonus' | 'doubleCards'>>) => {
     setSession((prev) => ({ ...prev, ...updates }))
   }, [])
 
   const rateQuestion = useCallback((rating: QuestionRating) => {
     setSession((prev) => addRating(prev, rating))
+  }, [])
+
+  const playFinalBet = useCallback((bet: FinalBet) => {
+    setSession((prev) => applyFinalBet(prev, bet))
   }, [])
 
   const restoreSession = useCallback((sessionToRestore: TriviaSession) => {
@@ -98,6 +103,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     restoreSession,
     updateSessionInfo,
     rateQuestion,
+    playFinalBet,
   }), [
     session,
     teams,
@@ -122,6 +128,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     restoreSession,
     updateSessionInfo,
     rateQuestion,
+    playFinalBet,
   ])
 
   return <TriviaSessionContext.Provider value={value}>{children}</TriviaSessionContext.Provider>

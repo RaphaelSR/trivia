@@ -6,6 +6,7 @@ import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/c
 import type { HostGrade } from '@/modules/game/domain/question-ratings'
 import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import { OtherGamesLink } from '@/shared/components/OtherGamesLink'
 import { useTranslation } from '@/shared/i18n'
 import { readableOn } from '@/shared/theme/color'
 import { emitThemeMoment } from '@/shared/theme/theme-moments'
@@ -67,6 +68,7 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, ho
       placement="full"
       footer={(
         <>
+          <OtherGamesLink className="sm:mr-auto" />
           {sessionClientId && onPrepareInvite ? (
             <Button variant="outline" onClick={() => setInviting(true)}><QrCode size={18} />{t('end.invite')}</Button>
           ) : null}

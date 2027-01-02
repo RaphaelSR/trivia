@@ -1,4 +1,6 @@
 import type { TriviaSession } from '../../trivia/types'
+import { createId } from '@/shared/utils/id'
+import { dropSpokenBets } from './final-bet'
 import { rebuildSessionTurnState } from './session'
 
 export type SessionResetOptions = {
@@ -19,7 +21,7 @@ export function resetSession(session: TriviaSession, options: SessionResetOption
     next = {
       ...next,
       teams: next.teams.map((team) => ({ ...team, score: 0 })),
-      board: next.board.map((column) => ({
+      board: (options.cards ? dropSpokenBets(next.board) : next.board).map((column) => ({
         ...column,
         tiles: column.tiles.map((tile) => ({
           ...tile,
@@ -30,6 +32,8 @@ export function resetSession(session: TriviaSession, options: SessionResetOption
       mimicaScores: [],
       eventLog: [],
       ratings: [],
+      // Quem jogou a partida anterior já sabe quais cartas valiam o dobro.
+      ...(next.doubleCards ? { doubleSeed: createId('seed') } : {}),
     }
   }
 
