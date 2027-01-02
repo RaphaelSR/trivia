@@ -1,4 +1,5 @@
 import { getDoubleCards, isDoubleCard } from '@/modules/game/domain/double-cards'
+import { applyFinalBet } from '@/modules/game/domain/final-bet'
 import { resetSession } from '@/modules/game/domain/session-reset'
 import { createLocalSession } from '@/modules/trivia/utils/createLocalSession'
 import type { TriviaSession } from '@/modules/trivia/types'
@@ -27,6 +28,14 @@ it('partidas diferentes escondem em cartas diferentes, espalhadas pelo quadro', 
   // 600 sorteios em 15 cartas: 40 em média para cada.
   expect(Math.min(...hits.values())).toBeGreaterThan(15)
   expect(Math.max(...hits.values())).toBeLessThan(75)
+})
+
+it('uma aposta em voz alta no meio da partida não toma o lugar de uma carta em dobro', () => {
+  for (let index = 0; index < 100; index += 1) {
+    const session = { ...base, id: `partida-${index}`, doubleCards: 3 }
+    const after = applyFinalBet(session, { card: { film: 'Aposta final', question: 'x', answer: 'y' }, bets: [] })
+    expect(doubles(after)).toEqual(doubles(session))
+  }
 })
 
 it('jogar de novo troca as cartas', () => {

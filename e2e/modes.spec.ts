@@ -37,6 +37,8 @@ test('aposta final com carta do quadro: limites, resultado, desfazer @celular', 
   const bet = page.getByRole('dialog', { name: 'Aposta final' })
   await bet.getByRole('button').filter({ hasNotText: /voz alta/ }).nth(1).click()
   await expect(bet.getByTestId('bet-question')).toHaveCount(0)
+  // O foco acompanha o passo: o próximo Tab continua dentro da aposta.
+  await expect.poll(() => bet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
   const [first, second] = await bet.getByRole('spinbutton').all()
   await bet.getByRole('button', { name: /Apostar tudo/ }).first().click()
   await expect(first).toHaveValue(String(Math.max(won, 10)))

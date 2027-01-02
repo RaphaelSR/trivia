@@ -1,9 +1,10 @@
 import { Check, Eye, Megaphone, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal'
 import { Modal } from '@/components/ui/Modal'
 import { betResult, maxBet, pickBetCard, SMALL_BET, type FinalBet } from '@/modules/game/domain/final-bet'
+import { holdHistory } from '@/modules/game/infrastructure/history-gate'
 import type { TriviaColumn, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
 import { readableOn } from '@/shared/theme/color'
@@ -12,6 +13,8 @@ import { filmColor } from '@/shared/theme/interface-tokens'
 type FinalBetDialogProps = {
   board: TriviaColumn[]
   teams: TriviaTeam[]
+  /** A partida já entrou no histórico da conta, que não muda mais. */
+  archived: boolean
   onApply: (bet: FinalBet) => void
   onClose: () => void
 }
@@ -19,7 +22,7 @@ type FinalBetDialogProps = {
 type Theme = { film: string; color: string; tile: TriviaQuestionTile | null }
 
 /** Última rodada, todos juntos: escolhe o tema, aposta, responde. A resposta continua valendo de viva voz. */
-export function FinalBetDialog({ board, teams, onApply, onClose }: FinalBetDialogProps) {
+export function FinalBetDialog({ board, teams, archived, onApply, onClose }: FinalBetDialogProps) {
   const { t } = useTranslation(['play', 'common'])
   const [theme, setTheme] = useState<Theme | null>(null)
   const [wagers, setWagers] = useState<Record<string, number>>({})
@@ -27,6 +30,18 @@ export function FinalBetDialog({ board, teams, onApply, onClose }: FinalBetDialo
   const [answerVisible, setAnswerVisible] = useState(false)
   const [results, setResults] = useState<Record<string, boolean>>({})
   const [leaving, setLeaving] = useState(false)
+
+  useEffect(() => holdHistory(), [])
+
+  // O botão tocado some a cada passo; sem isto o foco do teclado se perderia.
+  const stepRef = useRef<HTMLDivElement>(null)
+  const step = `${theme !== null}-${asking}-${answerVisible}`
+  const shownStep = useRef(step)
+  useEffect(() => {
+    if (shownStep.current === step) return
+    shownStep.current = step
+    stepRef.current?.focus({ preventScroll: true })
+  }, [step])
 
   const themes = board.flatMap(({ film, tiles, theme: palette }, index) => {
     const tile = pickBetCard(tiles)
@@ -61,12 +76,13 @@ export function FinalBetDialog({ board, teams, onApply, onClose }: FinalBetDialo
           </>
         )}
       >
-        <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-6">
+        <div ref={stepRef} tabIndex={-1} className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-6 outline-none">
           {!theme ? (
             <>
               <div>
                 <h3 className="display-font text-3xl font-bold sm:text-4xl">{t('bet.chooseTheme')}</h3>
                 <p className="mt-2 max-w-prose text-lg text-soft">{t('bet.how', { points: SMALL_BET })}</p>
+                {archived ? <p role="note" className="mt-2 max-w-prose font-semibold text-warn">{t('bet.archived')}</p> : null}
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {themes.map((item) => (

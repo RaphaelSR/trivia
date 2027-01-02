@@ -1,3 +1,4 @@
+import { isSpokenBet } from './final-bet'
 import type { TriviaSession } from '../../trivia/types'
 
 /** Cartas escondidas que valem o dobro. Zero é o jogo de sempre. */
@@ -26,7 +27,7 @@ export function isDoubleCard(session: DoubleSource, tileId: string): boolean {
   if (!count) return false
   const seed = session.doubleSeed ?? session.id
   return session.board
-    .flatMap(({ tiles }) => tiles.map(({ id }) => ({ id, key: shuffleKey(`${seed}:${id}`) })))
+    .flatMap(({ tiles }) => tiles.filter(({ id }) => !isSpokenBet(id)).map(({ id }) => ({ id, key: shuffleKey(`${seed}:${id}`) })))
     .sort((a, b) => a.key - b.key || a.id.localeCompare(b.id))
     .slice(0, count)
     .some(({ id }) => id === tileId)

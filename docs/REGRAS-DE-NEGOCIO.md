@@ -130,7 +130,7 @@
 
 ### Cartas em dobro
 - É opcional e começa em zero. Quem conduz escolhe de 1 a 5 cartas na preparação ou em `Regras do jogo`.
-- O jogo sorteia quais são e não as marca no quadro, no celular de controle nem no arquivo da partida. Só se descobre ao abrir. Recarregar não muda quais são; jogar de novo muda.
+- O jogo sorteia quais são e não as marca no quadro, no celular de controle nem no arquivo da partida. Só se descobre ao abrir. Recarregar não muda quais são; jogar de novo muda. Acrescentar ou tirar perguntas no meio da partida pode trocar as que ainda não foram abertas.
 - Só `Acertou` leva o dobro. Parcial, erro e divisão seguem o valor da carta. Se a carta também foi sorteada, os dois valores somam.
 - Com a pergunta aberta, um toque tira ou devolve o valor a mais daquela carta.
 
@@ -141,6 +141,7 @@
 - Acertou, soma a aposta. Errou, perde a aposta, sem ficar abaixo de zero. Os pontos são do time inteiro, não de uma pessoa.
 - É uma jogada só: `Desfazer` devolve os pontos de todos e a carta. A pergunta em voz alta fica no histórico da partida e sai ao desfazer ou jogar de novo.
 - O valor da carta e as cartas em dobro não contam na aposta.
+- Com conta: o histórico espera enquanto a aposta estiver aberta. Ele é imutável e fecha 30 segundos depois da última carta; uma aposta feita depois disso vale só no placar da partida, e a tela avisa antes.
 - Enquanto a aposta está aberta, o controle pelo celular espera.
 
 ### Ideias com IA

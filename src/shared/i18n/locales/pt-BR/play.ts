@@ -96,6 +96,7 @@ export const play = {
     rule: 'Opcional, no fim. Cada time aposta pontos antes de ver a última pergunta: acertou, ganha o que apostou; errou, perde.',
     chooseTheme: 'Qual é o tema da última pergunta?',
     how: 'Todos os times jogam juntos. Entra a carta mais valiosa que sobrou no filme. Cada um aposta até o que tem, e quem tem menos de {{points}} pode apostar {{points}}. Ninguém fica abaixo de zero.',
+    archived: 'Esta partida já entrou no histórico da conta. A aposta vale no placar daqui, mas o histórico fica como está.',
     spoken: 'Pergunta em voz alta',
     spokenNow: 'Faça a pergunta em voz alta',
     spokenQuestion: 'Pergunta feita em voz alta',

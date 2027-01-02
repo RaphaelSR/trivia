@@ -14,6 +14,8 @@ import { usePinManagement } from '@/hooks/usePinManagement'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useLiveParticipantIdentities } from '@/modules/auth/hooks/useLiveParticipantIdentities'
 import { countAnsweredTiles, countTotalTiles, isGameFinished, releaseActiveTiles } from '@/modules/game/domain/board.utils'
+import { isHistoryPending } from '@/modules/auth/services/pending-history.service'
+import { isSpokenBet } from '@/modules/game/domain/final-bet'
 import { getDoubleCards } from '@/modules/game/domain/double-cards'
 import { getDrawBonus } from '@/modules/game/domain/draw-bonus'
 import { gradeHost } from '@/modules/game/domain/question-ratings'
@@ -558,7 +560,7 @@ export function ControlDashboard() {
           />
         ) : null}
         {dialog === 'import' ? (
-          <QuestionImportModal isOpen boardFilms={session.board.map(({ film }) => film)} onClose={closeDialog} onImport={(films) => library.importFilms(films, { append: true })} />
+          <QuestionImportModal isOpen boardFilms={session.board.filter(({ id }) => !isSpokenBet(id)).map(({ film }) => film)} onClose={closeDialog} onImport={(films) => library.importFilms(films, { append: true })} />
         ) : null}
         {dialog === 'roulette' ? (
           <FilmRoulette isOpen onClose={closeDialog} teams={orderedTeams} participants={participants} />
@@ -604,7 +606,13 @@ export function ControlDashboard() {
         {dialog === 'themes' || dialog === 'sounds' ? <AppearanceDialog initialTab={dialog} onClose={closeDialog} /> : null}
         {dialog === 'rules' ? <RulesDialog drawBonus={drawBonus} onDrawBonusChange={changeDrawBonus} doubleCards={doubleCards} onDoubleCardsChange={changeDoubleCards} onClose={closeDialog} /> : null}
         {dialog === 'bet' ? (
-          <FinalBetDialog board={session.board} teams={orderedTeams} onApply={(bet) => { closeDialog(); play.closeBet(bet) }} onClose={closeDialog} />
+          <FinalBetDialog
+            board={session.board}
+            teams={orderedTeams}
+            archived={!isDemo && accountAvailable && user !== null && finished && !isHistoryPending(session.id, user.id)}
+            onApply={(bet) => { closeDialog(); play.closeBet(bet) }}
+            onClose={closeDialog}
+          />
         ) : null}
         {dialog === 'help' ? <HelpDialog onClose={closeDialog} /> : null}
         {dialog === 'account' && accountAvailable ? (

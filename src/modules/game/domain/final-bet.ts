@@ -13,6 +13,9 @@ export type FinalBet = {
   bets: TeamBet[]
 }
 
+/** Coluna ou carta criada por uma pergunta em voz alta, não um filme da partida. */
+export const isSpokenBet = (id: string) => id.startsWith(SPOKEN)
+
 export const maxBet = (score: number) => Math.max(Math.floor(score), SMALL_BET)
 
 /** Acertar soma a aposta; errar tira, sem deixar ninguém abaixo de zero. */
@@ -68,7 +71,7 @@ export function applyFinalBet(session: TriviaSession, { card, bets }: FinalBet):
 }
 
 function addSpoken(session: TriviaSession, tile: TriviaQuestionTile): TriviaSession['board'] {
-  const column = session.board.find(({ id }) => id.startsWith(SPOKEN))
+  const column = session.board.find(({ id }) => isSpokenBet(id))
   return column
     ? session.board.map((item) => (item === column ? { ...item, tiles: [...item.tiles, tile] } : item))
     : [...session.board, { id: createId(SPOKEN), filmId: SPOKEN, film: tile.film, tiles: [tile] }]
@@ -78,6 +81,6 @@ function addSpoken(session: TriviaSession, tile: TriviaQuestionTile): TriviaSess
 export function dropSpokenBets(board: TriviaSession['board'], before: TriviaSession['board'] = []): TriviaSession['board'] {
   const existed = new Set(before.flatMap(({ tiles }) => tiles.map(({ id }) => id)))
   return board
-    .map((column) => ({ ...column, tiles: column.tiles.filter(({ id }) => !id.startsWith(SPOKEN) || existed.has(id)) }))
-    .filter(({ id, tiles }) => !id.startsWith(SPOKEN) || tiles.length > 0)
+    .map((column) => ({ ...column, tiles: column.tiles.filter(({ id }) => !isSpokenBet(id) || existed.has(id)) }))
+    .filter(({ id, tiles }) => !isSpokenBet(id) || tiles.length > 0)
 }

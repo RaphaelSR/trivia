@@ -24,6 +24,8 @@ import { act, renderHook } from '@testing-library/react'
 import { HISTORY_SAVE_DELAY_MS, useGameHistorySync } from '@/modules/auth/hooks/useGameHistorySync'
 import { saveNormalizedGame } from '@/modules/auth/services/normalized-history.service'
 import { listHistoryPending, markHistoryPending } from '@/modules/auth/services/pending-history.service'
+import { applyFinalBet } from '@/modules/game/domain/final-bet'
+import { holdHistory } from '@/modules/game/infrastructure/history-gate'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { isSupabaseConfigured } from '@/shared/services/supabase.client'
 import type { TriviaSession } from '@/modules/trivia/types'
@@ -117,6 +119,29 @@ describe('useGameHistorySync — salva no fim do jogo (modo online, logado)', ()
       finishedSession,
       expect.objectContaining({ source: 'live' }),
     )
+  })
+
+  it('espera a aposta final aberta e envia uma vez só, já com os pontos dela', async () => {
+    const playing = makeSession({ board: [{ id: 'col-1', filmId: 'f1', film: 'Film 1', tiles: [makeTile('available')] }] })
+    const finished = makeSession()
+    const { rerender } = renderHook(
+      ({ session }) => useGameHistorySync({ session, gameMode: 'online', user: fakeUser }),
+      { initialProps: { session: playing } },
+    )
+    rerender({ session: finished })
+    const release = holdHistory()
+    await wait(HISTORY_SAVE_DELAY_MS * 4)
+    expect(mockSaveNormalizedGame).not.toHaveBeenCalled()
+
+    const afterBet = applyFinalBet(finished, {
+      card: { film: 'Aposta final', question: 'Q', answer: 'A' },
+      bets: [{ teamId: 'team-b', wager: 80, correct: true }],
+    })
+    rerender({ session: afterBet })
+    release()
+    await wait(HISTORY_SAVE_DELAY_MS * 2)
+    expect(mockSaveNormalizedGame).toHaveBeenCalledTimes(1)
+    expect(mockSaveNormalizedGame.mock.calls[0][0].teams.map(({ score }: { score: number }) => score)).toEqual([100, 160])
   })
 
   it('NÃO salva ao montar com sessão já terminada (restauração/reload não duplica histórico)', () => {
