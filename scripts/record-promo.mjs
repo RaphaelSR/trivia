@@ -242,6 +242,27 @@ async function play(page, chapter) {
   await handset.click(handset.button(/^Acertou/), 2200)
   await handset.click(handset.button('Voltar ao quadro'), 1000)
 
+  // ── Turma ──
+  await stage('wash', '#15803d')
+  await say('A turma participa', 'Cada um avalia a pergunta pelo próprio celular.')
+  await chapter('audience')
+  await tv.click(tv.button('Menu'), 900)
+  await tv.click(tv.button('Abrir para a turma'), 0)
+  await tv.frame.getByAltText('Código para a turma avaliar as perguntas pelo celular').evaluate((image, src) => { image.src = src }, site)
+  await pause(1900)
+  const crowd = await page.evaluate(() => JSON.parse(sessionStorage.getItem('trivia-audience-room')).code)
+  await phone.frame.goto(`${BASE}/turma#${crowd}`)
+  // Quem avalia é do time que não está na vez.
+  const turn = await tv.frame.getByTitle('Ver a ordem das jogadas').innerText()
+  const rater = /\b(Ana|Leo)\b/.test(turn.split('Depois')[0]) ? 'Bia' : 'Ana'
+  await handset.click(handset.button(rater), 1100)
+  await tv.click(tv.frame.getByRole('dialog').getByRole('button', { name: 'Fechar' }), 500)
+  await tv.click(tv.button('Shrek, 10 pontos'), 1500)
+  await handset.click(handset.button('Boa pergunta'), 1500)
+  await say('Quem conduz ganha nota', 'De 0 a 10, só no placar final. A resposta vale de viva voz.')
+  await tv.click(score('Acertou'), 2300)
+  await phone.frame.goto(`${BASE}/remote#${room}`)
+
   // ── Mais opções ──
   await stage('wash', '#a16207')
   await stage('place', 'tv')
@@ -263,6 +284,22 @@ async function play(page, chapter) {
   await tv.frame.getByText('Filme sorteado').waitFor({ timeout: 15_000 })
   await pause(1700)
   await tv.click(tv.button('Fechar'), 500)
+
+  // ── Aposta ──
+  await stage('wash', '#b45309')
+  await say('Aposta final', 'Uma última pergunta para virar o jogo.')
+  await chapter('bet')
+  await tv.click(tv.button('Menu'), 800)
+  await tv.click(tv.button('Aposta final'), 1700)
+  const bet = tv.frame.getByRole('dialog', { name: 'Aposta final' })
+  await tv.click(bet.getByRole('button', { name: 'Shrek' }), 1300)
+  await tv.click(bet.getByRole('button', { name: /^Apostar tudo/ }).first(), 700)
+  await tv.click(bet.getByRole('button', { name: /^Apostar tudo/ }).last(), 1100)
+  await tv.click(bet.getByRole('button', { name: 'Ver a pergunta' }), 2200)
+  await tv.click(bet.getByRole('button', { name: 'Mostrar resposta' }), 1400)
+  await tv.click(bet.getByRole('button', { name: 'Errou' }).first(), 700)
+  await tv.click(bet.getByRole('button', { name: 'Acertou' }).last(), 1000)
+  await tv.click(bet.getByRole('button', { name: 'Fechar aposta' }), 2300)
 
   // ── Placar ──
   await stage('wash', '#be123c')

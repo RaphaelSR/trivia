@@ -1,3 +1,4 @@
+import { dropSpokenBets } from './final-bet'
 import type { TriviaSession } from '../../trivia/types'
 import { rebuildSessionTurnState, restorePersistedSession } from './session'
 
@@ -53,12 +54,14 @@ export function createFinishedGameCopy(
     id,
     title: options.title,
     scheduledAt: nowIso,
+    // O ID muda; as cartas em dobro da partida que continua, não.
+    ...(cloned.doubleCards ? { doubleSeed: cloned.doubleSeed ?? source.id } : {}),
   }
 
   if (mode === 'continue') return base
 
   const teams = base.teams.map((team) => ({ ...team, score: 0 }))
-  const board = base.board.map((column) => ({
+  const board = dropSpokenBets(base.board).map((column) => ({
     ...column,
     tiles: column.tiles.map((tile) => ({
       ...tile,
@@ -75,6 +78,7 @@ export function createFinishedGameCopy(
       mimicaScores: [],
       eventLog: [],
       ratings: [],
+      doubleSeed: undefined,
       activeTurnIndex: 0,
       activeParticipantId: null,
     },

@@ -4,6 +4,19 @@
  */
 const MAX_WAIT_MS = 10_000
 
+let holds = 0
+
+/** Uma aposta final aberta ainda vai mudar o placar: o histórico, que não se corrige, espera. */
+export function holdHistory(): () => void {
+  let held = true
+  holds += 1
+  return () => {
+    if (held) holds -= 1
+    held = false
+  }
+}
+export const isHistoryHeld = () => holds > 0
+
 const saving = new Set<Promise<unknown>>()
 
 export function trackHistorySave<T>(save: Promise<T>): Promise<T> {

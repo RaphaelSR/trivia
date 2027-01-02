@@ -14,6 +14,9 @@ import { usePinManagement } from '@/hooks/usePinManagement'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useLiveParticipantIdentities } from '@/modules/auth/hooks/useLiveParticipantIdentities'
 import { countAnsweredTiles, countTotalTiles, isGameFinished, releaseActiveTiles } from '@/modules/game/domain/board.utils'
+import { isHistoryPending } from '@/modules/auth/services/pending-history.service'
+import { isSpokenBet } from '@/modules/game/domain/final-bet'
+import { getDoubleCards } from '@/modules/game/domain/double-cards'
 import { getDrawBonus } from '@/modules/game/domain/draw-bonus'
 import { gradeHost } from '@/modules/game/domain/question-ratings'
 import { buildScoreEntries } from '@/modules/game/domain/score-entries'
@@ -66,6 +69,7 @@ const ResetGameModal = lazy(() => import('@/components/ui/ResetGameModal').then(
 const RulesDialog = lazy(() => import('../components/RulesDialog').then((m) => ({ default: m.RulesDialog })))
 const ScoreDetailView = lazy(() => import('@/components/ui/ScoreDetailView').then((m) => ({ default: m.ScoreDetailView })))
 const SessionManager = lazy(() => import('@/components/ui/SessionManager').then((m) => ({ default: m.SessionManager })))
+const FinalBetDialog = lazy(() => import('../components/FinalBetDialog').then((m) => ({ default: m.FinalBetDialog })))
 const SetupScreen = lazy(() => import('../components/SetupScreen').then((m) => ({ default: m.SetupScreen })))
 const TeamsManagementModal = lazy(() => import('../components/TeamsManagementModal').then((m) => ({ default: m.TeamsManagementModal })))
 const VersionHistoryModal = lazy(() => import('@/components/ui/VersionHistoryModal').then((m) => ({ default: m.VersionHistoryModal })))
@@ -178,6 +182,8 @@ export function ControlDashboard() {
   }, [hasDraftPlayers, session.id, settingUp, teamDrafts])
 
   const drawBonus = getDrawBonus(session)
+  const doubleCards = getDoubleCards(session)
+  const changeDoubleCards = (count: number) => updateSessionInfo({ doubleCards: count })
   const changeDrawBonus = (points: number) => updateSessionInfo({ drawBonus: points })
   const answered = countAnsweredTiles(session.board)
   const total = countTotalTiles(session.board)
@@ -361,6 +367,8 @@ export function ControlDashboard() {
             }}
             drawBonus={drawBonus}
             onDrawBonusChange={changeDrawBonus}
+            doubleCards={doubleCards}
+            onDoubleCardsChange={changeDoubleCards}
             onRules={() => setDialog('rules')}
             onStart={finishSetup}
             onExit={() => navigate('/')}
@@ -552,7 +560,7 @@ export function ControlDashboard() {
           />
         ) : null}
         {dialog === 'import' ? (
-          <QuestionImportModal isOpen boardFilms={session.board.map(({ film }) => film)} onClose={closeDialog} onImport={(films) => library.importFilms(films, { append: true })} />
+          <QuestionImportModal isOpen boardFilms={session.board.filter(({ id }) => !isSpokenBet(id)).map(({ film }) => film)} onClose={closeDialog} onImport={(films) => library.importFilms(films, { append: true })} />
         ) : null}
         {dialog === 'roulette' ? (
           <FilmRoulette isOpen onClose={closeDialog} teams={orderedTeams} participants={participants} />
@@ -596,7 +604,16 @@ export function ControlDashboard() {
         ) : null}
         {dialog === 'reset' ? <ResetGameModal isOpen onClose={closeDialog} onConfirmReset={reset} /> : null}
         {dialog === 'themes' || dialog === 'sounds' ? <AppearanceDialog initialTab={dialog} onClose={closeDialog} /> : null}
-        {dialog === 'rules' ? <RulesDialog drawBonus={drawBonus} onDrawBonusChange={changeDrawBonus} onClose={closeDialog} /> : null}
+        {dialog === 'rules' ? <RulesDialog drawBonus={drawBonus} onDrawBonusChange={changeDrawBonus} doubleCards={doubleCards} onDoubleCardsChange={changeDoubleCards} onClose={closeDialog} /> : null}
+        {dialog === 'bet' ? (
+          <FinalBetDialog
+            board={session.board}
+            teams={orderedTeams}
+            archived={!isDemo && accountAvailable && user !== null && finished && !isHistoryPending(session.id, user.id)}
+            onApply={(bet) => { closeDialog(); play.closeBet(bet) }}
+            onClose={closeDialog}
+          />
+        ) : null}
         {dialog === 'help' ? <HelpDialog onClose={closeDialog} /> : null}
         {dialog === 'account' && accountAvailable ? (
           <AccountDialog onClose={closeDialog} onOpenHistoricalCopy={switching.openCopy} />

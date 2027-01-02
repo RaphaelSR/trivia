@@ -15,6 +15,7 @@ import type { TriviaSession } from '@/modules/trivia/types'
 import { isRemoteAvailable } from '@/modules/remote/infrastructure/remote-link'
 import { InstallButton } from '@/shared/components/InstallButton'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
+import { OtherGamesLink } from '@/shared/components/OtherGamesLink'
 import { PrivacyFooter } from '@/shared/components/PrivacyFooter'
 import { ThemeBackground } from '@/shared/components/ThemeBackground'
 import { useTranslation } from '@/shared/i18n'
@@ -119,6 +120,7 @@ export function LandingPage() {
               </Link>
             ) : null}
             <DemoOptions />
+            <OtherGamesLink className="justify-self-start text-soft" />
           </div>
         </div>
         <PosterWall />

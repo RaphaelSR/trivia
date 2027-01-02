@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { countTotalTiles } from '@/modules/game/domain/board.utils'
 import { useTranslation } from '@/shared/i18n'
 import type { useTeamManagement } from '../hooks/useTeamManagement'
-import { DrawBonusField } from './DrawBonusField'
+import { DoubleCardsField, DrawBonusField } from './StepperField'
 import { SetupFilms, type SetupFilmActions } from './SetupFilms'
 import { SetupTeams } from './SetupTeams'
 
@@ -20,6 +20,8 @@ type SetupScreenProps = {
   films: SetupFilmActions
   drawBonus: number
   onDrawBonusChange: (points: number) => void
+  doubleCards: number
+  onDoubleCardsChange: (count: number) => void
   onRules: () => void
   onStart: (pin: string) => void
   onExit: () => void
@@ -27,7 +29,7 @@ type SetupScreenProps = {
 }
 
 /** Primeiro os times, depois os filmes. Perguntas podem ficar para durante a partida. */
-export function SetupScreen({ title, onTitleChange, initialStep, management, films, drawBonus, onDrawBonusChange, onRules, onStart, onExit, onHelp }: SetupScreenProps) {
+export function SetupScreen({ title, onTitleChange, initialStep, management, films, drawBonus, onDrawBonusChange, doubleCards, onDoubleCardsChange, onRules, onStart, onExit, onHelp }: SetupScreenProps) {
   const { t } = useTranslation(['play', 'common'])
   const [pin, setPin] = useState('')
   const [step, setStep] = useState<SetupStep>(initialStep)
@@ -84,6 +86,13 @@ export function SetupScreen({ title, onTitleChange, initialStep, management, fil
                     <p className="text-sm text-soft">{t('bonus.hint')}</p>
                   </div>
                   <DrawBonusField value={drawBonus} onChange={onDrawBonusChange} />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-panel px-4 py-3">
+                  <div className="min-w-[13rem] flex-1">
+                    <p className="font-semibold">{t('double.title')}</p>
+                    <p className="text-sm text-soft">{t('double.hint')}</p>
+                  </div>
+                  <DoubleCardsField value={doubleCards} onChange={onDoubleCardsChange} />
                 </div>
                 <Button variant="outline" className="mt-2" onClick={onRules}><ScrollText size={18} />{t('setup.showRules')}</Button>
               </section>

@@ -16,7 +16,9 @@ export const help = {
       question: 'Jogar',
       remote: 'Celular',
       mimica: 'Mímica',
+      audience: 'Turma',
       extras: 'Mais opções',
+      bet: 'Aposta final',
       final: 'Placar final',
       themes: 'Temas',
     },
@@ -71,6 +73,16 @@ export const help = {
       title: 'Regras e bônus do sorteio',
       text: 'Mostre as regras na TV para todo mundo começar sabendo. Se quiser, dê pontos a mais para quem acertar uma carta sorteada. O bônus começa desligado.',
       steps: 'Na preparação, em Filmes, veja a parte Regras. Durante o jogo, abra Menu, Regras do jogo.\nEm Bônus do sorteio, escolha quantos pontos a mais.\nAo sortear, o bônus aparece no alto da pergunta e já entra em Acertou.\nNão quer dar o bônus naquela carta? Toque nele para tirar.',
+    },
+    double: {
+      title: 'Cartas em dobro',
+      text: 'Esconda de uma a cinco cartas que valem o dobro. O jogo escolhe quais e não conta a ninguém, nem a quem conduz. Começa desligado.',
+      steps: 'Na preparação, em Filmes, veja a parte Regras. Durante o jogo, abra Menu, Regras do jogo.\nEm Cartas em dobro, escolha quantas.\nAo abrir uma delas, o aviso aparece no alto e o dobro já entra em Acertou. Parcial e erro seguem o valor da carta.\nNão quer valer desta vez? Toque no aviso para tirar.\nAo jogar de novo, as cartas mudam.',
+    },
+    bet: {
+      title: 'Aposta final',
+      text: 'Uma última pergunta para todos os times ao mesmo tempo. Cada um aposta antes de ver. Serve para virar o jogo no fim, e é sempre opcional.',
+      steps: 'Abra Menu, Aposta final.\nEscolha o filme: entra a carta mais valiosa que sobrou. Sem carta? Use Pergunta em voz alta.\nCada time escreve a aposta em um papel. Mostrem juntos e anote na tela.\nVeja a pergunta, ouça as respostas e toque em Acertou ou Errou em cada time.\nToque em Fechar aposta. Quem acertou ganha o que apostou, quem errou perde, e ninguém fica abaixo de zero. Dá para desfazer.',
     },
     split: {
       title: 'Dividir os pontos',

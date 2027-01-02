@@ -5,7 +5,7 @@ import { useTranslation } from '@/shared/i18n'
 import { isValidEmail } from '@/shared/utils/email'
 import { isSupabaseConfigured } from '../../../shared/services/supabase.client'
 import { isGameFinished } from '../../game/domain/board.utils'
-import { trackHistorySave } from '../../game/infrastructure/history-gate'
+import { isHistoryHeld, trackHistorySave } from '../../game/infrastructure/history-gate'
 import { createSessionRepository } from '../../game/infrastructure/repository.factory'
 import type { TriviaSession } from '../../trivia/types'
 import { saveNormalizedGame } from '../services/normalized-history.service'
@@ -70,6 +70,12 @@ export function useGameHistorySync({ session, gameMode, user }: UseGameHistorySy
     send(waiting.session)
   }, [send])
 
+  const flushWhenFree = useCallback(() => {
+    const waiting = waitingRef.current
+    if (waiting && isHistoryHeld()) waiting.timer = window.setTimeout(flushWhenFree, HISTORY_SAVE_DELAY_MS)
+    else flush()
+  }, [flush])
+
   const userId = user?.id ?? null
 
   // Ao entrar, tenta de novo as partidas que falharam e já não estão abertas.
@@ -123,9 +129,9 @@ export function useGameHistorySync({ session, gameMode, user }: UseGameHistorySy
     waitingRef.current = {
       session,
       userId,
-      timer: window.setTimeout(flush, retry ? 0 : HISTORY_SAVE_DELAY_MS),
+      timer: window.setTimeout(flushWhenFree, retry ? 0 : HISTORY_SAVE_DELAY_MS),
     }
-  }, [flush, gameMode, session, userId])
+  }, [flush, flushWhenFree, gameMode, session, userId])
 
   // Fechar a página ou sair do jogo não espera o prazo.
   useEffect(() => {

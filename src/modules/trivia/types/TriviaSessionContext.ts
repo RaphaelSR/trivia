@@ -1,4 +1,5 @@
 import type { TileAward } from '../../game/application/useScoreOperations'
+import type { FinalBet } from '../../game/domain/final-bet'
 import type {
   QuestionRating,
   TriviaParticipant,
@@ -27,7 +28,7 @@ export type TriviaSessionContextValue = {
   removeFilmColumn: (columnId: string) => void;
   replaceColumnTiles: (columnId: string, defaults: Array<Partial<TriviaQuestionTile>>) => void
   /** Atualiza título, data ou bônus do sorteio no estado (o autosave persiste em seguida). */
-  updateSessionInfo: (updates: Partial<Pick<TriviaSession, "title" | "scheduledAt" | "drawBonus">>) => void
+  updateSessionInfo: (updates: Partial<Pick<TriviaSession, "title" | "scheduledAt" | "drawBonus" | "doubleCards">>) => void
   addQuestionTile: (
     columnId: string,
     defaults?: Partial<TriviaQuestionTile>
@@ -54,6 +55,8 @@ export type TriviaSessionContextValue = {
     mode: 'full-current' | 'half-current' | 'steal' | 'everyone' | 'void',
     targetTeamId?: string
   ) => void;
+  /** Fecha a aposta final: pontos de todos os times em uma jogada. */
+  playFinalBet: (bet: FinalBet) => void;
   /** Guarda a avaliação de alguém da turma sobre uma pergunta. */
   rateQuestion: (rating: QuestionRating) => void;
   restoreSession: (session: TriviaSession) => void;

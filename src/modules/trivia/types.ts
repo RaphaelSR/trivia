@@ -141,6 +141,10 @@ export type TriviaSession = {
   mimicaScores?: MimicaScore[];
   /** Pontos a mais por acertar uma carta sorteada. Ausente ou zero: sem bônus. */
   drawBonus?: number;
+  /** Quantas cartas escondidas valem o dobro. Ausente ou zero: nenhuma. */
+  doubleCards?: number;
+  /** Muda quais são ao jogar de novo com as mesmas perguntas. */
+  doubleSeed?: string;
   /** Avaliações da turma, de onde sai a nota de quem conduziu. */
   ratings?: QuestionRating[];
   /**

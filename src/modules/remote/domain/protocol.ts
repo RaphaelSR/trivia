@@ -148,7 +148,8 @@ function isRemoteState(value: unknown): value is RemoteState {
     && isCount(value.plays)
     && (question === null || (isFields(question) && isString(question.tileId) && isString(question.text)
       && isString(question.answer) && typeof question.answerVisible === 'boolean'
-      && (question.bonus === undefined || (isFields(question.bonus) && isPoints(question.bonus.points) && typeof question.bonus.active === 'boolean'))))
+      && (question.bonus === undefined || (isFields(question.bonus) && isPoints(question.bonus.points) && typeof question.bonus.active === 'boolean'
+        && (question.bonus.double === undefined || typeof question.bonus.double === 'boolean')))))
     && (timer === null || (isFields(timer) && isCount(timer.seconds) && typeof timer.running === 'boolean'))
     && (mimica === null || (isFields(mimica) && isString(mimica.participantId) && isIdOrNull(mimica.teamId)
       && isIdOrNull(mimica.nextParticipantId) && isCount(mimica.points)))
