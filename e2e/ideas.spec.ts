@@ -38,4 +38,12 @@ test('pede ideias à IA da pessoa, confere e adiciona só o que foi escolhido @c
   await page.getByRole('button', { name: 'Perguntas de Matrix' }).click()
   await expect(page.locator('[data-field="question"]')).toHaveCount(1)
   await expect(page.locator('[data-field="question"]')).toHaveValue('Qual é o nome da nave de Morpheus?')
+
+  // Colar de novo soma ao filme: a repetida é corrigida e nenhuma some.
+  await page.getByRole('button', { name: 'Colar texto' }).click()
+  await dialog.getByRole('textbox', { name: 'Colar perguntas' }).fill('matrix\nNível 15\n1. Qual é o nome da nave de  morpheus?\nNabuco\n2. Quem é o Escolhido?\nNeo')
+  await dialog.getByRole('button', { name: 'Adicionar ao quadro' }).click()
+  await expect(page.locator('[data-field="question"]')).toHaveCount(2)
+  await expect(page.locator('[data-field="question"]').first()).toHaveValue('Qual é o nome da nave de Morpheus?')
+  await expect(page.getByLabel('Resposta', { exact: true }).first()).toHaveValue('Nabuco')
 })

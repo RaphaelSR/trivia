@@ -9,7 +9,7 @@ async function openAudience(game: GamePage): Promise<() => Promise<Page>> {
   return async () => {
     const phone = await game.page.context().newPage()
     // As abas dividem a memória; cada celular de verdade tem a sua.
-    await game.page.evaluate(() => localStorage.removeItem('trivia-audience-identity'))
+    await game.page.evaluate(() => ['identity', 'phone'].forEach((key) => localStorage.removeItem(`trivia-audience-${key}`)))
     await phone.setViewportSize(devices['iPhone 13'].viewport)
     await phone.goto(`/turma#${room}`)
     await expect(phone.getByRole('heading', { name: 'Quem é você?' })).toBeVisible()
@@ -46,6 +46,10 @@ test('a turma avalia, quem responde não, e a nota aparece só no final', async 
   // Depois de pontuar, ainda dá para avaliar a última.
   await game.applyOutcome('Acertou')
   await expect(guest.getByText('Última pergunta')).toBeVisible()
+  await rating(guest, 'Boa pergunta').click()
+  await expect(guest.getByText('Anotado')).toBeVisible()
+  // Recarregar e avaliar de novo troca o voto, não soma outro.
+  await guest.reload()
   await rating(guest, 'Boa pergunta').click()
   await expect(guest.getByText('Anotado')).toBeVisible()
   const score = await game.score('Absolute Cinema')

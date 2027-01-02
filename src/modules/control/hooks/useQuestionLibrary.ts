@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import type { GameMode } from '@/shared/types/game'
 import type { TriviaQuestionTile } from '@/modules/trivia/types'
 import { useTriviaSession } from '@/modules/trivia/hooks/useTriviaSession'
-import { releaseActiveTiles } from '@/modules/game/domain/board.utils'
+import { questionKey, releaseActiveTiles } from '@/modules/game/domain/board.utils'
 import { saveCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { useTranslation } from '@/shared/i18n'
 import { planImport } from '../utils/filmExportUtils'
@@ -29,6 +29,7 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
     addFilmColumn,
     removeFilmColumn,
     addQuestionTile,
+    updateTileContent,
     replaceColumnTiles,
     removeQuestionTile,
   } = useTriviaSession()
@@ -80,11 +81,21 @@ export function useQuestionLibrary(gameMode: GameMode, confirm: AskConfirmation)
     })
   }
 
+  /** Texto colado soma ao filme que já existe: nada some. Pergunta repetida só tem resposta e pontos corrigidos. */
+  const appendQuestions = (columnId: string, tiles: ImportedFilm['tiles']) => {
+    const current = new Map(session.board.find(({ id }) => id === columnId)?.tiles.map((tile) => [questionKey(tile.question), tile]))
+    tiles.forEach(({ points, question, answer }) => {
+      const same = current.get(questionKey(question))
+      if (!same) addQuestionTile(columnId, { points, question, answer })
+      else if (same.state !== 'answered') updateTileContent(same.id, { points, answer })
+    })
+  }
+
   /** Filme com o mesmo nome é atualizado; só nomes novos viram colunas novas. */
-  const importFilms = (films: ImportedFilm[]) => {
+  const importFilms = (films: ImportedFilm[], { append = false } = {}) => {
     if (session.board.length > 0) remember(t('dashboard.checkpoints.beforeImport'))
     const plan = planImport(session.board, films)
-    plan.updates.forEach(({ columnId, tiles }) => replaceColumnTiles(columnId, tiles))
+    plan.updates.forEach(({ columnId, tiles }) => (append ? appendQuestions : replaceColumnTiles)(columnId, tiles))
     plan.additions.forEach(({ film, tiles }) => {
       const columnId = addFilmColumn(film)
       tiles.forEach(({ points, question, answer }) => addQuestionTile(columnId, { points, question, answer }))

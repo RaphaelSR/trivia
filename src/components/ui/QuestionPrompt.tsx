@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Copy, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
-import { readFilmNames } from '@/modules/control/utils/questionPrompt'
+import { MAX_FILMS, readFilmNames } from '@/modules/control/utils/questionPrompt'
 import { useTranslation } from '@/shared/i18n'
 import { Button } from './Button'
 
@@ -18,7 +18,8 @@ export function QuestionPrompt({ films }: { films: string[] }) {
   const [perLevel, setPerLevel] = useState(2)
   const [result, setResult] = useState<'copied' | 'manual' | null>(null)
 
-  const list = readFilmNames(names)
+  const all = readFilmNames(names)
+  const list = all.slice(0, MAX_FILMS)
   const prompt = [
     t('ai.prompt.intro', { count: perLevel, levels: levels.join(', ') }),
     t('ai.prompt.rules'),
@@ -43,6 +44,7 @@ export function QuestionPrompt({ films }: { films: string[] }) {
         <div>
           <label htmlFor={id} className="mb-1 block font-semibold">{t('ai.films')}</label>
           <textarea id={id} rows={3} value={names} placeholder={t('ai.filmsExample')} onChange={(event) => change(() => setNames(event.target.value))} className="field min-h-24 resize-none bg-panel" />
+          {all.length > MAX_FILMS ? <p role="status" className="mt-1 text-sm text-warn">{t('ai.limit', { count: MAX_FILMS })}</p> : null}
         </div>
         <div className="flex flex-wrap gap-x-8 gap-y-3">
           <div role="group" aria-label={t('ai.levels')}>

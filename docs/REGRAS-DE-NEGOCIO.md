@@ -126,7 +126,7 @@
 - `demo` usa PIN padrão fixo.
 - A partida completa pode sobrescrever o PIN pelo repositório correspondente.
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
-- Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
+- Abrir um arquivo com um filme que já está no quadro troca as perguntas ainda não jogadas dele. Colar texto soma: nada some, e uma pergunta repetida só tem a resposta e os pontos atualizados. Cartas já jogadas nunca são reabertas nem removidas pela importação.
 
 ### Cartas em dobro
 - É opcional e começa em zero. Quem conduz escolhe de 1 a 5 cartas na preparação ou em `Regras do jogo`.

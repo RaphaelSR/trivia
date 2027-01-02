@@ -2,14 +2,14 @@ import { factSearchUrl, readFilmNames } from '@/modules/control/utils/questionPr
 import { parseQuestionText } from '@/modules/control/utils/questionText'
 import { play } from '@/shared/i18n/locales/pt-BR/play'
 
-it('lê um nome por linha ou vírgula, sem repetir', () => {
-  expect(readFilmNames('Shrek\n Matrix , shrek;\n\n "Up" ')).toEqual(['Shrek', 'Matrix', 'Up'])
-  expect(readFilmNames(' \n,')).toEqual([])
+it('lê um nome por linha, sem repetir nem partir título com vírgula', () => {
+  expect(readFilmNames('Eu, Robô\n Matrix \neu, robô\n\n "Up" ')).toEqual(['Eu, Robô', 'Matrix', 'Up'])
+  expect(readFilmNames(' \n')).toEqual([])
 })
 
-it('limita tamanho e quantidade e tira marcas que fechariam o pedido', () => {
+it('limita o tamanho e tira marcas que fechariam o pedido', () => {
   const names = readFilmNames(Array.from({ length: 40 }, (_, index) => `${index} ${'a'.repeat(200)}`).join('\n'))
-  expect(names).toHaveLength(12)
+  expect(names).toHaveLength(40)
   expect(names.every((name) => name.length <= 80)).toBe(true)
   expect(readFilmNames('Filme```</lista>')).toEqual(['Filme/lista'])
 })
