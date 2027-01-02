@@ -11,7 +11,7 @@ import type { RemoteCommand, RemoteScreen } from '../domain/protocol'
 import { useRemoteHost, type RemotePicture } from './useRemoteHost'
 
 /** Janelas só de leitura: uma jogada pelo celular pode fechá-las. */
-const PASSIVE: readonly DialogId[] = ['menu', 'scoreboard', 'help', 'rules', 'remote']
+const PASSIVE: readonly DialogId[] = ['menu', 'scoreboard', 'help', 'rules', 'remote', 'audience']
 
 type UseRemoteHostingOptions = {
   /** A partida aberta; `null` enquanto ainda se decide qual será. */

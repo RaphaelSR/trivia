@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { usePace } from '@/hooks/usePace'
 import { LiveSessionInviteModal } from '@/modules/control/components/LiveSessionInviteModal'
 import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
+import type { HostGrade } from '@/modules/game/domain/question-ratings'
 import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 import { useTranslation } from '@/shared/i18n'
@@ -17,14 +18,16 @@ type GameEndModalProps = {
   teams: TriviaTeam[]
   participants: TriviaParticipant[]
   entries: ScoreEntry[]
+  /** A avaliação da turma sobre as perguntas; só aparece se houver o bastante. */
+  hostGrade?: HostGrade
   onShowMimica?: () => void
   /** Presente quando a partida está na conta: cada jogador pode guardar a sua. */
   sessionClientId?: string
   onPrepareInvite?: () => Promise<boolean>
 }
 
-export function GameEndModal({ isOpen, onClose, teams, participants, entries, onShowMimica, sessionClientId, onPrepareInvite }: GameEndModalProps) {
-  const { t } = useTranslation(['game', 'common'])
+export function GameEndModal({ isOpen, onClose, teams, participants, entries, hostGrade, onShowMimica, sessionClientId, onPrepareInvite }: GameEndModalProps) {
+  const { t } = useTranslation(['game', 'common', 'audience'])
   const ranking = buildTeamScoreboard(teams)
 
   const champions = ranking.filter(({ points }) => points === ranking[0].points)
@@ -117,15 +120,27 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
               ))}
             </ol>
           ) : null}
-          {bestPlayers.length ? (
-            <div className="enter-rise lg:self-center lg:text-right" style={delay(championDelay + 600)}>
-              <p className="text-soft">{t('end.bestPlayer', { count: bestPlayers.length })}</p>
-              <p className="display-font text-2xl font-bold sm:text-3xl">
-                {bestPlayers.map(({ participant }) => participant.name).join(', ')}
-              </p>
-              <p className="tabular-nums">{t('common:entities.point', { count: best })}</p>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-x-12 gap-y-4 lg:flex-nowrap lg:self-center lg:text-right">
+            {bestPlayers.length ? (
+              <div className="enter-rise" style={delay(championDelay + 600)}>
+                <p className="text-soft">{t('end.bestPlayer', { count: bestPlayers.length })}</p>
+                <p className="display-font text-2xl font-bold sm:text-3xl">
+                  {bestPlayers.map(({ participant }) => participant.name).join(', ')}
+                </p>
+                <p className="tabular-nums">{t('common:entities.point', { count: best })}</p>
+              </div>
+            ) : null}
+            {hostGrade?.grade != null ? (
+              <div data-testid="host-grade" className="enter-rise" style={delay(championDelay + 900)}>
+                <p className="text-soft">{t('audience:final.title')}</p>
+                <p className="display-font text-2xl font-bold tabular-nums sm:text-3xl">{t('audience:final.grade', { grade: hostGrade.grade.toLocaleString('pt-BR') })}</p>
+                <p>{t('audience:final.votes', { count: hostGrade.votes })}</p>
+                {hostGrade.favorite ? (
+                  <p className="mt-1 line-clamp-3 max-w-xs text-balance text-sm lg:ml-auto"><span className="text-soft">{t('audience:final.favorite')}: </span>{hostGrade.favorite.question}</p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </Modal>

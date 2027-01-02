@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useGameMode } from '../../../hooks/useGameMode'
 import { useBoardOperations } from '../../game/application/useBoardOperations'
+import { addRating } from '../../game/domain/question-ratings'
 import { restorePersistedSession } from '../../game/domain/session'
 import { useScoreOperations } from '../../game/application/useScoreOperations'
 import { useSessionInitialization } from '../../game/application/useSessionInitialization'
 import { useTurnManagement } from '../../game/application/useTurnManagement'
-import type { TriviaSession } from '../types'
+import type { QuestionRating, TriviaSession } from '../types'
 import { TriviaSessionContext } from '../context/TriviaSessionContext'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useGameHistorySync } from '../../auth/hooks/useGameHistorySync'
@@ -61,6 +62,10 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     setSession((prev) => ({ ...prev, ...updates }))
   }, [])
 
+  const rateQuestion = useCallback((rating: QuestionRating) => {
+    setSession((prev) => addRating(prev, rating))
+  }, [])
+
   const restoreSession = useCallback((sessionToRestore: TriviaSession) => {
     // Curas de qualquer sessão que volta do armazenamento (checkpoint,
     // snapshot na nuvem, conflito): ids duplicados e cartas presas em
@@ -92,6 +97,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     awardMimicaPoints,
     restoreSession,
     updateSessionInfo,
+    rateQuestion,
   }), [
     session,
     teams,
@@ -115,6 +121,7 @@ export function TriviaSessionProvider({ children }: TriviaSessionProviderProps) 
     awardMimicaPoints,
     restoreSession,
     updateSessionInfo,
+    rateQuestion,
   ])
 
   return <TriviaSessionContext.Provider value={value}>{children}</TriviaSessionContext.Provider>

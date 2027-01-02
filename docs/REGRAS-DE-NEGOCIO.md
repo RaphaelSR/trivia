@@ -141,6 +141,15 @@
 - O placar final aparece só na TV. O celular não mostra quem venceu, porque quem conduz também pode estar jogando.
 - Perder a conexão nunca altera nem interrompe a partida.
 
+## Turma no celular
+- É opcional: quem conduz escolhe entre controlar sozinho ou usar Menu, `Abrir para a turma`. Sem isso, nenhuma conexão é aberta.
+- O código da turma é outro, separado do controle. Com ele só se vê a pergunta aberta (ou a última jogada) e se avalia. Ele nunca pontua, não abre cartas e não recebe respostas, pontos nem e-mails.
+- Cada pessoa diz quem é, sem conta, ou entra como `Não estou jogando`. É uma escolha de confiança: o nome não é conferido.
+- A avaliação é `Boa pergunta`, `Difícil demais` ou `Confusa`. O time que responde não avalia a própria pergunta. Vale uma por pessoa e por pergunta, e dá para mudar até a pergunta seguinte.
+- Avaliações nunca mudam pontos, vez ou resultado. Quem decide se a resposta está certa continua sendo quem conduz, de viva voz.
+- No placar final, e só nele, aparece a `Nota de quem conduziu`, de 0 a 10: boa vale 10, difícil demais vale 5 e confusa vale 0. Com menos de 3 avaliações não há nota. A pergunta favorita precisa de pelo menos dois `Boa pergunta` e não pode empatar.
+- As avaliações ficam na partida. Jogar de novo ou zerar o jogo começa sem nenhuma.
+
 ## Conta e reivindicação
 - Conta, claim e avatar não fazem parte de `TriviaSession` e nunca alteram pontuação, turnos ou alternância.
 - Cada nova partida completa recebe um `TriviaSession.id` opaco e exclusivo. O ID é a chave de idempotência da finalização e também separa o QR da partida anterior; versões antigas com o ID fixo `empty-session` são atualizadas localmente de forma determinística ao serem abertas.

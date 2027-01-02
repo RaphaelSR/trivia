@@ -1,4 +1,4 @@
-import { Smartphone, TriangleAlert } from 'lucide-react'
+import { Smartphone, TriangleAlert, Users } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -15,12 +15,16 @@ import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useLiveParticipantIdentities } from '@/modules/auth/hooks/useLiveParticipantIdentities'
 import { countAnsweredTiles, countTotalTiles, isGameFinished, releaseActiveTiles } from '@/modules/game/domain/board.utils'
 import { getDrawBonus } from '@/modules/game/domain/draw-bonus'
+import { gradeHost } from '@/modules/game/domain/question-ratings'
 import { buildScoreEntries } from '@/modules/game/domain/score-entries'
 import { needsTeams } from '@/modules/game/domain/session-start'
 import { canDrawTeamsBeforePlay } from '@/modules/game/domain/team-draw'
 import { getDefaultTimerForPoints } from '@/modules/game/domain/timer'
 import { saveCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { useTriviaSession } from '@/modules/trivia/hooks/useTriviaSession'
+import { AudienceDialog } from '@/modules/audience/components/AudienceDialog'
+import { useAudienceHost } from '@/modules/audience/hooks/useAudienceHost'
+import { buildAudienceState } from '@/modules/audience/domain/audience-state'
 import { RemoteDialog } from '@/modules/remote/components/RemoteDialog'
 import { useRemoteHosting } from '@/modules/remote/hooks/useRemoteHosting'
 import { isRemoteAvailable } from '@/modules/remote/infrastructure/remote-link'
@@ -67,7 +71,7 @@ const TeamsManagementModal = lazy(() => import('../components/TeamsManagementMod
 const VersionHistoryModal = lazy(() => import('@/components/ui/VersionHistoryModal').then((m) => ({ default: m.VersionHistoryModal })))
 
 export function ControlDashboard() {
-  const { t } = useTranslation(['control', 'play', 'game', 'common', 'remote'])
+  const { t } = useTranslation(['control', 'play', 'game', 'common', 'remote', 'audience'])
   const navigate = useNavigate()
   const { theme, setTheme } = useThemeMode()
   const { gameMode } = useGameMode()
@@ -87,6 +91,7 @@ export function ControlDashboard() {
     updateTeamsAndParticipants,
     updateSessionInfo,
     advanceTurn,
+    rateQuestion,
     restoreSession,
   } = useTriviaSession()
 
@@ -274,8 +279,14 @@ export function ControlDashboard() {
     && (sync.startup.status === 'decision' || (sync.startup.status === 'checking' && Boolean(user)))
   // Enquanto se descobre qual partida abrir, jogar nela seria perder a jogada.
   const opening = !isDemo && sync.startup.status === 'checking'
+  const game = isDemo || sync.startup.status === 'resolved' ? `${gameMode}:${session.id}` : null
+  const audience = useAudienceHost({
+    game,
+    state: buildAudienceState({ theme, session, teams: orderedTeams, activeParticipant, open: play.selected }),
+    onRate: rateQuestion,
+  })
   const remote = useRemoteHosting({
-    game: isDemo || sync.startup.status === 'resolved' ? `${gameMode}:${session.id}` : null,
+    game,
     blocked: settingUp
       || opening
       || choosingStart
@@ -305,6 +316,11 @@ export function ControlDashboard() {
       {remote.phones > 0 ? (
         <span className="flex items-center gap-1.5" data-testid="remote-connected">
           <Smartphone size={16} className="text-good" />{t('remote:host.badge')}
+        </span>
+      ) : null}
+      {audience.phones > 0 ? (
+        <span className="flex items-center gap-1.5" data-testid="audience-connected">
+          <Users size={16} className="text-good" />{t('audience:host.badge', { count: audience.phones })}
         </span>
       ) : null}
     </>
@@ -471,6 +487,9 @@ export function ControlDashboard() {
           onClose={closeDialog}
         />
       ) : null}
+      {dialog === 'audience' ? (
+        <AudienceDialog room={audience.room} phones={audience.phones} onStart={audience.start} onStop={audience.stop} onClose={closeDialog} />
+      ) : null}
       {dialog === 'pin' ? (
         <PinDialog
           onClose={closeDialog}
@@ -589,6 +608,7 @@ export function ControlDashboard() {
             teams={orderedTeams}
             participants={participants}
             entries={entries}
+            hostGrade={gradeHost(session)}
             onShowMimica={() => setDialog('mimica')}
             sessionClientId={sync.enabled ? session.id : undefined}
             onPrepareInvite={sync.prepareInvite}

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Smartphone,
   Trophy,
+  Users,
   UsersRound,
   Volume2,
   type LucideIcon,
@@ -60,6 +61,7 @@ export function GameMenu({ isOpen, title, isDemo, accountAvailable, remoteAvaila
       items: [
         { icon: ScrollText, label: t('menu.rules'), dialog: 'rules' },
         { icon: Smartphone, label: t('menu.remote'), dialog: 'remote', hidden: !remoteAvailable },
+        { icon: Users, label: t('menu.audience'), dialog: 'audience', hidden: !remoteAvailable },
         { icon: Trophy, label: t('menu.scoreboard'), dialog: 'scoreboard' },
         { icon: Flag, label: t('menu.final'), dialog: 'end' },
         { icon: FolderOpen, label: t('menu.games'), dialog: 'sessions', hidden: isDemo },

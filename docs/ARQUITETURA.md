@@ -77,6 +77,12 @@
 - O celular dá sinal a cada 4 segundos e refaz a conexão ao voltar para a tela.
 - `/remote` sem código é a entrada do app instalado (`RemoteConnect`): lê o QR com `jsqr`, carregado só nessa hora, ou aceita o link colado. Apenas o código de 40 caracteres é aproveitado; o endereço lido nunca é aberto. O último código fica em `trivia-last-remote-room` e some quando o notebook desliga o controle.
 
+## Turma no celular
+- Fica em `src/modules/audience`. `/turma#<código>` usa a mesma conexão do controle (`openRemoteLink`) em outra sala: a separação entre os dois códigos é o que impede a turma de pontuar ou ver a resposta.
+- `domain/audience-state.ts` monta o retrato campo a campo, só com o que já está na TV. `domain/audience-protocol.ts` valida tudo que entra.
+- As avaliações ficam em `TriviaSession.ratings`; a nota é calculada em `src/modules/game/domain/question-ratings.ts`.
+- Cada mensagem chega a todos da sala, então o sinal de presença é de 30 em 30 segundos e a sala aceita até 100 aparelhos.
+
 ## App instalável
 - `public/manifest.webmanifest` e `public/icons` descrevem o app; `node scripts/make-app-icons.mjs` refaz ícones e imagens de apresentação.
 - `pwa/plugin.ts` gera `sw.js` em cada build com a lista exata de arquivos. Programa, estilos e fontes latinas são guardados de uma vez; cenários e sons, conforme aparecem. Vídeos ficam de fora. Em desenvolvimento não há service worker.

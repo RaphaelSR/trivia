@@ -126,6 +126,7 @@ export const play = {
     scoreboard: 'Placar',
     final: 'Placar final',
     remote: 'Controlar pelo celular',
+    audience: 'Abrir para a turma',
     games: 'Minhas partidas',
     versions: 'Voltar no tempo',
     reset: 'Zerar partida',

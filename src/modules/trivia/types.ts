@@ -116,6 +116,16 @@ export type GameEvent = {
   roundNumber?: number;
 };
 
+export type RatingValue = 'good' | 'hard' | 'unclear'
+
+/** O que alguém da turma achou de uma pergunta. Nunca muda os pontos dos times. */
+export type QuestionRating = {
+  tileId: string;
+  /** Participante ou, para quem não está no elenco, o aparelho. */
+  voter: string;
+  value: RatingValue;
+};
+
 export type TriviaSession = {
   id: string;
   title: string;
@@ -131,6 +141,8 @@ export type TriviaSession = {
   mimicaScores?: MimicaScore[];
   /** Pontos a mais por acertar uma carta sorteada. Ausente ou zero: sem bônus. */
   drawBonus?: number;
+  /** Avaliações da turma, de onde sai a nota de quem conduziu. */
+  ratings?: QuestionRating[];
   /**
    * Log append-only de ações de pontuação (acertos, anulações, mímica).
    * Nunca sobrescrito — auditoria e recuperação do andamento da partida.

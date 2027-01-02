@@ -157,6 +157,11 @@ export const help = {
       text: 'O notebook fica na TV e quem conduz joga pelo celular: abre cartas, vê a resposta antes dos outros, pontua e desfaz. Precisa de internet nos dois. O mouse continua funcionando.',
       steps: 'Abra Menu, Controlar pelo celular.\nAponte a câmera do celular para o código e abra o link. Com o Trivia instalado no celular, toque nele em Controlar pelo celular, Ler código.\nO código some da TV quando o celular entra.\nNa mímica, toque em Criar lista. As palavras ficam só no celular: mostre para quem vai fazer a cena e toque em Mostrar palavra.\nPara desligar, volte ao mesmo menu e toque em Desconectar.',
     },
+    audience: {
+      title: 'Abrir para a turma',
+      text: 'Cada pessoa entra pelo próprio celular, sem conta, e avalia a pergunta enquanto outro time responde. Quem conduz ganha uma nota no fim. Ninguém pontua nem vê respostas por ali. Precisa de internet.',
+      steps: 'Abra Menu, Abrir para a turma, e deixe o código na TV.\nCada pessoa aponta a câmera e escolhe o próprio nome.\nCom a pergunta aberta, toca em Boa pergunta, Difícil demais ou Confusa. O time que responde espera a próxima.\nA resposta continua valendo de viva voz: quem conduz decide os pontos.\nNo placar final aparecem a nota de quem conduziu e a pergunta favorita, a partir de três avaliações.',
+    },
     pace: {
       title: 'Ritmo da rodada',
       text: 'Ao pontuar, o jogo mostra primeiro quem ganhou e depois de quem é a vez. Um toque pula a animação.',

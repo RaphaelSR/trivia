@@ -28,6 +28,7 @@ function cloneSession(session: TriviaSession): TriviaSession {
     })),
     mimicaScores: session.mimicaScores?.map((score) => ({ ...score })),
     eventLog: session.eventLog?.map((event) => ({ ...event })),
+    ratings: session.ratings?.map((rating) => ({ ...rating })),
     turnSequence: [...session.turnSequence],
   }
 }
@@ -73,6 +74,7 @@ export function createFinishedGameCopy(
       board,
       mimicaScores: [],
       eventLog: [],
+      ratings: [],
       activeTurnIndex: 0,
       activeParticipantId: null,
     },

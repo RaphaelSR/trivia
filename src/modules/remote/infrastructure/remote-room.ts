@@ -19,21 +19,21 @@ const tabStorage = () => {
 }
 
 /** Quem tem o código controla a partida, então ele é longo e aleatório. */
-export function createRoom(game: string): RemoteRoom {
+export function createRoom(game: string, key: string = STORAGE_KEYS.remoteRoom): RemoteRoom {
   const bytes = crypto.getRandomValues(new Uint8Array(20))
   const room = { code: [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join(''), game }
-  tabStorage().setJson(STORAGE_KEYS.remoteRoom, room)
+  tabStorage().setJson(key, room)
   return room
 }
 
-export function loadRoom(): RemoteRoom | null {
-  const room = tabStorage().getJson<Partial<RemoteRoom> | null>(STORAGE_KEYS.remoteRoom, null)
+export function loadRoom(key: string = STORAGE_KEYS.remoteRoom): RemoteRoom | null {
+  const room = tabStorage().getJson<Partial<RemoteRoom> | null>(key, null)
   return typeof room?.code === 'string' && ROOM.test(room.code) && typeof room.game === 'string'
     ? { code: room.code, game: room.game }
     : null
 }
 
-export const forgetRoom = () => tabStorage().remove(STORAGE_KEYS.remoteRoom)
+export const forgetRoom = (key: string = STORAGE_KEYS.remoteRoom) => tabStorage().remove(key)
 
 /**
  * Uma aba por vez atende cada sala. Duplicar a aba copia o código, e sem isto as
@@ -58,10 +58,16 @@ export function holdRoom(code: string, onHeld: () => void): () => void {
 }
 
 /** No `#`, o código não vai para o servidor do site nem para registros de acesso. */
-export function remoteUrl(room: string): string {
+const pageUrl = (page: string, room: string): string => {
   const base = (readViteEnv('BASE_URL') ?? '/').replace(/\/?$/, '/')
-  return `${window.location.origin}${base}remote#${room}`
+  return `${window.location.origin}${base}${page}#${room}`
 }
+export const remoteUrl = (room: string) => pageUrl('remote', room)
+/** O código da turma é outro: com ele só se avalia. */
+export const audienceUrl = (room: string) => pageUrl('turma', room)
+
+/** O link lido é o da turma, e não o do controle? */
+export const isAudienceLink = (text: string) => /\/turma#/.test(text)
 
 /** Aceita o link inteiro, lido no QR ou colado, e devolve só o código. */
 export function roomFromText(text: string): string | null {
