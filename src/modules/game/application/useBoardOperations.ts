@@ -2,10 +2,9 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react'
 import { getFilmMetadata } from '../../../data/films'
 import { slugify } from '../../../utils/slugify'
 import type { TriviaColumn, TriviaQuestionTile, TriviaSession } from '../../trivia/types'
+import { questionKey } from '../domain/board.utils'
 import { syncTurnSequenceWithBoard } from '../domain/session'
 import { useTranslation } from '@/shared/i18n'
-
-const questionKey = (question: string) => question.trim().toLowerCase().replace(/\s+/g, ' ')
 
 export function useBoardOperations(setSession: Dispatch<SetStateAction<TriviaSession>>) {
   const { t } = useTranslation('game')

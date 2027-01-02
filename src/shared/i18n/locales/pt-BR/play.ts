@@ -251,6 +251,7 @@ export const play = {
     how: 'O jogo monta o pedido. Leve à IA que você já usa, copie a resposta e cole aqui embaixo. Nada é enviado pelo Trivia.',
     films: 'Filmes ou assuntos',
     filmsExample: 'Um por linha',
+    limit: 'Cada pedido leva até {{count}}. Os primeiros da lista entram neste.',
     levels: 'Pontos',
     amount: 'Perguntas por nível',
     copy: 'Copiar pedido',

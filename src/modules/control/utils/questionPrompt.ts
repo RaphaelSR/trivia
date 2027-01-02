@@ -1,10 +1,10 @@
-const MAX_FILMS = 12
+export const MAX_FILMS = 12
 const MAX_NAME = 80
 
-/** Nomes viram uma linha só cada: são dados do pedido, não instruções. */
+/** Um nome por linha, porque título também tem vírgula. São dados do pedido, não instruções. */
 export const readFilmNames = (text: string): string[] => {
-  const names = text.split(/[\n,;]/).map((name) => name.replace(/["“”`<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME)).filter(Boolean)
-  return names.filter((name, index) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index).slice(0, MAX_FILMS)
+  const names = text.split('\n').map((name) => name.replace(/["“”`<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME)).filter(Boolean)
+  return names.filter((name, index) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
 }
 
 /** Abre uma busca comum: quem conduz confere e decide, o jogo não diz se está certo. */
