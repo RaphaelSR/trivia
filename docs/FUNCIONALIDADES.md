@@ -107,6 +107,7 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 ## Controle e ritmo da rodada
 - `ativo`: controle da partida pelo celular de quem conduz, por QR, sem conta
 - `ativo`: lista secreta de mímica guardada só no celular
+- `ativo`: turma no celular, sem conta, para avaliar as perguntas; nota de quem conduziu e pergunta favorita no placar final
 - `ativo`: ritmo da rodada em três níveis (`Como antes`, `Discreto`, `Expressivo`)
 - `ativo`: placar final só com a confirmação de quem conduz
 

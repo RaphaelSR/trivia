@@ -23,7 +23,7 @@ export function repairSessionShape(value: unknown): TriviaSession | null {
   const participantsOk = Array.isArray(value.participants) && value.participants.every(isObject)
   const sequenceOk = Array.isArray(value.turnSequence)
   // Ausentes em partidas antigas; presentes, precisam ser listas de registros.
-  const logOk = ['eventLog', 'mimicaScores'].every((key) => (
+  const logOk = ['eventLog', 'mimicaScores', 'ratings'].every((key) => (
     value[key] === undefined || (Array.isArray(value[key]) && value[key].every(isObject))
   ))
   if (boardOk && teamsOk && participantsOk && sequenceOk && logOk) return value as unknown as TriviaSession
@@ -35,7 +35,7 @@ export function repairSessionShape(value: unknown): TriviaSession | null {
     teams: objects(value.teams).map((team) => ({ ...team, members: Array.isArray(team.members) ? team.members : [] })),
     participants: objects(value.participants),
     turnSequence: sequenceOk ? value.turnSequence : [],
-    ...(logOk ? {} : { eventLog: objects(value.eventLog), mimicaScores: objects(value.mimicaScores) }),
+    ...(logOk ? {} : { eventLog: objects(value.eventLog), mimicaScores: objects(value.mimicaScores), ratings: objects(value.ratings) }),
     activeTeamId: value.activeTeamId ?? '',
     activeParticipantId: value.activeParticipantId ?? null,
   } as unknown as TriviaSession

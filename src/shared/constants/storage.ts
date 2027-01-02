@@ -8,6 +8,10 @@ export const STORAGE_KEYS = {
   remoteRoom: 'trivia-remote-room',
   /** No celular: a última partida controlada, para voltar depois que o app fecha. */
   lastRemoteRoom: 'trivia-last-remote-room',
+  audienceRoom: 'trivia-audience-room',
+  /** No celular da turma: quem a pessoa disse ser nesta partida. */
+  audienceIdentity: 'trivia-audience-identity',
+  audiencePhone: 'trivia-audience-phone',
   mimicaWords: 'trivia-mimica-words',
   onboardingSeen: 'trivia-onboarding-seen',
   customFilms: 'trivia-custom-films',

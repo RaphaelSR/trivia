@@ -45,6 +45,7 @@ export type DialogId =
   | 'rules'
   | 'mimica'
   | 'remote'
+  | 'audience'
   | 'end'
 
 export type ResetGameOptions = {

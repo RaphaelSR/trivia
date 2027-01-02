@@ -1,5 +1,6 @@
 import type { TileAward } from '../../game/application/useScoreOperations'
 import type {
+  QuestionRating,
   TriviaParticipant,
   TriviaQuestionTile,
   TriviaSession,
@@ -53,5 +54,7 @@ export type TriviaSessionContextValue = {
     mode: 'full-current' | 'half-current' | 'steal' | 'everyone' | 'void',
     targetTeamId?: string
   ) => void;
+  /** Guarda a avaliação de alguém da turma sobre uma pergunta. */
+  rateQuestion: (rating: QuestionRating) => void;
   restoreSession: (session: TriviaSession) => void;
 };

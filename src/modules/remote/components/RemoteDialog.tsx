@@ -1,9 +1,10 @@
-import { Check, Copy, Smartphone, Unplug } from 'lucide-react'
+import { Smartphone, Unplug } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { LocalQrCode } from '@/shared/components/LocalQrCode'
 import { useTranslation } from '@/shared/i18n'
+import { CopyLinkButton } from './CopyLinkButton'
 import { remoteUrl } from '../infrastructure/remote-room'
 
 type RemoteDialogProps = {
@@ -17,22 +18,11 @@ type RemoteDialogProps = {
 /** O QR que transforma o celular em controle da partida. */
 export function RemoteDialog({ room, phones, onStart, onStop, onClose }: RemoteDialogProps) {
   const { t } = useTranslation('remote')
-  const [copied, setCopied] = useState(false)
   // Com um celular já ligado, o código só volta à TV se alguém pedir.
   const [codeVisible, setCodeVisible] = useState(phones === 0)
   useEffect(onStart, [onStart])
   if (!room) return null
   const url = remoteUrl(room)
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
 
   return (
     <Modal
@@ -57,9 +47,7 @@ export function RemoteDialog({ room, phones, onStart, onStop, onClose }: RemoteD
             <LocalQrCode value={url} label={t('host.qrLabel')} size={280} />
             <p className="max-w-prose text-balance text-lg">{t('host.scan')}</p>
             <p className="max-w-prose text-balance text-sm text-soft">{t('host.warning')}</p>
-            <Button variant="ghost" onClick={() => void copy()}>
-              {copied ? <Check size={18} /> : <Copy size={18} />}{t(copied ? 'host.copied' : 'host.copy')}
-            </Button>
+            <CopyLinkButton url={url} />
           </>
         ) : (
           <Button variant="secondary" onClick={() => setCodeVisible(true)}>{t('host.another')}</Button>

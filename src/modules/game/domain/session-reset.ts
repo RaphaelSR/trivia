@@ -29,6 +29,7 @@ export function resetSession(session: TriviaSession, options: SessionResetOption
       })),
       mimicaScores: [],
       eventLog: [],
+      ratings: [],
     }
   }
 

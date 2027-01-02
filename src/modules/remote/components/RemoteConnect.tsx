@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/button-classes'
 import { useTranslation } from '@/shared/i18n'
-import { loadLastRoom, roomFromText } from '../infrastructure/remote-room'
+import { isAudienceLink, loadLastRoom, roomFromText } from '../infrastructure/remote-room'
 import { RemoteFrame } from './RemoteFrame'
 
 /**
@@ -22,7 +22,7 @@ export function RemoteConnect({ badLink }: { badLink: boolean }) {
   // Só o código é aproveitado: o endereço que veio no QR nunca é aberto.
   const enter = (text: string) => {
     const room = roomFromText(text)
-    if (room) navigate(`/remote#${room}`)
+    if (room) navigate(`/${isAudienceLink(text) ? 'turma' : 'remote'}#${room}`)
     else setProblem('otherCode')
   }
 

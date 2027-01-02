@@ -1,11 +1,10 @@
 import { RealtimeClient } from '@supabase/supabase-js'
 import { getSupabaseRealtimeConfig } from '@/shared/services/supabase.client'
 import { readViteEnv } from '@/shared/services/vite-env'
-import type { RemoteMessage } from '../domain/protocol'
 
 export type RemoteLink = {
   /** Falso quando ainda não há conexão: quem chama decide se tenta de novo. */
-  send: (message: RemoteMessage) => boolean
+  send: (message: object) => boolean
   close: () => void
 }
 
