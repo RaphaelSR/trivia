@@ -70,7 +70,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 
 ## Biblioteca e conteudo
 - `ativo`: biblioteca de perguntas com busca e edição no lugar
-- `ativo`: importacao de perguntas por arquivo ou texto colado
+- `ativo`: importacao de perguntas por arquivo ou texto colado, com prévia para conferir e desmarcar cada pergunta
+- `ativo`: pedido pronto para levar à IA da pessoa e trazer ideias de perguntas de volta, sem custo nem chave
 - `ativo`: roleta com lista temporária, independente dos filmes da Biblioteca e do trivia atual
 - `ativo`: entrada manual de filmes sempre disponível na roleta
 - `ativo`: autocomplete opcional de título e ano pela Apple/iTunes, sem chave; falhas externas não bloqueiam nem exibem erro

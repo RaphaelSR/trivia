@@ -47,6 +47,11 @@ export const help = {
       text: 'Cole um texto, abra um arquivo exportado pelo Trivia ou escreva uma por uma. Também dá para mudar perguntas no meio da partida: as cartas já jogadas ficam como estão.',
       steps: 'Na preparação, em Filmes, toque em Colar texto.\nEscreva o nome do filme e, embaixo, o nível, que vira os pontos. Exemplo: Nível 10.\nEscreva a pergunta com número e a resposta na linha de baixo.\nConfira a prévia e toque em Adicionar ao quadro.\nDurante o jogo, use Menu, Filmes e perguntas. Lá também dá para exportar e usar em outra partida.',
     },
+    ideas: {
+      title: 'Pedir ideias de perguntas a uma IA',
+      text: 'O Trivia monta um pedido pronto para a IA que você já usa. Ele não envia nada e não cobra nada: você copia, cola lá e traz a resposta de volta. A IA pode inventar, então confira cada pergunta.',
+      steps: 'Na preparação, em Filmes, toque em Colar texto e abra Pedir ideias a uma IA.\nConfira os filmes, os pontos e quantas perguntas quer por nível.\nToque em Copiar pedido e cole na sua IA.\nCopie a resposta e cole no campo de texto.\nAbra cada filme na lista, desmarque o que não servir e use a seta ao lado para pesquisar na Wikipédia.\nToque em Adicionar ao quadro.',
+    },
     pin: {
       title: 'Esconder as respostas com PIN',
       text: 'Com um PIN, só quem sabe o número abre Filmes e perguntas. Bom para quem organiza e não quer que vejam as respostas antes da hora.',
