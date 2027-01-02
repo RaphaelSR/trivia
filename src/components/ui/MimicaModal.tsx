@@ -1,5 +1,6 @@
-import { Ban, Check, ListOrdered, Minus, Percent, Plus, Users, type LucideIcon } from 'lucide-react'
+import { ListOrdered } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useStagePart } from '@/modules/remote/application/stage'
 import type { ParticipantIdentity } from '@/modules/auth/services/profile-avatar.service'
 import { QuestionTimer } from '@/modules/control/components/QuestionTimer'
 import { TurnOrderList } from '@/modules/control/components/TurnOrderList'
@@ -9,12 +10,14 @@ import {
   type MimicaOrderMode,
   type MimicaStartMode,
 } from '@/modules/game/domain/mimica-turn-order'
+import { calculateMimicaPoints } from '@/modules/game/domain/scoring'
 import type { MimicaScore, TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
 import { useTranslation } from '@/shared/i18n'
 import { readableOn } from '@/shared/theme/color'
 import type { MimicaScoringMode } from '@/shared/types/game'
 import { Button } from './Button'
+import { MimicaScoring } from './MimicaScoring'
 import { Modal } from './Modal'
 
 type MimicaModalProps = {
@@ -34,7 +37,7 @@ type MimicaModalProps = {
     points: number,
     turnNumber: number,
     roundNumber: number,
-  ) => void
+  ) => boolean | void
 }
 
 /** Um segundo toque logo depois de pontuar é engano: a vez já é de outra pessoa. */
@@ -107,65 +110,26 @@ export function MimicaModal({
   const active = find(sequence[index])
   const next = find(sequence[(index + 1) % sequence.length])
   const activeTeam = teams.find(({ id }) => id === active?.teamId)
-  const others = teams.filter(({ id }) => id !== activeTeam?.id)
-  const half = Math.round(points / 2)
-  const each = Math.round(points / teams.length)
 
-  const score = (mode: MimicaScoringMode, value: number, targetTeamId?: string) => {
+  /** Falso quando o toque não valeu. */
+  const score = (mode: MimicaScoringMode, targetTeamId?: string): boolean => {
     const now = Date.now()
-    if (!active || now < lockedUntil.current) return
+    if (!active || now < lockedUntil.current) return false
     lockedUntil.current = now + DOUBLE_TAP_MS
-    onScore(active.id, mode, targetTeamId, value, turnNumber, round)
+    return onScore(active.id, mode, targetTeamId, calculateMimicaPoints(points, mode, teams.length), turnNumber, round) !== false
   }
-
-  const outcomes: Array<{ mode: MimicaScoringMode; icon: LucideIcon; label: string; hint: string; value: number; tone: string }> = [
-    { mode: 'full-current', icon: Check, label: t('play:outcome.full'), hint: t('play:outcome.plus', { points }), value: points, tone: 'bg-good text-on-good hover:bg-good/90' },
-    { mode: 'half-current', icon: Percent, label: t('play:outcome.half'), hint: t('play:outcome.plus', { points: half }), value: half, tone: 'bg-good/15 text-ink hover:bg-good/25' },
-    { mode: 'everyone', icon: Users, label: t('mimica.everyone'), hint: t('mimica.each', { points: each }), value: each, tone: 'bg-raised text-ink hover:bg-line' },
-    { mode: 'void', icon: Ban, label: t('play:outcome.none'), hint: t('play:outcome.noPoints'), value: 0, tone: 'bg-raised text-ink hover:bg-line' },
-  ]
+  useStagePart('mimica', isOpen && active ? {
+    participantId: active.id,
+    teamId: activeTeam?.id ?? null,
+    nextParticipantId: next?.id ?? null,
+    points,
+    setPoints,
+    score,
+  } : null)
+  useStagePart('editing', isOpen && orderOpen ? true : null)
 
   const scoring = active ? (
-    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-2">
-      <div role="group" aria-label={t('play:question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {outcomes.map(({ mode, icon: Icon, label, hint, value, tone }) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => score(mode, value)}
-            className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 [@media(max-height:480px)]:min-h-11 [@media(max-height:480px)]:py-1 ${tone}`}
-          >
-            <Icon size={22} className="shrink-0" />
-            <span className="text-left leading-tight">
-              <span className="block font-bold lg:text-lg">{label}</span>
-              <span className="block text-sm">{hint}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 [@media(max-height:480px)]:flex-nowrap">
-        {others.length ? (
-          <div role="group" aria-label={t('mimica.stolen')} className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:overflow-x-auto sm:flex-wrap [@media(max-height:480px)]:flex-1 [@media(max-height:480px)]:flex-nowrap [@media(max-height:480px)]:overflow-x-auto">
-            <span className="shrink-0 text-soft">{t('mimica.stolen')}</span>
-            {others.map((team) => (
-              <Button key={team.id} variant="outline" onClick={() => score('steal', points, team.id)} className="max-w-[14rem] shrink-0">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
-                <span className="truncate">{team.name}</span>
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
-          <Button variant="ghost" size="icon" aria-label={t('mimica.decreasePoints')} disabled={points <= 10} onClick={() => setPoints(points - 10)}>
-            <Minus size={18} />
-          </Button>
-          <span className="min-w-28 text-center font-semibold tabular-nums">{t('mimica.worth', { points })}</span>
-          <Button variant="ghost" size="icon" aria-label={t('mimica.increasePoints')} disabled={points >= 500} onClick={() => setPoints(points + 10)}>
-            <Plus size={18} />
-          </Button>
-        </div>
-      </div>
-    </div>
+    <MimicaScoring points={points} teams={teams} activeTeamId={activeTeam?.id ?? null} onPoints={setPoints} onScore={score} />
   ) : undefined
 
   return (

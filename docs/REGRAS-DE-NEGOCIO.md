@@ -30,6 +30,8 @@
 - Cada coluna tem tiles de perguntas.
 - Estados válidos de tile: `available`, `active`, `answered`.
 - O jogo termina quando todas as tiles estiverem em `answered`.
+- O placar final nunca abre sozinho. Quem conduz pede em `Ver resultado` ou em Menu, `Placar final`, e confirma. Ver o resultado não encerra nem altera a partida: perguntas e mímicas continuam possíveis.
+- A apresentação da jogada (pontos, depois a vez) é só visual e pode ser pulada com um toque. A sessão muda e é salva na hora.
 - A sessão que acabou de responder a última tile continua ativa para o fluxo normal de mímica. A proteção de reabertura não interrompe essa transição.
 
 ## Times e participantes
@@ -119,9 +121,23 @@
 - Se não houver PIN customizado configurado, a biblioteca pode abrir sem bloqueio.
 - Importar um filme que já está no quadro atualiza as perguntas dele. Cartas já jogadas nunca são reabertas nem removidas pela importação.
 
+## Controle pelo celular
+- É opcional e vale em qualquer estilo de partida, inclusive `Demo`, somente depois que alguém abre Menu, `Controlar pelo celular`. Sem isso, nenhuma conexão é aberta.
+- O notebook é a única autoridade: o celular envia pedidos e mostra o retrato que recebe. Mouse e celular funcionam ao mesmo tempo.
+- Quem tem o código controla a partida. Ele é aleatório, sai da TV quando o primeiro celular entra, vale para a partida e a aba em que foi criado e deixa de valer em `Desconectar` ou ao abrir outra partida, inclusive em `Jogar de novo`.
+- Cada pedido diz qual versão da tela a pessoa via. Se o jogo já mudou, o pedido é recusado e o celular avisa. Um pedido repetido pela rede vale uma vez só, e dois celulares tocando juntos não pontuam a mesma carta.
+- O celular não recebe os pontos dos times. A resposta da carta aberta chega a quem tem o código, que é quem conduz.
+- Janelas de edição ou decisão abertas no notebook bloqueiam o celular até serem fechadas.
+- A resposta só aparece no celular depois de um toque, e mostrá-la ali não a mostra na TV.
+- A lista de mímicas fica guardada só no celular e nunca é enviada ao notebook. Pontuar passa para a próxima palavra, escondida; desfazer volta uma.
+- Com o placar escondido na TV, os avisos confirmam a jogada sem dizer pontos nem quem ganhou.
+- O placar final aparece só na TV. O celular não mostra quem venceu, porque quem conduz também pode estar jogando.
+- Perder a conexão nunca altera nem interrompe a partida.
+
 ## Conta e reivindicação
 - Conta, claim e avatar não fazem parte de `TriviaSession` e nunca alteram pontuação, turnos ou alternância.
 - Cada nova partida completa recebe um `TriviaSession.id` opaco e exclusivo. O ID é a chave de idempotência da finalização e também separa o QR da partida anterior; versões antigas com o ID fixo `empty-session` são atualizadas localmente de forma determinística ao serem abertas.
+- No placar final de uma partida sincronizada, `Guardar no meu perfil` abre o mesmo convite dos jogadores.
 - `Demo` não faz chamadas de conta, claim ou avatar. Uma partida completa deslogada também não faz essas chamadas.
 - Em uma partida completa autenticada e sincronizável, o host pode gerar um único link `/claim?session=` depois de enviar o elenco atual.
 - Uma conta pode ocupar no máximo um participante por sessão; um participante pode ter no máximo um claim ativo.
@@ -174,11 +190,13 @@
 - Avatar é identidade da conta, fora de `TriviaSession`: quando existir, aparece no acesso à conta e nos contextos compartilhados; sem foto ou em falha de rede, a interface usa iniciais.
 
 ## Preparação
-- Times e perguntas são preparados em uma única tela, mostrada quando a partida não tem times ou quando ainda não teve jogadas e falta algo (menos de dois times, time sem jogador ou nenhuma pergunta).
+- A preparação tem dois passos, primeiro os times e depois os filmes. Ela aparece quando a partida não tem times ou quando ainda não teve jogadas e falta algo (menos de dois times, time sem jogador ou nenhuma pergunta).
 - Uma partida que já teve jogadas nunca volta sozinha para a preparação.
-- `Começar partida` exige dois times, todos com jogadores, e ao menos uma pergunta. Com os times prontos e sem perguntas, é possível `Jogar só mímica`.
+- `Começar partida` exige dois times, todos com jogadores. Filmes e perguntas podem ser colocados depois, com a partida aberta; até a primeira jogada, recarregar sem nenhuma pergunta volta ao passo dos filmes.
+- Cada pergunta nova sugere dez pontos a mais que a maior do filme, e o valor pode ser trocado.
+- Com PIN, as perguntas também ficam escondidas na preparação, e importar arquivo, remover filme com perguntas ou trocar o PIN exige o atual.
 - Times e jogadores são guardados enquanto a pessoa digita. Um rascunho sem nenhum jogador não vira partida salva.
-- As perguntas podem vir dos filmes prontos, de texto colado, de um arquivo exportado ou ser escritas à mão.
+- As perguntas podem vir de texto colado, de um arquivo exportado ou ser escritas à mão. Os filmes de exemplo aparecem só na demonstração, nunca em uma partida nova.
 - No texto colado: nome do filme, uma linha `Nível N` (N são os pontos), pergunta numerada e resposta nas linhas seguintes. Perguntas sem resposta ficam de fora e são listadas.
 
 ## Idioma

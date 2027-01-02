@@ -40,6 +40,7 @@ export type DialogId =
   | 'account'
   | 'help'
   | 'mimica'
+  | 'remote'
   | 'end'
 
 export type ResetGameOptions = {

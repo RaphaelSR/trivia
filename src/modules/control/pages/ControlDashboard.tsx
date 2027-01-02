@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { Smartphone, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -9,15 +9,20 @@ import { FinishedGameCopyModal } from '@/components/ui/FinishedGameCopyModal'
 import { TriviaBoard } from '@/components/ui/TriviaBoard'
 import { useGameMode } from '@/hooks/useGameMode'
 import { useOfflineSession } from '@/hooks/useOfflineSession'
+import { useWakeLock } from '@/hooks/useWakeLock'
 import { usePinManagement } from '@/hooks/usePinManagement'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { useLiveParticipantIdentities } from '@/modules/auth/hooks/useLiveParticipantIdentities'
 import { countAnsweredTiles, countTotalTiles, isGameFinished, releaseActiveTiles } from '@/modules/game/domain/board.utils'
 import { buildScoreEntries } from '@/modules/game/domain/score-entries'
+import { needsTeams } from '@/modules/game/domain/session-start'
 import { canDrawTeamsBeforePlay } from '@/modules/game/domain/team-draw'
 import { getDefaultTimerForPoints } from '@/modules/game/domain/timer'
 import { saveCheckpoint } from '@/modules/game/infrastructure/session-checkpoint.service'
 import { useTriviaSession } from '@/modules/trivia/hooks/useTriviaSession'
+import { RemoteDialog } from '@/modules/remote/components/RemoteDialog'
+import { useRemoteHosting } from '@/modules/remote/hooks/useRemoteHosting'
+import { isRemoteAvailable } from '@/modules/remote/infrastructure/remote-link'
 import { ThemeBackground } from '@/shared/components/ThemeBackground'
 import { STORAGE_KEYS } from '@/shared/constants/storage'
 import { useTranslation } from '@/shared/i18n'
@@ -60,7 +65,7 @@ const TeamsManagementModal = lazy(() => import('../components/TeamsManagementMod
 const VersionHistoryModal = lazy(() => import('@/components/ui/VersionHistoryModal').then((m) => ({ default: m.VersionHistoryModal })))
 
 export function ControlDashboard() {
-  const { t } = useTranslation(['control', 'play', 'game', 'common'])
+  const { t } = useTranslation(['control', 'play', 'game', 'common', 'remote'])
   const navigate = useNavigate()
   const { theme, setTheme } = useThemeMode()
   const { gameMode } = useGameMode()
@@ -87,8 +92,8 @@ export function ControlDashboard() {
   const [participantId, setParticipantId] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<Parameters<AskConfirmation>[0] | null>(null)
   const [timerOverrides, setTimerOverrides] = useState<Record<number, number>>({})
+  const [libraryFilmId, setLibraryFilmId] = useState<string | null>(null)
   const [libraryUnlocked, setLibraryUnlocked] = useState(false)
-  const [endNotified, setEndNotified] = useState(false)
   const closeDialog = useCallback(() => setDialog(null), [])
   // Depois de aberta, a mímica guarda ordem, tempo e valor até a partida mudar.
   const mimicaOpened = useRef(false)
@@ -116,7 +121,6 @@ export function ControlDashboard() {
     setTheme,
     storage.loadSession,
     restoreSession,
-    setEndNotified,
   )
 
   const openSession = (next: typeof session) => {
@@ -142,9 +146,8 @@ export function ControlDashboard() {
       setLibraryUnlocked(false)
     },
     loadSessionById,
-    onSwitched: ({ finished }) => {
+    onSwitched: () => {
       play.closeCard()
-      setEndNotified(finished)
       setDialog(null)
     },
   })
@@ -159,37 +162,53 @@ export function ControlDashboard() {
   const saveDraftsRef = useRef(saveTeams)
   saveDraftsRef.current = saveTeams
   const hasDraftPlayers = teamDrafts.some((team) => team.members.length > 0)
+  // Apagar o último jogador também precisa ficar guardado.
+  const filledSession = useRef('')
   useEffect(() => {
-    if (settingUp && hasDraftPlayers) saveDraftsRef.current({ silent: true })
-  }, [hasDraftPlayers, settingUp, teamDrafts])
+    if (!settingUp) return
+    if (hasDraftPlayers) filledSession.current = session.id
+    if (filledSession.current === session.id) saveDraftsRef.current({ silent: true })
+  }, [hasDraftPlayers, session.id, settingUp, teamDrafts])
 
   const answered = countAnsweredTiles(session.board)
   const total = countTotalTiles(session.board)
   const finished = isGameFinished(session.board)
   const entries = useMemo(() => buildScoreEntries(session), [session])
 
-  // O resultado aparece sozinho uma vez, um segundo depois da última carta.
+  // O aviso da última jogada cobriria os botões da janela; Desfazer segue na barra.
+  const { cancelDraw } = play
+  const windowOpen = dialog !== null || confirmation !== null
   useEffect(() => {
-    if (!finished) {
-      if (endNotified) setEndNotified(false)
+    if (!windowOpen) return
+    dismissLastMove()
+    cancelDraw()
+  }, [cancelDraw, windowOpen])
+
+  useWakeLock(!settingUp)
+
+  /** O placar final é de quem conduz: pode haver mímica antes dele. */
+  const askFinalScore = () => {
+    setDialog(null)
+    setConfirmation({
+      title: t('play:final.title'),
+      description: finished || total === 0
+        ? t('play:final.ready')
+        : t('play:final.early', { count: total - answered }),
+      confirmLabel: t('play:final.confirm'),
+      cancelLabel: t('play:final.wait'),
+      onConfirm: () => setDialog('end'),
+    })
+  }
+
+  const questionsLocked = hasCustomPin() && !libraryUnlocked
+  const openDialog = (next: DialogId, filmId: string | null = null) => {
+    if (next === 'end') {
+      askFinalScore()
       return
     }
-    if (endNotified || dialog || settingUp || sync.startup.status !== 'resolved') return
-    const timer = window.setTimeout(() => {
-      setEndNotified(true)
-      setDialog('end')
-    }, 1000)
-    return () => window.clearTimeout(timer)
-  }, [dialog, endNotified, finished, settingUp, sync.startup.status])
-
-  // O aviso da última jogada cobriria os botões da janela; Desfazer segue na barra.
-  useEffect(() => {
-    if (dialog) dismissLastMove()
-  }, [dialog])
-
-  const openDialog = (next: DialogId) => {
     const protectedDialog = next === 'library' || next === 'import'
-    setDialog(protectedDialog && hasCustomPin() && !libraryUnlocked ? 'pin' : next)
+    setLibraryFilmId(filmId)
+    setDialog(protectedDialog && questionsLocked ? 'pin' : next)
   }
 
   const finishSetup = (pin: string) => {
@@ -247,34 +266,79 @@ export function ControlDashboard() {
   const sessionRef = useRef(session)
   sessionRef.current = session
 
+  const choosingStart = !start.automatic
+    && (sync.startup.status === 'decision' || (sync.startup.status === 'checking' && Boolean(user)))
+  // Enquanto se descobre qual partida abrir, jogar nela seria perder a jogada.
+  const opening = !isDemo && sync.startup.status === 'checking'
+  const remote = useRemoteHosting({
+    game: isDemo || sync.startup.status === 'resolved' ? `${gameMode}:${session.id}` : null,
+    blocked: settingUp
+      || opening
+      || choosingStart
+      || confirmation !== null
+      || participantId !== null
+      || sync.conflict !== null
+      || Boolean(switching.copyTarget),
+    dialog,
+    setDialog,
+    theme,
+    session,
+    teams: orderedTeams,
+    participants,
+    activeTeam,
+    activeParticipant,
+    nextParticipant,
+    play,
+  })
+
   const accountAvailable = isSupabaseConfigured()
   const selectedParticipant = participants.find(({ id }) => id === participantId)
-  const status = sync.status
-    ? <SyncStatusIndicator status={sync.status} lastSyncedAt={sync.lastSyncedAt} onForceSync={sync.syncNow} saveFailed={storage.saveFailed} />
-    : null
+  const status = (
+    <>
+      {sync.status ? (
+        <SyncStatusIndicator status={sync.status} lastSyncedAt={sync.lastSyncedAt} onForceSync={sync.syncNow} saveFailed={storage.saveFailed} />
+      ) : null}
+      {remote.phones > 0 ? (
+        <span className="flex items-center gap-1.5" data-testid="remote-connected">
+          <Smartphone size={16} className="text-good" />{t('remote:host.badge')}
+        </span>
+      ) : null}
+    </>
+  )
 
   return (
-    <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-ground text-ink">
+    <div className="safe-x relative isolate flex h-dvh flex-col overflow-hidden bg-ground text-ink">
       <ThemeBackground theme={theme} audioEnabled />
 
       {sync.otherTabOpen ? (
-        <p role="alert" className="relative z-10 flex shrink-0 items-center justify-center gap-2 bg-warn px-4 py-1.5 text-sm font-semibold text-black">
+        <p role="alert" className="relative z-10 flex shrink-0 items-center justify-center gap-2 bg-warn px-4 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-sm font-semibold text-black">
           <TriangleAlert size={16} className="shrink-0" />
           {t('dashboard.tabWarning')}
         </p>
       ) : null}
 
+      <div className="contents" inert={opening}>
       <Suspense fallback={null}>
         {settingUp ? (
           <SetupScreen
+            key={session.id}
+            initialStep={needsTeams(session) ? 'teams' : 'films'}
             title={session.title}
             onTitleChange={(title) => updateSessionInfo({ title })}
             management={teams}
-            board={session.board}
-            onImport={library.importFilms}
-            onRemoveFilm={library.removeFilm}
-            onPaste={() => openDialog('import')}
-            onEditQuestions={() => openDialog('library')}
+            films={{
+              board: session.board,
+              locked: questionsLocked,
+              onUnlock: () => openDialog('library'),
+              onAddFilm: library.addFilm,
+              onRenameFilm: updateColumnTitle,
+              onRemoveFilm: library.removeFilm,
+              onAddQuestion: library.addQuestion,
+              onUpdateQuestion: updateTileContent,
+              onRemoveQuestion: library.removeQuestion,
+              onImport: library.importFilms,
+              onPaste: () => openDialog('import'),
+            }}
             onStart={finishSetup}
             onExit={() => navigate('/')}
             onHelp={() => setDialog('help')}
@@ -288,6 +352,9 @@ export function ControlDashboard() {
               nextParticipant={nextParticipant}
               teams={orderedTeams}
               participantIdentities={identities}
+              beat={play.beat}
+              scoresVisible={play.scoresVisible}
+              onScoresVisibleChange={play.setScoresVisible}
               onOpenOrder={() => setDialog('order')}
               onOpenScoreboard={() => setDialog('scoreboard')}
             />
@@ -295,8 +362,9 @@ export function ControlDashboard() {
               <TriviaBoard
                 columns={session.board}
                 teams={orderedTeams}
+                litTileId={play.litTileId}
                 onSelectTile={play.openCard}
-                onAddQuestions={() => openDialog('library')}
+                onAddQuestions={(filmId) => openDialog('library', filmId)}
               />
             </main>
             <GameActions
@@ -307,12 +375,13 @@ export function ControlDashboard() {
               onMimica={() => setDialog('mimica')}
               onUndo={play.undo}
               onMenu={() => setDialog('menu')}
-              onResult={() => setDialog('end')}
+              onResult={askFinalScore}
               status={status}
             />
           </>
         )}
       </Suspense>
+      </div>
 
       {play.selected ? (
         <QuestionDialog
@@ -325,6 +394,7 @@ export function ControlDashboard() {
           activeTeam={activeTeam}
           activeParticipant={activeParticipant}
           timerSeconds={timerOverrides[play.selected.tile.points] ?? getDefaultTimerForPoints(play.selected.tile.points)}
+          openedFrom={play.openedFrom}
           onTimeEdit={(seconds) => {
             const points = play.selected?.tile.points
             if (points !== undefined) setTimerOverrides((current) => ({ ...current, [points]: seconds }))
@@ -339,6 +409,7 @@ export function ControlDashboard() {
         title={session.title}
         isDemo={isDemo}
         accountAvailable={accountAvailable}
+        remoteAvailable={isRemoteAvailable()}
         onClose={closeDialog}
         onOpen={openDialog}
         onExit={() => navigate('/')}
@@ -379,6 +450,15 @@ export function ControlDashboard() {
             () => restoreSession(applyUpcomingTurns(sessionRef.current, upcoming)),
             t('play:order.saved'),
           )}
+        />
+      ) : null}
+      {dialog === 'remote' ? (
+        <RemoteDialog
+          room={remote.room}
+          phones={remote.phones}
+          onStart={remote.start}
+          onStop={remote.stop}
+          onClose={closeDialog}
         />
       ) : null}
       {dialog === 'pin' ? (
@@ -431,11 +511,12 @@ export function ControlDashboard() {
             isOpen
             onClose={closeDialog}
             board={session.board}
+            initialFilmId={libraryFilmId}
             onUpdateColumnTitle={updateColumnTitle}
             onAddQuestion={library.addQuestion}
             onRemoveQuestion={library.removeQuestion}
             onUpdateTileContent={updateTileContent}
-            onAddFilm={library.addFilm}
+            onAddFilm={() => library.addFilm()}
             onRemoveFilm={library.removeFilm}
             onImportFilms={library.importFilms}
             onPasteText={() => setDialog('import')}
@@ -498,6 +579,8 @@ export function ControlDashboard() {
             participants={participants}
             entries={entries}
             onShowMimica={() => setDialog('mimica')}
+            sessionClientId={sync.enabled ? session.id : undefined}
+            onPrepareInvite={sync.prepareInvite}
           />
         ) : null}
         {selectedParticipant ? (
@@ -511,7 +594,7 @@ export function ControlDashboard() {
         ) : null}
       </Suspense>
 
-      {!start.automatic && (sync.startup.status === 'decision' || (sync.startup.status === 'checking' && user)) ? (
+      {choosingStart && sync.startup.status !== 'resolved' ? (
         <SessionStartModal
           status={sync.startup.status}
           candidates={sync.startup.candidates}

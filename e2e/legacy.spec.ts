@@ -14,8 +14,9 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
     const { expected } = fixture
     if (Object.keys(expected.scores).length === 0) {
       // Só com perguntas: falta criar os times, e nada do quadro se perde.
-      await expect(game.startButton()).toBeDisabled()
+      await expect(game.nextButton()).toBeDisabled()
       await game.setupTeams([{ name: 'A', players: ['Ana'] }, { name: 'B', players: ['Bia'] }])
+      await game.nextButton().click()
       await game.startButton().click()
       await expect(game.availableCards()).toHaveCount(expected.total - expected.answered)
       return

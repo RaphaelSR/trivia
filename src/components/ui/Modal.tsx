@@ -56,7 +56,7 @@ export function Modal({
       className={clsx(
         'enter-fade fixed inset-0 z-50 flex',
         placement === 'full' ? 'bg-ground' : 'bg-[rgba(2,6,23,0.62)]',
-        placement === 'center' && 'items-end justify-center sm:items-center sm:p-6',
+        placement === 'center' && 'items-end justify-center sm:items-center sm:py-6 sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]',
         placement === 'side' && 'items-end justify-end sm:items-stretch',
       )}
       onMouseDown={(event) => {
@@ -76,8 +76,8 @@ export function Modal({
             'enter-rise max-h-[92dvh] rounded-t-3xl sm:max-h-[88dvh] sm:rounded-3xl sm:shadow-2xl',
             sizeClasses[size],
           ],
-          placement === 'side' && 'enter-rise max-h-[88dvh] rounded-t-3xl sm:enter-side sm:max-h-none sm:w-[26rem] sm:rounded-none',
-          placement === 'full' && 'enter-rise h-dvh bg-ground',
+          placement === 'side' && 'enter-rise max-h-[88dvh] rounded-t-3xl sm:enter-side sm:max-h-none sm:w-[calc(26rem+env(safe-area-inset-right))] sm:rounded-none sm:pr-[env(safe-area-inset-right)] sm:pt-[env(safe-area-inset-top)]',
+          placement === 'full' && 'safe-x enter-rise h-dvh bg-ground pt-[env(safe-area-inset-top)]',
         )}
       >
         <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 sm:px-6 sm:pt-5 [@media(max-height:480px)]:pb-0 [@media(max-height:480px)]:pt-1">
@@ -96,7 +96,7 @@ export function Modal({
           {children}
         </div>
         {footer ? (
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 [@media(max-height:480px)]:py-2">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 [@media(max-height:480px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-2">
             {footer}
           </footer>
         ) : null}

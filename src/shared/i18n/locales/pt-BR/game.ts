@@ -45,6 +45,8 @@ export const game = {
   end: {
     title: 'Fim da partida',
     champion: 'Campeão',
+    suspense: 'E quem venceu foi…',
+    invite: 'Guardar no meu perfil',
     tie: 'Empate',
     position: '{{position}}º',
     bestPlayer_one: 'Melhor jogador',

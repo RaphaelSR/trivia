@@ -177,6 +177,9 @@ export class LocalSessionRepository implements SessionRepository {
       return null
     }
 
+    // O conserto descarta o que não entende: o original fica guardado.
+    if (session !== record.session) storageService.set(STORAGE_KEYS.unreadableRecord(key), raw)
+
     const metadata = record.metadata ?? {
       id: session.id,
       name: session.title,

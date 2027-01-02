@@ -2,11 +2,12 @@ import { Ban, Check, Percent, Split, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
+import { useStagePart } from '@/modules/remote/application/stage'
 import { useTranslation } from '@/shared/i18n'
 import type { PointDistribution } from '../types/control.types'
 
 type ScoringControlsProps = {
-  teams: TriviaTeam[]
+  teams: Array<Pick<TriviaTeam, 'id' | 'name' | 'color'>>
   participants: TriviaParticipant[]
   activeTeamId: string | null
   activeParticipantId: string | null
@@ -51,17 +52,17 @@ export function ScoringControls({
     // Sem outro time não há quem receba: resta anular.
     ...(others.length ? [{ id: 'missed', icon: X, hint: t('outcome.others', { points: half }), tone: 'bg-bad/15 text-ink hover:bg-bad/25', onClick: () => onScore(others.map(({ id }) => ({ teamId: id, points: half }))) }] : []),
     { id: 'none', icon: Ban, hint: t('outcome.noPoints'), tone: 'bg-raised text-ink hover:bg-line', onClick: () => onScore([]) },
-    { id: 'custom', icon: Split, hint: t('outcome.choose'), tone: 'bg-raised text-ink hover:bg-line max-sm:col-span-2', onClick: () => setDividing(true) },
+    { id: 'custom', icon: Split, hint: t('outcome.choose'), tone: 'bg-raised text-ink hover:bg-line max-sm:col-span-2 [@media(max-height:480px)]:col-span-1', onClick: () => setDividing(true) },
   ]
 
   return (
-    <div role="group" aria-label={t('question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+    <div role="group" aria-label={t('question.outcomeLabel')} className="grid grid-cols-2 gap-2 sm:grid-cols-5 [@media(max-height:480px)]:grid-cols-5 [@media(max-height:480px)]:gap-1">
       {outcomes.map(({ id, icon: Icon, hint, tone, onClick }) => (
         <button
           key={id}
           type="button"
           onClick={onClick}
-          className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 ${tone}`}
+          className={`pressable flex min-h-16 items-center justify-center gap-2.5 rounded-2xl px-3 py-2 lg:min-h-20 [@media(max-height:480px)]:min-h-11 [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:px-1.5 [@media(max-height:480px)]:py-1 [@media(max-height:480px)]:text-sm ${tone}`}
         >
           <Icon size={22} className="shrink-0" />
           <span className="text-left leading-tight">
@@ -75,7 +76,7 @@ export function ScoringControls({
 }
 
 type DividePointsProps = {
-  teams: TriviaTeam[]
+  teams: Array<Pick<TriviaTeam, 'id' | 'name' | 'color'>>
   participants: TriviaParticipant[]
   activeTeamId: string | null
   half: number
@@ -86,6 +87,7 @@ type DividePointsProps = {
 function DividePoints({ teams, participants, activeTeamId, half, onCancel, onScore }: DividePointsProps) {
   const { t } = useTranslation(['play', 'common'])
   const [shares, setShares] = useState<Record<string, { points: number; participantId?: string }>>({})
+  useStagePart('editing', true)
   // O botão que abriu esta divisão saiu da tela; sem isto o foco se perderia.
   const sectionRef = useRef<HTMLElement>(null)
   useEffect(() => sectionRef.current?.focus({ preventScroll: true }), [])
@@ -101,7 +103,7 @@ function DividePoints({ teams, participants, activeTeamId, half, onCancel, onSco
       ref={sectionRef}
       tabIndex={-1}
       aria-label={t('custom.title')}
-      className="flex max-h-[68dvh] min-h-0 flex-col rounded-2xl bg-panel p-4 outline-none [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:p-2"
+      className="flex max-h-[68dvh] min-h-0 flex-col rounded-2xl bg-panel p-4 outline-none [@media(max-height:480px)]:p-2"
     >
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 [@media(max-height:480px)]:mb-1">
         <h3 className="mr-auto text-lg font-bold">{t('custom.title')}</h3>

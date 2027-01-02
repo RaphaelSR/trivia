@@ -4,6 +4,23 @@ export const help = {
   search: 'Buscar na ajuda',
   nothing: 'Nada encontrado. Tente outra palavra.',
   back: 'Todos os assuntos',
+  promo: {
+    open: 'Ver como funciona',
+    title: 'Como funciona',
+    video: 'Vídeo sem som de uma partida completa, com legendas na tela',
+    chapters: 'Partes do vídeo',
+    failed: 'O vídeo não abriu. Confira a internet e tente de novo.',
+    chapter: {
+      setup: 'Times',
+      films: 'Filmes e perguntas',
+      question: 'Jogar',
+      remote: 'Celular',
+      mimica: 'Mímica',
+      extras: 'Mais opções',
+      final: 'Placar final',
+      themes: 'Temas',
+    },
+  },
   hasVideo: 'com vídeo',
   video: 'Vídeo: {{title}}',
   groups: {
@@ -17,8 +34,8 @@ export const help = {
   topics: {
     setup: {
       title: 'Criar uma partida',
-      text: 'Você precisa de pelo menos dois times com jogadores e de algumas perguntas. Para conhecer o jogo antes, use Experimentar com exemplo na tela inicial.',
-      steps: 'Na tela inicial, toque em Nova partida.\nDê nome aos times e digite cada jogador, apertando Enter. Dá para colar vários nomes separados por vírgula.\nToque nos filmes prontos que quiser usar.\nToque em Começar partida.',
+      text: 'Primeiro os times, depois os filmes. As perguntas podem entrar na hora ou durante a partida. Para conhecer o jogo antes, use Experimentar com exemplo na tela inicial.',
+      steps: 'Na tela inicial, toque em Nova partida.\nDê nome aos times e digite cada jogador, apertando Enter. Dá para colar vários nomes separados por vírgula.\nToque em Escolher filmes e digite cada filme, apertando Enter.\nEm cada filme, toque em Perguntas para escrever pergunta, resposta e pontos. Se preferir, deixe para depois.\nToque em Começar partida.',
     },
     drawTeams: {
       title: 'Sortear os times',
@@ -28,12 +45,12 @@ export const help = {
     questions: {
       title: 'Usar suas próprias perguntas',
       text: 'Cole um texto, abra um arquivo exportado pelo Trivia ou escreva uma por uma. Também dá para mudar perguntas no meio da partida: as cartas já jogadas ficam como estão.',
-      steps: 'Toque em Colar texto.\nEscreva o nome do filme e, embaixo, o nível, que vira os pontos. Exemplo: Nível 10.\nEscreva a pergunta com número e a resposta na linha de baixo.\nConfira a prévia e toque em Adicionar ao quadro.\nDurante o jogo, use Menu, Filmes e perguntas. Lá também dá para exportar e usar em outra partida.',
+      steps: 'Na preparação, em Filmes, toque em Colar texto.\nEscreva o nome do filme e, embaixo, o nível, que vira os pontos. Exemplo: Nível 10.\nEscreva a pergunta com número e a resposta na linha de baixo.\nConfira a prévia e toque em Adicionar ao quadro.\nDurante o jogo, use Menu, Filmes e perguntas. Lá também dá para exportar e usar em outra partida.',
     },
     pin: {
       title: 'Esconder as respostas com PIN',
       text: 'Com um PIN, só quem sabe o número abre Filmes e perguntas. Bom para quem organiza e não quer que vejam as respostas antes da hora.',
-      steps: 'Na preparação, abra Proteger perguntas com PIN.\nEscolha um número e guarde com você.\nCriar outra partida apaga o PIN.',
+      steps: 'Na preparação, em Filmes, abra Proteger perguntas com PIN.\nEscolha um número e guarde com você.\nCriar outra partida apaga o PIN.',
     },
     question: {
       title: 'Como se joga',
@@ -62,8 +79,8 @@ export const help = {
     },
     scoreboard: {
       title: 'Placar e fim da partida',
-      text: 'Os pontos de cada time ficam sempre no topo. Quando a última carta é aberta, o resultado aparece sozinho.',
-      steps: 'Toque nos times, no topo, para abrir o placar.\nToque em um jogador para ver de onde vieram os pontos dele.\nQuer suspense? Toque no olho para esconder os pontos.',
+      text: 'Os pontos de cada time ficam sempre no topo. O placar final só aparece quando você quiser, antes ou depois da mímica.',
+      steps: 'Toque nos times, no topo, para abrir o placar.\nPara encerrar, toque em Ver resultado ou abra Menu, Placar final, e confirme.\nToque em um jogador para ver de onde vieram os pontos dele.\nQuer suspense? Toque no olho para esconder os pontos.',
     },
     orderHow: {
       title: 'Como a ordem é decidida',
@@ -112,7 +129,7 @@ export const help = {
     },
     invite: {
       title: 'Convidar jogadores',
-      text: 'Cada pessoa liga o próprio nome à conta dela e vê a partida no histórico. Você precisa ter entrado na sua conta.',
+      text: 'Cada pessoa liga o próprio nome à conta dela e vê a partida no histórico. Você precisa ter entrado na sua conta. No placar final, o botão Guardar no meu perfil abre o mesmo código.',
       steps: 'Abra Menu, Times e jogadores.\nSalve os times e toque em Convidar jogadores.\nMostre o QR Code ou envie o link.\nCada pessoa entra e escolhe o próprio nome.',
     },
     theme: {
@@ -124,6 +141,21 @@ export const help = {
       title: 'Ligar os sons',
       text: 'Os sons começam desligados.',
       steps: 'Abra Menu, Sons.\nEscolha Só do tema ou Todos.\nAjuste o volume e toque em Testar.',
+    },
+    install: {
+      title: 'Instalar o Trivia',
+      text: 'O Trivia vira um app no celular, no tablet ou no computador, com ícone e tela cheia. Depois de aberto uma vez com internet, funciona sem ela. O controle pelo celular e a conta continuam precisando de internet.',
+      steps: 'Na tela inicial do Trivia, toque em Instalar o app.\nSiga o que aparece: cada navegador instala de um jeito.\nPara usar o celular como controle, abra o app instalado, toque em Controlar pelo celular e depois em Ler código.\nNo iPhone, as partidas salvas no navegador não passam para o app. Use Entrar para levá-las pela conta.',
+    },
+    remote: {
+      title: 'Controlar pelo celular',
+      text: 'O notebook fica na TV e quem conduz joga pelo celular: abre cartas, vê a resposta antes dos outros, pontua e desfaz. Precisa de internet nos dois. O mouse continua funcionando.',
+      steps: 'Abra Menu, Controlar pelo celular.\nAponte a câmera do celular para o código e abra o link. Com o Trivia instalado no celular, toque nele em Controlar pelo celular, Ler código.\nO código some da TV quando o celular entra.\nNa mímica, toque em Criar lista. As palavras ficam só no celular: mostre para quem vai fazer a cena e toque em Mostrar palavra.\nPara desligar, volte ao mesmo menu e toque em Desconectar.',
+    },
+    pace: {
+      title: 'Ritmo da rodada',
+      text: 'Ao pontuar, o jogo mostra primeiro quem ganhou e depois de quem é a vez. Um toque pula a animação.',
+      steps: 'Abra Menu, Sons.\nEm Ritmo da rodada, escolha Como antes, Discreto ou Expressivo.',
     },
     tv: {
       title: 'Jogar na TV',

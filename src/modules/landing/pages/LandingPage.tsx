@@ -1,4 +1,4 @@
-import { CircleUser, Cloud, Palette, Play, Plus } from 'lucide-react'
+import { CirclePlay, CircleUser, Cloud, Palette, Play, Plus, Smartphone } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useThemeMode } from '@/app/providers/useThemeMode'
@@ -12,6 +12,8 @@ import { createSessionRepository } from '@/modules/game/infrastructure/repositor
 import { subscribeSessionStore } from '@/modules/game/infrastructure/session-store-events'
 import type { SessionRecord } from '@/modules/game/infrastructure/session.repository'
 import type { TriviaSession } from '@/modules/trivia/types'
+import { isRemoteAvailable } from '@/modules/remote/infrastructure/remote-link'
+import { InstallButton } from '@/shared/components/InstallButton'
 import { ParticipantAvatar } from '@/shared/components/ParticipantAvatar'
 import { PrivacyFooter } from '@/shared/components/PrivacyFooter'
 import { ThemeBackground } from '@/shared/components/ThemeBackground'
@@ -22,18 +24,19 @@ import { readableOn } from '@/shared/theme/color'
 import { DemoOptions } from '../components/DemoOptions'
 
 const AccountDialog = lazy(() => import('@/modules/auth/components/AccountDialog').then((m) => ({ default: m.AccountDialog })))
+const PromoDialog = lazy(() => import('@/shared/components/PromoDialog').then((m) => ({ default: m.PromoDialog })))
 const AppearanceDialog = lazy(() => import('@/modules/control/components/AppearanceDialog').then((m) => ({ default: m.AppearanceDialog })))
 
 const GAME = '/control?mode=offline'
 
 export function LandingPage() {
-  const { t, i18n } = useTranslation(['play', 'common'])
+  const { t, i18n } = useTranslation(['play', 'common', 'help', 'remote'])
   const navigate = useNavigate()
   const { theme } = useThemeMode()
   const accountEnabled = isSupabaseConfigured()
   const { user } = useAuth()
   const { identity, setIdentity } = useMyProfileIdentity(user?.id ?? null, accountEnabled)
-  const [dialog, setDialog] = useState<'account' | 'appearance' | null>(null)
+  const [dialog, setDialog] = useState<'account' | 'appearance' | 'promo' | null>(null)
 
   const accountName = identity?.accountDisplayName
     ?? (user?.user_metadata as Record<string, string> | undefined)?.display_name
@@ -57,10 +60,10 @@ export function LandingPage() {
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-ground text-ink">
+    <div className="safe-x relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-ground text-ink">
       <ThemeBackground theme={theme} />
 
-      <header className="relative z-10 flex justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 sm:pt-5">
+      <header className="relative z-10 flex justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 sm:pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-1 rounded-2xl bg-panel/90 p-1">
         <Button variant="ghost" size="icon" aria-label={t('home.look')} onClick={() => setDialog('appearance')}>
           <Palette size={22} />
@@ -88,7 +91,14 @@ export function LandingPage() {
           <h1 className="display-font text-[clamp(4rem,14vw,9rem)] font-extrabold leading-[0.85] tracking-[-0.05em]">{t('home.title')}</h1>
           <p className="mt-5 max-w-[24ch] text-balance text-xl leading-snug text-soft sm:text-2xl">{t('home.tagline')}</p>
 
-          <div className="mt-8 grid max-w-md gap-3">
+          <div className="-ml-3 mt-3 flex flex-wrap">
+            <Button variant="ghost" onClick={() => setDialog('promo')} className="text-accent-ink">
+              <CirclePlay size={22} />{t('help:promo.open')}
+            </Button>
+            <InstallButton className="text-accent-ink" />
+          </div>
+
+          <div className="mt-5 grid max-w-md gap-3">
             {resumable.map((record) => <ContinueGame key={record.session.id} record={record} locale={i18n.resolvedLanguage} />)}
             <Link
               to={GAME}
@@ -102,6 +112,12 @@ export function LandingPage() {
                 <Cloud size={22} />{t('home.fromAccount')}
               </Link>
             ) : null}
+            {/* Só faz sentido em tela de toque: o notebook é quem mostra o código. */}
+            {isRemoteAvailable() ? (
+              <Link to="/remote" className={`${buttonClasses('ghost', 'lg')} [@media(pointer:fine)]:hidden`}>
+                <Smartphone size={22} />{t('remote:connect.open')}
+              </Link>
+            ) : null}
             <DemoOptions />
           </div>
         </div>
@@ -111,6 +127,7 @@ export function LandingPage() {
 
       <Suspense fallback={null}>
         {dialog === 'appearance' ? <AppearanceDialog onClose={() => setDialog(null)} /> : null}
+        {dialog === 'promo' ? <PromoDialog onClose={() => setDialog(null)} /> : null}
         {dialog === 'account' ? (
           <AccountDialog
             onClose={() => setDialog(null)}

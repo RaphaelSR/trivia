@@ -106,6 +106,11 @@ export class GamePage {
     await this.page.getByRole('button', { name: 'Sortear pergunta' }).click()
   }
 
+  async showFinalScore() {
+    await this.page.getByRole('button', { name: 'Ver resultado' }).click()
+    await this.page.getByRole('button', { name: 'Mostrar resultado' }).click()
+  }
+
   async openMenu(item: string) {
     await this.page.getByRole('button', { name: 'Menu', exact: true }).click()
     await this.page.getByRole('button', { name: item, exact: true }).click()
@@ -113,6 +118,11 @@ export class GamePage {
 
   async exit() {
     await this.openMenu('Sair da partida')
+  }
+
+  /** Vai do passo dos times para o dos filmes. */
+  nextButton() {
+    return this.page.getByRole('button', { name: 'Escolher filmes' })
   }
 
   startButton() {
@@ -132,6 +142,7 @@ export class GamePage {
   }
 
   async importQuestions(file: string) {
+    await this.nextButton().click()
     await this.page.getByTestId('questions-file').setInputFiles(file)
   }
 }

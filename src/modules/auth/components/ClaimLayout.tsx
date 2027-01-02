@@ -17,10 +17,10 @@ export function ClaimLayout({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="flex min-h-dvh flex-col bg-panel text-ink sm:bg-ground"
+      className="safe-x flex min-h-dvh flex-col bg-panel text-ink sm:bg-ground"
       style={{ ...tokens, ...interfaceTokens(tokens), colorScheme: mode } as CSSProperties}
     >
-      <header className="flex items-center justify-between px-4 py-2 sm:px-6 sm:py-4">
+      <header className="flex items-center justify-between px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pb-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
         <Link to="/" className="display-font flex min-h-11 items-center text-xl font-bold">{t('claim.brand')}</Link>
         <Button
           variant="ghost"

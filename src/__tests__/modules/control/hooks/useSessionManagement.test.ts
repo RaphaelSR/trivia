@@ -5,7 +5,6 @@ import { createEmptySession } from '@/modules/trivia/utils/createEmptySession'
 
 const mockUpdateTeamsAndParticipants = jest.fn()
 const mockSetTheme = jest.fn()
-const mockSetGameEndNotified = jest.fn()
 const mockLoadSession = jest.fn()
 const mockRestoreSession = jest.fn()
 
@@ -127,8 +126,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -152,8 +150,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -177,8 +174,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -203,8 +199,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -239,8 +234,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -268,8 +262,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -300,8 +293,7 @@ describe('useSessionManagement', () => {
           mockSession,
           mockSetTheme,
           mockLoadSession,
-          mockRestoreSession,
-          mockSetGameEndNotified
+          mockRestoreSession
         )
       )
 
@@ -325,8 +317,7 @@ describe('useSessionManagement', () => {
         mockSession,
         mockSetTheme,
         mockLoadSession,
-        mockRestoreSession,
-        mockSetGameEndNotified
+        mockRestoreSession
       )
     )
 

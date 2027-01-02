@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { useDialogBehavior } from '@/components/ui/useDialogBehavior'
 import type { TriviaColumn, TriviaParticipant, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
+import { useStagePart } from '@/modules/remote/application/stage'
 import { readableOn } from '@/shared/theme/color'
 import { filmColor } from '@/shared/theme/interface-tokens'
 import { useTranslation } from '@/shared/i18n'
@@ -20,6 +21,8 @@ type QuestionDialogProps = {
   activeTeam: TriviaTeam | null
   activeParticipant: TriviaParticipant | null
   timerSeconds: number
+  /** Lugar da carta no quadro, de onde a pergunta cresce. */
+  openedFrom?: DOMRect | null
   onTimeEdit: (seconds: number) => void
   onScore: (distributions: PointDistribution[]) => void
   onClose: () => void
@@ -45,14 +48,22 @@ export function QuestionDialog({
   activeTeam,
   activeParticipant,
   timerSeconds,
+  openedFrom = null,
   onTimeEdit,
   onScore,
   onClose,
 }: QuestionDialogProps) {
   const { t } = useTranslation('play')
   const [answerVisible, setAnswerVisible] = useState(false)
+  useStagePart('answer', { visible: answerVisible, show: setAnswerVisible })
   const ref = useDialogBehavior({ isOpen: true, onClose })
   const film = filmColor(column.theme?.primary, columnIndex)
+  const growth: Record<string, string | number> = openedFrom ? {
+    '--from-x': `${openedFrom.left}px`,
+    '--from-y': `${openedFrom.top}px`,
+    '--from-w': openedFrom.width / window.innerWidth,
+    '--from-h': openedFrom.height / window.innerHeight,
+  } : {}
 
   return createPortal(
     <div
@@ -61,10 +72,11 @@ export function QuestionDialog({
       aria-modal="true"
       aria-label={t('question.title', { film: column.film, points: tile.points })}
       tabIndex={-1}
-      className="enter-rise fixed inset-0 z-50 flex flex-col bg-ground text-ink outline-none"
-      style={{ '--film': film, '--film-ink': readableOn(film) } as CSSProperties}
+      className={`${openedFrom ? 'pace-open' : 'enter-rise'} safe-x fixed inset-0 z-50 flex flex-col bg-ground text-ink outline-none`}
+      style={{ '--film': film, '--film-ink': readableOn(film), ...growth } as CSSProperties}
     >
-      <header className="flex shrink-0 items-center gap-2 bg-[var(--film)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-[var(--film-ink)] sm:gap-4 sm:px-5 sm:py-3">
+      {openedFrom ? <span aria-hidden="true" className="pace-veil pointer-events-none absolute inset-0 z-10" /> : null}
+      <header className="flex shrink-0 items-center gap-2 bg-[var(--film)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-[var(--film-ink)] sm:gap-4 sm:px-5 sm:pb-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={onClose}
@@ -77,7 +89,7 @@ export function QuestionDialog({
         <p className="display-font shrink-0 pr-2 text-lg font-bold tabular-nums sm:text-3xl">{t('question.points', { count: tile.points })}</p>
       </header>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pb-6 [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:pb-2 [@media(max-height:480px)]:pt-1">
+      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-1">
         <div className="flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2.5">
             {activeTeam ? <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: activeTeam.color }} /> : null}

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Button } from './Button'
 import type { TriviaColumn, TriviaQuestionTile, TriviaTeam } from '@/modules/trivia/types'
 import { readableOn } from '@/shared/theme/color'
@@ -8,12 +8,14 @@ import { useTranslation } from '@/shared/i18n'
 type TriviaBoardProps = {
   columns: TriviaColumn[]
   teams?: TriviaTeam[]
+  /** Carta em destaque durante o sorteio. */
+  litTileId?: string | null
   onSelectTile: (tile: TriviaQuestionTile, column: TriviaColumn) => void
-  onAddQuestions?: () => void
+  onAddQuestions?: (filmId?: string) => void
 }
 
 /** O quadro ocupa a tela: uma coluna por filme no computador, uma faixa no celular. */
-export function TriviaBoard({ columns, teams = [], onSelectTile, onAddQuestions }: TriviaBoardProps) {
+export function TriviaBoard({ columns, teams = [], litTileId = null, onSelectTile, onAddQuestions }: TriviaBoardProps) {
   const { t } = useTranslation('play')
   const rows = Math.max(1, ...columns.map((column) => column.tiles.length))
 
@@ -21,7 +23,7 @@ export function TriviaBoard({ columns, teams = [], onSelectTile, onAddQuestions 
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
         <p className="text-lg text-soft">{t('board.noFilms')}</p>
-        {onAddQuestions ? <Button onClick={onAddQuestions}>{t('board.addQuestions')}</Button> : null}
+        {onAddQuestions ? <Button onClick={() => onAddQuestions()}>{t('board.addQuestions')}</Button> : null}
       </div>
     )
   }
@@ -44,11 +46,21 @@ export function TriviaBoard({ columns, teams = [], onSelectTile, onAddQuestions 
                   key={tile.id}
                   tile={tile}
                   film={column.film}
+                  lit={tile.id === litTileId}
                   winner={teams.find(({ id }) => tile.answeredBy?.pointsAwarded && id === tile.answeredBy.teamId)}
                   onSelect={() => onSelectTile(tile, column)}
                 />
               ))}
-              {column.tiles.length === 0 ? <p className="p-2 text-sm text-soft">{t('board.empty')}</p> : null}
+              {column.tiles.length === 0 ? (
+                <div className="col-span-full flex flex-col items-start gap-2 self-start p-2">
+                  <p className="rounded-lg bg-ground/80 px-2 py-1 text-sm">{t('board.empty')}</p>
+                  {onAddQuestions ? (
+                    <Button variant="secondary" size="sm" aria-label={t('board.addQuestionsTo', { film: column.film })} onClick={() => onAddQuestions(column.id)}>
+                      {t('board.addQuestions')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </section>
         )
@@ -60,13 +72,18 @@ export function TriviaBoard({ columns, teams = [], onSelectTile, onAddQuestions 
 type BoardCardProps = {
   tile: TriviaQuestionTile
   film: string
+  lit: boolean
   winner?: TriviaTeam
   onSelect: () => void
 }
 
-function BoardCard({ tile, film, winner, onSelect }: BoardCardProps) {
+function BoardCard({ tile, film, lit, winner, onSelect }: BoardCardProps) {
   const { t } = useTranslation('play')
   const { points, state } = tile
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (lit) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [lit])
   const label = state !== 'answered'
     ? t('board.card', { film, points })
     : winner
@@ -76,7 +93,10 @@ function BoardCard({ tile, film, winner, onSelect }: BoardCardProps) {
   return (
     <button
       type="button"
+      ref={ref}
       className="board-card"
+      data-tile-id={tile.id}
+      data-lit={lit || undefined}
       data-state={state === 'available' ? 'default' : state}
       aria-label={label}
       title={winner?.name}

@@ -41,11 +41,11 @@ export function GameActions({ answered, total, canUndo, onDraw, onMimica, onUndo
         {finished ? (
           <Button data-focus-home onClick={onResult} className={compact}><Trophy size={20} />{t('actions.result')}</Button>
         ) : (
-          <Button data-focus-home onClick={onDraw} className={compact}><Dices size={20} /><span>{t('actions.drawShort')}<span className="max-md:sr-only"> {t('actions.drawRest')}</span></span></Button>
+          <Button data-focus-home onClick={onDraw} disabled={total === 0} className={compact}><Dices size={20} /><span>{t('actions.drawShort')}<span className="max-md:sr-only"> {t('actions.drawRest')}</span></span></Button>
         )}
         <Button variant="secondary" onClick={onMimica} className={compact}><Theater size={20} />{t('actions.mimica')}</Button>
         <span className="hidden min-w-0 flex-1 items-center justify-center overflow-hidden gap-4 whitespace-nowrap text-sm tabular-nums text-soft md:flex">
-          <span className="max-[820px]:hidden">{t('progress', { answered, total })}</span>
+          <span className="max-[820px]:hidden">{finished ? t('progressDone') : t('progress', { answered, total })}</span>
           {status}
         </span>
         <Button variant="ghost" onClick={onUndo} disabled={!canUndo} className={compact}><Undo2 size={20} />{t('actions.undo')}</Button>

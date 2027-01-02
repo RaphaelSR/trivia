@@ -24,8 +24,8 @@ type UseGameSwitchingOptions = {
   keepOtherVersions: (versions: TriviaSession[]) => boolean
   clearPin: () => void
   loadSessionById: (sessionId: string) => boolean
-  /** Volta a tela ao quadro. `finished`: a partida aberta já tinha terminado. */
-  onSwitched: (options: { finished: boolean }) => void
+  /** Volta a tela ao quadro. */
+  onSwitched: () => void
 }
 
 /** Abrir, criar e copiar partidas. Nada é trocado antes de guardar a atual. */
@@ -78,7 +78,7 @@ export function useGameSwitching({
     const saved = saveNewSession(copy, copy.title)
     if (!saved) return false
     restoreSession(saved.session)
-    onSwitched({ finished: isGameFinished(saved.session.board) })
+    onSwitched()
     toast.success(t('dashboard.notifications.finishedCopyOpened', { title: saved.session.title }))
     return true
   }, [gameMode, keepCurrent, navigate, onSwitched, restoreSession, saveNewSession, t])
@@ -106,7 +106,7 @@ export function useGameSwitching({
     )
     if (!saved) return false
     restoreSession(saved.session)
-    onSwitched({ finished: isGameFinished(saved.session.board) })
+    onSwitched()
     return true
   }
 
@@ -126,7 +126,7 @@ export function useGameSwitching({
     clearPin()
     storageService.remove(STORAGE_KEYS.customFilms)
     startup.resolve()
-    onSwitched({ finished: false })
+    onSwitched()
   })
 
   const choose = (candidate: SessionStartCandidate) => guarded(() => {
@@ -147,7 +147,7 @@ export function useGameSwitching({
     if (!activated) return
     restoreSession(activated.session)
     startup.resolve()
-    onSwitched({ finished: isGameFinished(activated.session.board) })
+    onSwitched()
   })
 
   const load = (sessionId: string) => {
@@ -156,7 +156,7 @@ export function useGameSwitching({
       askForCopy(target)
       return
     }
-    if (keepCurrent() && loadSessionById(sessionId)) onSwitched({ finished: false })
+    if (keepCurrent() && loadSessionById(sessionId)) onSwitched()
   }
 
   return {

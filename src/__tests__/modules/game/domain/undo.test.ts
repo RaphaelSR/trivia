@@ -69,3 +69,10 @@ it('escolhe o momento logo antes da última jogada e nunca refaz', () => {
   expect(findUndoTarget(before, [second, after, other])).toBeNull()
   expect(isEarlierState({ ...before, id: 'outra' }, after)).toBe(false)
 })
+
+it('com dois momentos de mesmo histórico, vale o mais recente', () => {
+  const played = session({ eventLog: [event('e1')] })
+  const old = session({ title: 'antes de zerar' })
+  const recent = session({ title: 'depois de zerar' })
+  expect(findUndoTarget(played, [recent, old])?.title).toBe('depois de zerar')
+})

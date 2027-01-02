@@ -108,9 +108,12 @@ export function needsSetup(session: TriviaSession): boolean {
     countAnsweredTiles(session.board) > 0 ||
     session.teams.some((team) => (team.score || 0) !== 0)
   if (played) return false
-  return countTotalTiles(session.board) === 0 ||
-    session.teams.length < 2 ||
-    session.teams.some((team) => team.members.length === 0)
+  return countTotalTiles(session.board) === 0 || needsTeams(session)
+}
+
+/** Para jogar são dois times ou mais, todos com jogadores. */
+export function needsTeams({ teams }: TriviaSession): boolean {
+  return teams.length < 2 || teams.some((team) => team.members.length === 0)
 }
 
 type StartVersion = { session: TriviaSession; updatedAt?: string | null }

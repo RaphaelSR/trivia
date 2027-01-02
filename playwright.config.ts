@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 5210
+/** O app instalável só existe no build: sem service worker em desenvolvimento. */
+const APP_PORT = 5211
+const NO_SUPABASE = { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' }
 
 /**
  * Os testes NUNCA falam com a produção: o servidor sobe com as variáveis do
@@ -25,13 +28,22 @@ export default defineConfig({
     actionTimeout: 5_000,
   },
   projects: [
-    { name: 'computador', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'celular', use: { ...devices['Pixel 7'] }, grep: /@celular/ },
+    { name: 'computador', testIgnore: /app\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'celular', use: { ...devices['Pixel 7'] }, testIgnore: /app\.spec/, grep: /@celular/ },
+    { name: 'app', testMatch: /app\.spec/, use: { ...devices['Pixel 7'], baseURL: `http://127.0.0.1:${APP_PORT}` } },
   ],
-  webServer: {
-    command: `npx vite --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: false,
-    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
-  },
+  webServer: [
+    {
+      command: `npx vite --host 127.0.0.1 --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: false,
+      env: NO_SUPABASE,
+    },
+    {
+      command: `npx vite build --outDir node_modules/.cache/app-e2e --emptyOutDir && npx vite preview --outDir node_modules/.cache/app-e2e --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+      url: `http://127.0.0.1:${APP_PORT}`,
+      reuseExistingServer: false,
+      env: NO_SUPABASE,
+    },
+  ],
 })

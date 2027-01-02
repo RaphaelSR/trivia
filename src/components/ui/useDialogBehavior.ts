@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type RefObject } from 'react'
+import { useBackButton } from '@/hooks/useBackButton'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
@@ -11,12 +12,14 @@ type DialogBehavior = {
   dismissible?: boolean
 }
 
-/** Esc fecha, Tab não sai da janela e o foco volta para onde estava. */
+/** Esc ou o voltar do Android fecha, Tab não sai da janela e o foco volta para onde estava. */
 export function useDialogBehavior({ isOpen, onClose, dismissible = true }: DialogBehavior): RefObject<HTMLDivElement | null> {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   const latest = useRef({ onClose, dismissible })
   latest.current = { onClose, dismissible }
+
+  useBackButton(isOpen, () => { if (openDialogs.at(-1) === id && dismissible) onClose() })
 
   useEffect(() => {
     if (!isOpen) return
@@ -30,6 +33,8 @@ export function useDialogBehavior({ isOpen, onClose, dismissible = true }: Dialo
     const handleKeyDown = (event: KeyboardEvent) => {
       if (openDialogs.at(-1) !== id) return
       if (event.key === 'Escape') {
+        // Já tratado aqui: sem isto o navegador ainda fecharia a janela de baixo.
+        event.preventDefault()
         if (latest.current.dismissible) latest.current.onClose()
         return
       }

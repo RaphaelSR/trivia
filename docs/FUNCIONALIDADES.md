@@ -12,6 +12,9 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: rota `/` com `Continuar`, `Nova partida` e `Experimentar com exemplo`
 - `ativo`: rota `/control?mode=...` com a preparação e o jogo
 - `ativo`: fallback de rotas volta para a landing page
+- `ativo`: app instalável no celular, tablet e computador, que abre e joga sem internet depois da primeira visita
+- `ativo`: no app instalado, `Controlar pelo celular` lê o código da partida com a câmera ou aceita o link colado
+- `ativo`: no Android, o voltar fecha a pergunta ou a janela aberta em vez de sair da partida
 - `ativo`: nao existe rota `/display`
 
 ## Estilos de partida
@@ -21,7 +24,7 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: conta é uma capacidade opcional da partida completa e acrescenta backup remoto, restauração, histórico, QR e identidade
 
 ## Tela do jogo
-- `ativo`: preparação de times e perguntas em uma única tela, com filmes prontos, texto colado, arquivo ou perguntas à mão
+- `ativo`: preparação em dois passos, times e depois filmes; perguntas e pontos de cada filme entram na hora, por texto colado, por arquivo ou durante a partida
 - `ativo`: configuracao de times e participantes
 - `ativo`: criacao, edicao e remocao de colunas de filmes
 - `ativo`: criacao, edicao e remocao de tiles de perguntas
@@ -30,6 +33,8 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 
 ## Ajuda
 - `ativo`: assuntos em grupos, com busca, passos e vídeos curtos, no menu do jogo e na preparação
+- `ativo`: `Ver como funciona`, na tela inicial e na Ajuda: vídeo de apresentação sem som, com legendas e partes que se abrem com um toque
+- `interno`: `node scripts/record-promo.mjs` regrava esse vídeo (`public/promo`) e os tempos das partes jogando uma partida com TV e celular; regravar quando uma tela filmada mudar
 - `interno`: `node scripts/record-help-videos.mjs [assunto...]` regrava os vídeos de `public/help` jogando o app; regravar quando uma tela filmada mudar
 
 ## Board e progresso do jogo
@@ -96,6 +101,12 @@ Mapa funcional do projeto com foco no que existe hoje, no que esta em migracao e
 - `ativo`: animação na taxa da tela (até cerca de 75 quadros por segundo), com qualidade adaptável, pausa em aba oculta e cena parada em movimento reduzido
 - `ativo`: cada cena é baixada só quando o tema é escolhido
 - `ativo`: foto da conta no cabeçalho e na landing, com fallback por iniciais
+
+## Controle e ritmo da rodada
+- `ativo`: controle da partida pelo celular de quem conduz, por QR, sem conta
+- `ativo`: lista secreta de mímica guardada só no celular
+- `ativo`: ritmo da rodada em três níveis (`Como antes`, `Discreto`, `Expressivo`)
+- `ativo`: placar final só com a confirmação de quem conduz
 
 ## Conta e recursos conectados
 - `ativo`: Supabase como backend oficial de conta, sessão, snapshots e histórico

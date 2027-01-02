@@ -30,6 +30,21 @@ const openSetup = async (page) => {
   await page.getByRole('link', { name: 'Nova partida' }).click()
   await page.getByLabel('Nome do time 1').waitFor()
 }
+const pasteQuestions = async ({ page, click, type }) => {
+  await click(button(page, 'Colar texto'))
+  await type(page.getByLabel('Colar perguntas').last(), 'O Rei Leão\nNível 10\n1. Quem é o pai de Simba?\nMufasa', 28)
+  await pause(900)
+  await click(button(page, 'Adicionar ao quadro'), 1200)
+}
+const openFilms = async (page) => {
+  await openSetup(page)
+  for (const [index, name] of ['Ana', 'Bia'].entries()) {
+    const player = page.getByPlaceholder('Nome do jogador e Enter').nth(index)
+    await player.fill(name)
+    await player.press('Enter')
+  }
+  await button(page, 'Escolher filmes').click()
+}
 const openEditor = async ({ page, click }) => {
   await click(page.getByTitle('Ver a ordem das jogadas'))
   await click(button(page, 'Editar ordem'))
@@ -56,8 +71,15 @@ const scenes = {
       await type(page.getByLabel('Nome do time 2'), 'Guaraná')
       await type(player.nth(1), 'Bia, Rui')
       await player.nth(1).press('Enter')
-      await click(page.getByRole('button', { name: /^Adicionar (?!time|jogador)/ }).first())
-      await click(page.getByRole('button', { name: /^Adicionar (?!time|jogador)/ }).nth(2))
+      await click(button(page, 'Escolher filmes'))
+      for (const film of ['Duna', 'O Rei Leão']) {
+        await type(page.getByLabel('Nome do filme', { exact: true }), film)
+        await page.keyboard.press('Enter')
+      }
+      await click(button(page, 'Adicionar perguntas em O Rei Leão'))
+      await type(page.getByLabel('Pergunta', { exact: true }), 'Quem é o pai de Simba?')
+      await type(page.getByLabel('Resposta', { exact: true }), 'Mufasa')
+      await type(page.getByLabel('Pontos', { exact: true }), '20')
       await click(button(page, 'Começar partida'))
     },
   },
@@ -76,12 +98,9 @@ const scenes = {
     },
   },
   questions: {
-    before: openSetup,
+    before: openFilms,
     play: async ({ page, click, type }) => {
-      await click(button(page, 'Colar texto'))
-      await type(page.getByLabel('Colar perguntas').last(), 'O Rei Leão\nNível 10\n1. Quem é o pai de Simba?\nMufasa', 28)
-      await pause(900)
-      await click(button(page, 'Adicionar ao quadro'), 1200)
+      await pasteQuestions({ page, click, type })
     },
   },
   question: {

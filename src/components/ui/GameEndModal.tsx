@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { QrCode } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { usePace } from '@/hooks/usePace'
+import { LiveSessionInviteModal } from '@/modules/control/components/LiveSessionInviteModal'
 import { buildParticipantScoreBreakdown, buildTeamScoreboard } from '@/modules/control/utils/scoreboardUtils'
 import type { ScoreEntry } from '@/modules/game/domain/score-entries'
 import type { TriviaParticipant, TriviaTeam } from '@/modules/trivia/types'
@@ -15,18 +18,36 @@ type GameEndModalProps = {
   participants: TriviaParticipant[]
   entries: ScoreEntry[]
   onShowMimica?: () => void
+  /** Presente quando a partida está na conta: cada jogador pode guardar a sua. */
+  sessionClientId?: string
+  onPrepareInvite?: () => Promise<boolean>
 }
 
-export function GameEndModal({ isOpen, onClose, teams, participants, entries, onShowMimica }: GameEndModalProps) {
+export function GameEndModal({ isOpen, onClose, teams, participants, entries, onShowMimica, sessionClientId, onPrepareInvite }: GameEndModalProps) {
   const { t } = useTranslation(['game', 'common'])
   const ranking = buildTeamScoreboard(teams)
 
-  useEffect(() => {
-    if (isOpen) emitThemeMoment('game-end')
-  }, [isOpen])
   const champions = ranking.filter(({ points }) => points === ranking[0].points)
   const others = ranking.slice(champions.length)
   const tied = champions.length > 1
+
+  // Do último ao primeiro: quem venceu é a última coisa a aparecer. Um toque pula.
+  const pace = usePace()
+  const [inviting, setInviting] = useState(false)
+  const [skipped, setSkipped] = useState(false)
+  const waits = !skipped && pace !== 'off'
+  const step = pace === 'bold' ? Math.min(700, 2800 / Math.max(1, others.length)) : 160
+  const championDelay = waits && others.length ? others.length * step + (pace === 'bold' ? 900 : 200) : 0
+  const [crowned, setCrowned] = useState(championDelay === 0)
+  useEffect(() => {
+    if (!isOpen || crowned) return
+    const timer = window.setTimeout(() => setCrowned(true), championDelay)
+    return () => window.clearTimeout(timer)
+  }, [championDelay, crowned, isOpen])
+  useEffect(() => {
+    if (isOpen && crowned) emitThemeMoment('game-end')
+  }, [crowned, isOpen])
+  const delay = (time: number) => ({ animationDelay: `${waits ? time : 0}ms` })
 
   const players = teams.flatMap((team) => buildParticipantScoreBreakdown(team, participants, entries))
   const best = Math.max(0, ...players.map(({ points }) => points))
@@ -35,6 +56,7 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
     participants.filter(({ teamId }) => teamId === team.id).map(({ name }) => name).join(', ')
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -42,21 +64,29 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
       placement="full"
       footer={(
         <>
+          {sessionClientId && onPrepareInvite ? (
+            <Button variant="outline" onClick={() => setInviting(true)}><QrCode size={18} />{t('end.invite')}</Button>
+          ) : null}
           {onShowMimica ? <Button variant="outline" onClick={onShowMimica}>{t('end.playMimica')}</Button> : null}
           <Button onClick={onClose}>{t('end.close')}</Button>
         </>
       )}
     >
-      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-6">
+      <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-6" onPointerDown={() => setSkipped(true)}>
         <section
           aria-label={t(tied ? 'end.tie' : 'end.champion')}
-          className={`grid flex-1 gap-2 ${tied ? 'sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]' : ''}`}
+          className={`relative grid flex-1 gap-2 ${tied ? 'sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]' : ''}`}
         >
+          {pace === 'bold' && !crowned ? (
+            <p aria-hidden="true" className="pace-suspense display-font absolute inset-0 flex items-center justify-center text-center text-4xl font-bold sm:text-6xl">
+              {t('end.suspense')}
+            </p>
+          ) : null}
           {champions.map(({ team, points }, index) => (
             <div
               key={team.id}
               className="enter-rise flex min-w-0 flex-col items-center justify-center rounded-3xl px-4 py-8 text-center"
-              style={{ backgroundColor: team.color, color: readableOn(team.color), animationDelay: `${index * 120}ms`, animationDuration: '600ms' }}
+              style={{ backgroundColor: team.color, color: readableOn(team.color), ...delay(championDelay + index * 120), animationDuration: '600ms' }}
             >
               <p className="text-xl font-semibold sm:text-3xl">{t(tied ? 'end.tie' : 'end.champion')}</p>
               <h3 className={`max-w-full py-2 font-bold leading-none [overflow-wrap:anywhere] ${tied ? 'text-[clamp(2.5rem,5vw,5.5rem)]' : 'text-[clamp(3.5rem,11vw,11rem)]'}`}>
@@ -75,7 +105,7 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
                 <li
                   key={team.id}
                   className="enter-rise flex min-h-14 items-center gap-3 text-xl sm:text-2xl"
-                  style={{ animationDelay: `${500 + index * 120}ms` }}
+                  style={delay((others.length - 1 - index) * step + 150)}
                 >
                   <span className="w-9 shrink-0 tabular-nums text-soft">
                     {t('end.position', { position: ranking.findIndex((entry) => entry.points === points) + 1 })}
@@ -88,7 +118,7 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
             </ol>
           ) : null}
           {bestPlayers.length ? (
-            <div className="enter-rise lg:self-center lg:text-right" style={{ animationDelay: '900ms' }}>
+            <div className="enter-rise lg:self-center lg:text-right" style={delay(championDelay + 600)}>
               <p className="text-soft">{t('end.bestPlayer', { count: bestPlayers.length })}</p>
               <p className="display-font text-2xl font-bold sm:text-3xl">
                 {bestPlayers.map(({ participant }) => participant.name).join(', ')}
@@ -99,5 +129,14 @@ export function GameEndModal({ isOpen, onClose, teams, participants, entries, on
         </div>
       </div>
     </Modal>
+    {sessionClientId && onPrepareInvite ? (
+      <LiveSessionInviteModal
+        isOpen={inviting}
+        onClose={() => setInviting(false)}
+        sessionClientId={sessionClientId}
+        onPrepareSync={onPrepareInvite}
+      />
+    ) : null}
+    </>
   )
 }
